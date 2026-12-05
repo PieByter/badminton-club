@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Clock,
   Crown,
+  ExternalLink,
   ListOrdered,
   MapPin,
   Package,
@@ -297,11 +298,27 @@ export default async function SessionDetailPage({
                   <dd className="font-semibold text-zinc-200">{session.court}</dd>
                 </div>
               )}
+              {session.address && (
+                <div className="flex items-start justify-between gap-3">
+                  <dt className="text-zinc-500">Alamat</dt>
+                  <dd className="max-w-44 text-right font-semibold text-zinc-200">{session.address}</dd>
+                </div>
+              )}
               <div className="flex items-start justify-between gap-3">
                 <dt className="text-zinc-500">Level</dt>
                 <dd className="font-semibold text-zinc-200">{LEVEL_LABELS[session.level]}</dd>
               </div>
             </dl>
+            {session.map_url && (
+              <a
+                href={session.map_url}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-3 flex items-center justify-center gap-1.5 rounded-xl border border-neon/20 bg-neon/5 px-3 py-2 text-[11px] font-bold text-neon transition hover:bg-neon/10"
+              >
+                <ExternalLink className="size-3.5" /> Buka di Google Maps
+              </a>
+            )}
             <div className="mt-4 flex items-center gap-2 rounded-xl border border-white/5 bg-black/20 p-2.5 text-[10px] text-zinc-500">
               <ShieldCheck className="size-3.5 text-neon" /> Sesi dikelola admin klub.
             </div>

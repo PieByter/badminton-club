@@ -26,7 +26,7 @@ Semua member demo memakai password `member123`. Ganti password dari halaman Prof
 ### Anggota
 - **Registrasi email + password** — akun berstatus *pending* sampai di-approve admin.
 - **Profil & caption** — edit nama, caption, warna avatar; ganti password.
-- **Jadwal main** — lihat sesi terdekat, list pemain yang sudah join, sisa slot, dan waitlist.
+- **Jadwal main** — lihat sesi terdekat, list pemain yang sudah join, sisa slot, waitlist, alamat lapangan, dan tombol buka Google Maps.
 - **Join / leave sesi** — otomatis masuk waitlist saat penuh; slot waitlist naik saat ada yang keluar.
 - **Ranking & MMR** — leaderboard dengan level klub **A1–D2**, statistik match, win rate.
 - **Poin & cosmetics** — kumpulkan poin, beli **frame avatar**, **special title**, dan **pet**. Item langsung masuk koleksi, otomatis terpasang, dan tampil di header, profil, serta leaderboard.
@@ -37,7 +37,7 @@ Semua member demo memakai password `member123`. Ganti password dari halaman Prof
 
 ### Admin
 - **Approval anggota** — approve/reject pendaftar, aktifkan kembali akun yang ditolak.
-- **Kelola sesi** — buat jadwal, tutup/buka pendaftaran, tandai selesai/batal.
+- **Kelola sesi** — buat dan **edit jadwal** (tanggal, jam, venue, court, alamat, link Maps, kapasitas, level, catatan), tutup/buka pendaftaran, tandai selesai/batal.
 - **Kehadiran** — tandai hadir (+10 poin sekali per sesi), tambah walk-in.
 - **Catat match** — singles/doubles, hitung MMR Elo dan poin otomatis, riwayat hasil.
 - **Kelola turnamen** — buat turnamen, atur status, tambah/hapus peserta, catat hasil, catatan juara.

@@ -2,7 +2,13 @@
 
 import { useActionState, useState } from "react";
 import { CalendarPlus, Plus, Save, Trophy } from "lucide-react";
-import { createRewardAction, createSessionAction, createTournamentAction, recordMatchAction } from "@/lib/actions/admin";
+import {
+  createRewardAction,
+  createSessionAction,
+  createTournamentAction,
+  recordMatchAction,
+  updateSessionAction,
+} from "@/lib/actions/admin";
 import type { ActionState } from "@/lib/actions/types";
 import { FRAME_KEYS, FRAME_STYLES, RARITY_LABELS } from "@/lib/cosmetics";
 import { Alert } from "../ui";
@@ -43,6 +49,22 @@ export function CreateSessionForm({ defaultDate }: { defaultDate: string }) {
         <input id="court" name="court" placeholder="Court 3–4" className="field" />
       </div>
 
+      <div>
+        <label htmlFor="address" className="label">Alamat lapangan (opsional)</label>
+        <input id="address" name="address" placeholder="Jl. Gatot Subroto No. 12, Medan" className="field" />
+      </div>
+
+      <div>
+        <label htmlFor="mapUrl" className="label">Link Google Maps (opsional)</label>
+        <input
+          id="mapUrl"
+          name="mapUrl"
+          type="url"
+          placeholder="https://maps.google.com/..."
+          className="field"
+        />
+      </div>
+
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label htmlFor="capacity" className="label">Kapasitas</label>
@@ -68,6 +90,100 @@ export function CreateSessionForm({ defaultDate }: { defaultDate: string }) {
 
       <SubmitButton className="w-full" pendingText="Membuat sesi...">
         <CalendarPlus className="size-4" /> Buat sesi
+      </SubmitButton>
+    </form>
+  );
+}
+
+export function EditSessionForm({
+  session,
+}: {
+  session: {
+    id: number;
+    title: string;
+    date: string;
+    start_time: string;
+    end_time: string;
+    venue: string;
+    court: string;
+    address: string;
+    map_url: string;
+    capacity: number;
+    level: string;
+    notes: string;
+  };
+}) {
+  const [state, formAction] = useActionState<ActionState, FormData>(updateSessionAction, null);
+
+  return (
+    <form action={formAction} className="space-y-4">
+      <input type="hidden" name="sessionId" value={session.id} />
+
+      <div>
+        <label htmlFor="edit-title" className="label">Judul sesi</label>
+        <input id="edit-title" name="title" required defaultValue={session.title} className="field" />
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div className="col-span-2">
+          <label htmlFor="edit-date" className="label">Tanggal</label>
+          <input id="edit-date" name="date" type="date" required defaultValue={session.date} className="field" />
+        </div>
+        <div>
+          <label htmlFor="edit-start" className="label">Mulai</label>
+          <input id="edit-start" name="startTime" type="time" required defaultValue={session.start_time} className="field" />
+        </div>
+        <div>
+          <label htmlFor="edit-end" className="label">Selesai</label>
+          <input id="edit-end" name="endTime" type="time" required defaultValue={session.end_time} className="field" />
+        </div>
+      </div>
+
+      <div>
+        <label htmlFor="edit-venue" className="label">Venue</label>
+        <input id="edit-venue" name="venue" required defaultValue={session.venue} className="field" />
+      </div>
+
+      <div>
+        <label htmlFor="edit-court" className="label">Court (opsional)</label>
+        <input id="edit-court" name="court" defaultValue={session.court} className="field" />
+      </div>
+
+      <div>
+        <label htmlFor="edit-address" className="label">Alamat lapangan (opsional)</label>
+        <input id="edit-address" name="address" defaultValue={session.address} placeholder="Jl. Gatot Subroto No. 12, Medan" className="field" />
+      </div>
+
+      <div>
+        <label htmlFor="edit-map" className="label">Link Google Maps (opsional)</label>
+        <input id="edit-map" name="mapUrl" type="url" defaultValue={session.map_url} placeholder="https://maps.google.com/..." className="field" />
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label htmlFor="edit-capacity" className="label">Kapasitas</label>
+          <input id="edit-capacity" name="capacity" type="number" min={2} max={60} required defaultValue={session.capacity} className="field" />
+        </div>
+        <div>
+          <label htmlFor="edit-level" className="label">Level</label>
+          <select id="edit-level" name="level" defaultValue={session.level} className="field">
+            <option value="all">Semua level</option>
+            <option value="beginner">Beginner</option>
+            <option value="intermediate">Intermediate</option>
+            <option value="advanced">Advanced</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label htmlFor="edit-notes" className="label">Catatan (opsional)</label>
+        <textarea id="edit-notes" name="notes" rows={3} defaultValue={session.notes} className="field resize-none" />
+      </div>
+
+      {state?.error && <Alert tone="error">{state.error}</Alert>}
+
+      <SubmitButton className="w-full" pendingText="Menyimpan jadwal...">
+        <Save className="size-4" /> Simpan perubahan
       </SubmitButton>
     </form>
   );

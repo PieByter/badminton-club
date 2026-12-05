@@ -231,12 +231,28 @@ for (const [handle, amount] of Object.entries(bonus)) {
   });
 }
 
+const VENUE_INFO = {
+  "GOR Angkasa": {
+    address: "Jl. Gatot Subroto No. 12, Medan",
+    mapUrl: "https://www.google.com/maps/search/?api=1&query=GOR+Angkasa+Medan",
+  },
+  "GOR PBSI Medan": {
+    address: "Jl. Sutomo No. 18, Medan",
+    mapUrl: "https://www.google.com/maps/search/?api=1&query=GOR+PBSI+Medan",
+  },
+  "Hall Bulutangkis Sutomo": {
+    address: "Jl. Sutomo No. 45, Medan",
+    mapUrl: "https://www.google.com/maps/search/?api=1&query=Hall+Bulutangkis+Sutomo+Medan",
+  },
+};
+
 const insertSession = db.prepare(
-  `INSERT INTO play_sessions (title, date, start_time, end_time, venue, court, capacity, level, notes, status, created_by, created_at)
-   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  `INSERT INTO play_sessions (title, date, start_time, end_time, venue, court, address, map_url, capacity, level, notes, status, created_by, created_at)
+   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 );
 
 function createSession(data) {
+  const venueInfo = VENUE_INFO[data.venue] ?? { address: "", mapUrl: "" };
   return Number(
     insertSession.run(
       data.title,
@@ -245,6 +261,8 @@ function createSession(data) {
       data.end,
       data.venue,
       data.court ?? "",
+      data.address ?? venueInfo.address,
+      data.mapUrl ?? venueInfo.mapUrl,
       data.capacity,
       data.level ?? "all",
       data.notes ?? "",

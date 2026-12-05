@@ -35,6 +35,8 @@ export type PlaySession = {
   end_time: string;
   venue: string;
   court: string;
+  address: string;
+  map_url: string;
   capacity: number;
   level: "all" | "beginner" | "intermediate" | "advanced";
   notes: string;

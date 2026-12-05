@@ -31,6 +31,8 @@ CREATE TABLE IF NOT EXISTS play_sessions (
   end_time TEXT NOT NULL,
   venue TEXT NOT NULL,
   court TEXT NOT NULL DEFAULT '',
+  address TEXT NOT NULL DEFAULT '',
+  map_url TEXT NOT NULL DEFAULT '',
   capacity INTEGER NOT NULL DEFAULT 12,
   level TEXT NOT NULL DEFAULT 'all' CHECK (level IN ('all', 'beginner', 'intermediate', 'advanced')),
   notes TEXT NOT NULL DEFAULT '',

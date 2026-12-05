@@ -202,6 +202,8 @@ const sessionSchema = z
     endTime: z.string().regex(/^\d{2}:\d{2}$/, "Jam selesai tidak valid"),
     venue: z.string().trim().min(2, "Venue minimal 2 karakter").max(80),
     court: z.string().trim().max(40).optional(),
+    address: z.string().trim().max(200, "Alamat maksimal 200 karakter").optional(),
+    mapUrl: z.string().trim().max(500, "Link maps terlalu panjang").optional(),
     capacity: z.coerce.number().int().min(2, "Kapasitas minimal 2").max(60, "Kapasitas maksimal 60"),
     level: z.enum(["all", "beginner", "intermediate", "advanced"]),
     notes: z.string().trim().max(500).optional(),
@@ -220,6 +222,8 @@ export async function createSessionAction(_prev: ActionState, formData: FormData
     endTime: formData.get("endTime"),
     venue: formData.get("venue"),
     court: formData.get("court"),
+    address: formData.get("address"),
+    mapUrl: formData.get("mapUrl"),
     capacity: formData.get("capacity"),
     level: formData.get("level"),
     notes: formData.get("notes"),
@@ -230,10 +234,15 @@ export async function createSessionAction(_prev: ActionState, formData: FormData
   }
 
   const data = parsed.data;
+  const mapUrl = data.mapUrl ?? "";
+  if (mapUrl && !/^https?:\/\//i.test(mapUrl)) {
+    return { error: "Link Maps harus diawali http:// atau https://" };
+  }
+
   const result = db
     .prepare(
-      `INSERT INTO play_sessions (title, date, start_time, end_time, venue, court, capacity, level, notes, created_by)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO play_sessions (title, date, start_time, end_time, venue, court, address, map_url, capacity, level, notes, created_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       data.title,
@@ -242,6 +251,8 @@ export async function createSessionAction(_prev: ActionState, formData: FormData
       data.endTime,
       data.venue,
       data.court ?? "",
+      data.address ?? "",
+      mapUrl,
       data.capacity,
       data.level,
       data.notes ?? "",
@@ -252,6 +263,75 @@ export async function createSessionAction(_prev: ActionState, formData: FormData
   revalidatePath("/");
   revalidatePath("/admin/sessions");
   redirect(`/admin/sessions/${Number(result.lastInsertRowid)}?ok=Sesi+berhasil+dibuat`);
+}
+
+export async function updateSessionAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const sessionId = Number(formData.get("sessionId"));
+  if (!Number.isInteger(sessionId) || sessionId <= 0) {
+    return { error: "Sesi tidak valid" };
+  }
+
+  const parsed = sessionSchema.safeParse({
+    title: formData.get("title"),
+    date: formData.get("date"),
+    startTime: formData.get("startTime"),
+    endTime: formData.get("endTime"),
+    venue: formData.get("venue"),
+    court: formData.get("court"),
+    address: formData.get("address"),
+    mapUrl: formData.get("mapUrl"),
+    capacity: formData.get("capacity"),
+    level: formData.get("level"),
+    notes: formData.get("notes"),
+  });
+
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Data sesi tidak valid" };
+  }
+
+  const data = parsed.data;
+  const mapUrl = data.mapUrl ?? "";
+  if (mapUrl && !/^https?:\/\//i.test(mapUrl)) {
+    return { error: "Link Maps harus diawali http:// atau https://" };
+  }
+
+  const session = db.prepare("SELECT id FROM play_sessions WHERE id = ?").get(sessionId);
+  if (!session) return { error: "Sesi tidak ditemukan" };
+
+  const joined = db
+    .prepare("SELECT COUNT(*) AS count FROM session_players WHERE session_id = ? AND status IN ('joined', 'attended')")
+    .get(sessionId) as { count: number };
+  if (data.capacity < joined.count) {
+    return { error: `Kapasitas tidak boleh kurang dari ${joined.count} peserta yang sudah join` };
+  }
+
+  db.prepare(
+    `UPDATE play_sessions
+     SET title = ?, date = ?, start_time = ?, end_time = ?, venue = ?, court = ?,
+         address = ?, map_url = ?, capacity = ?, level = ?, notes = ?
+     WHERE id = ?`,
+  ).run(
+    data.title,
+    data.date,
+    data.startTime,
+    data.endTime,
+    data.venue,
+    data.court ?? "",
+    data.address ?? "",
+    mapUrl,
+    data.capacity,
+    data.level,
+    data.notes ?? "",
+    sessionId,
+  );
+
+  revalidatePath("/sessions");
+  revalidatePath(`/sessions/${sessionId}`);
+  revalidatePath("/admin/sessions");
+  revalidatePath(`/admin/sessions/${sessionId}`);
+  revalidatePath("/");
+  redirect(`/admin/sessions/${sessionId}?ok=Jadwal+berhasil+diperbarui`);
 }
 
 export async function setSessionStatusAction(formData: FormData) {

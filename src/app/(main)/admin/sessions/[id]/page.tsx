@@ -6,8 +6,10 @@ import {
   CalendarDays,
   Check,
   Clock,
+  ExternalLink,
   MapPin,
   Package,
+  Pencil,
   PlayCircle,
   Plus,
   ReceiptText,
@@ -76,9 +78,17 @@ export default async function AdminSessionDetailPage({
         <Link href="/admin/sessions" className="inline-flex items-center gap-1.5 text-sm text-zinc-500 transition hover:text-white">
           <ArrowLeft className="size-4" /> Semua sesi
         </Link>
-        <Link href={`/sessions/${session.id}`} className="text-xs font-semibold text-zinc-400 hover:text-neon">
-          Lihat halaman publik →
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link href={`/sessions/${session.id}`} className="text-xs font-semibold text-zinc-400 hover:text-neon">
+            Lihat halaman publik →
+          </Link>
+          <Link
+            href={`/admin/sessions/${session.id}/edit`}
+            className={cn(buttonStyles.dark, "px-3 py-1.5 text-[11px]")}
+          >
+            <Pencil className="size-3.5" /> Edit jadwal
+          </Link>
+        </div>
       </div>
 
       {ok && <Alert tone="success">{ok}</Alert>}
@@ -387,6 +397,22 @@ export default async function AdminSessionDetailPage({
                 <span>Match</span><span className="text-white">{matches.length}</span>
               </p>
             </div>
+            {session.address && (
+              <p className="mt-3 rounded-lg border border-white/5 bg-black/20 p-2.5 text-[11px] text-zinc-400">
+                <span className="block text-[8px] font-bold uppercase tracking-wider text-zinc-600">Lokasi</span>
+                {session.address}
+                {session.map_url && (
+                  <a
+                    href={session.map_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-1 flex items-center gap-1 text-[10px] font-bold text-neon hover:underline"
+                  >
+                    <ExternalLink className="size-3" /> Buka Maps
+                  </a>
+                )}
+              </p>
+            )}
             {session.notes && (
               <p className="mt-3 rounded-lg border border-white/5 bg-black/20 p-2.5 text-[11px] italic text-zinc-500">
                 “{session.notes}”
