@@ -74,14 +74,12 @@ function createDb(): SmashDb {
 
   database.exec("PRAGMA foreign_keys = ON;");
 
-  // Lokal: hindari write/lock saat Next.js mengumpulkan page data di banyak worker.
-  // Remote Turso: schema tetap dibuat supaya build/deploy tidak gagal pada DB kosong.
-  if (!isBuildPhase || remoteUrl) {
+  // Hindari write/lock saat Next.js mengumpulkan page data di banyak worker.
+  // Schema dibuat saat runtime (pertama kali aplikasi diakses).
+  if (!isBuildPhase) {
     const schemaPath = path.join(process.cwd(), "src", "lib", "schema.sql");
     database.exec(fs.readFileSync(schemaPath, "utf8"));
-    if (!isBuildPhase) {
-      database.exec("DELETE FROM auth_sessions WHERE expires_at < datetime('now');");
-    }
+    database.exec("DELETE FROM auth_sessions WHERE expires_at < datetime('now');");
   }
 
   return createFacade(database);
