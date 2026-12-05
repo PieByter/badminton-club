@@ -1,6 +1,6 @@
 # Smash Club — Badminton Community System
 
-Sistem komunitas badminton all-in-one: booking sesi main, approval anggota, ranking MMR (Elo), poin & kosmetik digital, serta turnamen bulanan/tahunan.
+Sistem komunitas badminton all-in-one: booking sesi main, approval anggota, ranking MMR (Elo), poin & kosmetik digital, turnamen, membership & pembayaran, katalog raket/news, achievement + session streak, dan pencatatan biaya/shuttlecock.
 
 Dibangun dengan **Next.js 16 (App Router) · TypeScript · Tailwind CSS v4 · SQLite (`node:sqlite`)** — tanpa layanan eksternal, langsung jalan secara lokal.
 
@@ -30,6 +30,9 @@ Semua member demo memakai password `member123`. Ganti password dari halaman Prof
 - **Join / leave sesi** — otomatis masuk waitlist saat penuh; slot waitlist naik saat ada yang keluar.
 - **Ranking & MMR** — leaderboard dengan level klub **A1–D2**, statistik match, win rate.
 - **Poin & cosmetics** — kumpulkan poin, beli **frame avatar**, **special title**, dan **pet**. Item langsung masuk koleksi, otomatis terpasang, dan tampil di header, profil, serta leaderboard.
+- **Achievements & session streak** — 27 achievement otomatis dari kehadiran, streak, match, upset, partner unik, dan progress MMR. Api streak membesar tiap milestone 5/10/20/30/50 minggu.
+- **Membership** — Basic gratis, Club, dan Pro. Benefit aktif setelah pembayaran diverifikasi admin; masa aktif dihitung otomatis.
+- **Raket & info** — katalog spek raket, panduan memilih, tips teknik, dan berita klub.
 - **Turnamen** — tab bulanan/tahunan/spesial, pendaftaran, klasemen, hasil match.
 
 ### Admin
@@ -40,6 +43,8 @@ Semua member demo memakai password `member123`. Ganti password dari halaman Prof
 - **Kelola turnamen** — buat turnamen, atur status, tambah/hapus peserta, catat hasil, catatan juara.
 - **Cosmetics** — CRUD item digital dengan tipe (frame/title/pet), rarity, style/teks/emoji, harga poin, dan aktif/nonaktif.
 - **Riwayat pembelian** — semua transaksi kosmetik tercatat otomatis; tidak perlu approval atau pengiriman.
+- **Membership & pembayaran** — verifikasi transfer/QRIS/cash, aktivasi paket otomatis, pantau masa aktif, dan riwayat invoice.
+- **Pencatatan bola & biaya** — catat pemakaian shuttlecock, sewa court, atau biaya lain per sesi; hitung total dan biaya per pemain.
 - **Kelola anggota** — adjustment poin dengan alasan (tercatat di ledger), lihat MMR/poin/rank.
 
 ## Sistem poin & MMR
@@ -61,10 +66,43 @@ Semua member demo memakai password `member123`. Ganti password dari halaman Prof
 
 Setiap pemain hanya bisa memakai satu item per slot. Pembelian langsung memotong poin, menambahkan item ke koleksi, dan memasangnya otomatis. Item bisa dilepas/dipasang ulang kapan saja dari halaman Profil.
 
+### Achievement & session streak
+
+Achievement dihitung otomatis dari data aktivitas:
+
+- **Attendance** — First Step, Rajin Main (10 sesi), Iron Member (25), Half Century (50).
+- **Session streak** — On Fire (5 minggu), Blazing (10), Inferno (20), Wildfire (30), Eternal Flame (50).
+- **Match & win** — First Rally, Match Regular, Match Machine, Winning Habit, Hot Hand, On a Roll.
+- **Giant Slayer** — menang melawan lawan dengan rata-rata MMR lebih tinggi (1/5/10 kali).
+- **Partner** — Social Butterfly (3 pasangan), Dynamic Duo (5), Partner Collector (10).
+- **MMR** — MMR Climber (+50), MMR Grinder (+150), MMR Monster (+300).
+- **Level** — Naik Kelas (B1), Elite (A3), Top of the Club (A1).
+
+Streak dihitung dari **minggu berturut-turut punya sesi yang dihadiri**. Flame tampil di header, profil, dan ranking; ukurannya naik di milestone 5, 10, 20, 30, dan 50 minggu. Seed menyiapkan histori 11 minggu untuk beberapa anggota agar flame langsung terlihat.
+
+### Membership & payment
+
+| Paket | Harga | Durasi | Benefit utama |
+| --- | --- | --- | --- |
+| Basic | Gratis | 10 tahun | Jadwal, ranking, cosmetics, komunitas |
+| Club | Rp150.000 | 90 hari | Prioritas slot, diskon turnamen, free stringing |
+| Pro | Rp450.000 | 180 hari | Semua Club + shuttlecock bulanan, coaching, jersey |
+
+Alur pembayaran dibuat **manual + verifikasi admin** (tanpa gateway): member mengajukan paket, memilih transfer/QRIS/cash, mendapat invoice, lalu admin memverifikasi. Setelah diverifikasi, membership langsung aktif dan paket lama otomatis expired. Cek demo: Budi punya Club aktif; Putri punya pengajuan Pro yang menunggu verifikasi.
+
+### Pencatatan bola & biaya sesi
+
+Admin dapat mencatat pemakaian shuttlecock (jumlah, satuan, harga, siapa yang bayar) atau biaya court/lainnya per sesi. Sistem menghitung total biaya dan estimasi biaya per pemain. Contoh seed: sesi Friday Night Smash mencatat sewa court Rp720.000 + 6 shuttlecock Rp210.000.
+
+### Raket & news
+
+Katalog **8 raket** dengan spek balance, flex, berat, tension, level, dan rentang harga. Halaman **News** berisi 5 artikel: cara memilih raket, teknik dasar, rotasi doubles, jenis raket, dan berita championship. Konten dikelola lewat seed/database.
+
 MMR memakai **Elo rating** (mulai 1200):
 - K-factor 32 untuk singles, 24 untuk doubles.
 - Setiap pemain dihitung terhadap rata-rata MMR tim lawan.
 - Menang lawan MMR lebih tinggi = kenaikan lebih besar; kalah dari yang lebih lemah = penalti lebih besar.
+
 ### Pembagian level
 
 | Level | MMR | Arti |
@@ -104,21 +142,29 @@ src/
   app/
     (auth)/            # login, register
     (main)/            # halaman publik + admin
-      admin/           # dashboard, approvals, sessions, tournaments, cosmetics, purchases, players
-      sessions/        # jadwal & detail + join
+      admin/           # dashboard, approvals, sessions, tournaments, cosmetics, membership, purchases, players
+      sessions/        # jadwal & detail + join + biaya sesi
       tournaments/     # tab bulanan/tahunan + detail
-      leaderboard/     # ranking MMR
+      leaderboard/     # ranking MMR + level + streak
       rewards/         # cosmetic shop + equip
-      players/[id]/    # profil publik
-      profile/         # profil sendiri
+      rackets/         # katalog spek raket
+      news/            # berita & panduan + detail artikel
+      membership/      # paket & pembayaran member
+      players/[id]/    # profil publik + achievements
+      profile/         # profil sendiri + achievements
   components/
     admin/             # form & nav admin
     auth/              # form login/register
+    achievements.tsx   # grid achievement
+    cosmetics.tsx      # frame/title/pet renderer
+    streak.tsx         # flame, pill, streak panel
   lib/
     actions/           # server actions (auth, member, admin)
+    achievements.ts    # progress + definisi achievement
     auth.ts            # scrypt hash + cookie session
     db.ts              # SQLite + schema bootstrap
     cosmetics.ts       # style frame, title, rarity
+    streak.ts          # milestone & label streak (client-safe)
     mmr.ts             # kalkulasi Elo
     points.ts          # ledger poin
     queries.ts         # query + tipe data
@@ -144,4 +190,4 @@ Sebelum dipakai publik:
 - Notifikasi WhatsApp/email untuk approval & sesi.
 - Statistik head-to-head dan grafik MMR per bulan.
 - PWA + offline check-in di venue.
-- Pembayaran biaya court / entry fee via QRIS.
+- Payment gateway (Midtrans/Xendit) untuk membership & biaya sesi.

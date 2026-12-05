@@ -1,3 +1,4 @@
+import { getStreakForUser } from "@/lib/achievements";
 import { getCurrentUser } from "@/lib/auth";
 import { getEquippedCosmetics } from "@/lib/queries";
 import { HeaderNav } from "./header-nav";
@@ -6,6 +7,7 @@ import { Logo } from "./logo";
 export async function SiteHeader() {
   const sessionUser = await getCurrentUser();
   const equipped = sessionUser ? getEquippedCosmetics(sessionUser.id) : {};
+  const streak = sessionUser ? getStreakForUser(sessionUser.id) : null;
   const user = sessionUser
     ? {
         id: sessionUser.id,
@@ -16,6 +18,7 @@ export async function SiteHeader() {
         frame: equipped.frame?.payload,
         pet: equipped.pet?.payload,
         petName: equipped.pet?.name,
+        streak: streak?.current ?? 0,
       }
     : null;
 

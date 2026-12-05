@@ -48,6 +48,96 @@ CREATE TABLE IF NOT EXISTS session_players (
   UNIQUE (session_id, user_id)
 );
 
+CREATE TABLE IF NOT EXISTS session_expenses (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  session_id INTEGER NOT NULL REFERENCES play_sessions(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL DEFAULT 'shuttlecock' CHECK (kind IN ('shuttlecock', 'court', 'other')),
+  description TEXT NOT NULL DEFAULT '',
+  quantity INTEGER NOT NULL DEFAULT 1,
+  unit TEXT NOT NULL DEFAULT 'pcs',
+  unit_cost INTEGER NOT NULL DEFAULT 0,
+  total_cost INTEGER NOT NULL DEFAULT 0,
+  paid_by INTEGER REFERENCES users(id),
+  note TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  created_by INTEGER REFERENCES users(id)
+);
+
+CREATE TABLE IF NOT EXISTS membership_plans (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  badge TEXT NOT NULL DEFAULT '',
+  price INTEGER NOT NULL DEFAULT 0,
+  duration_days INTEGER NOT NULL DEFAULT 30,
+  benefits TEXT NOT NULL DEFAULT '',
+  emoji TEXT NOT NULL DEFAULT '🎖️',
+  active INTEGER NOT NULL DEFAULT 1,
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS payments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  invoice_no TEXT NOT NULL UNIQUE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  type TEXT NOT NULL DEFAULT 'membership' CHECK (type IN ('membership', 'session', 'tournament', 'other')),
+  reference_id INTEGER,
+  amount INTEGER NOT NULL,
+  method TEXT NOT NULL DEFAULT 'transfer' CHECK (method IN ('cash', 'transfer', 'qris')),
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'paid', 'rejected', 'refunded')),
+  note TEXT NOT NULL DEFAULT '',
+  admin_note TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  paid_at TEXT,
+  verified_by INTEGER REFERENCES users(id)
+);
+
+CREATE TABLE IF NOT EXISTS memberships (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  plan_id INTEGER NOT NULL REFERENCES membership_plans(id),
+  payment_id INTEGER REFERENCES payments(id),
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'active', 'expired', 'cancelled')),
+  starts_at TEXT,
+  ends_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS rackets (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  brand TEXT NOT NULL,
+  model TEXT NOT NULL,
+  category TEXT NOT NULL DEFAULT 'all-round' CHECK (category IN ('power', 'control', 'speed', 'all-round')),
+  balance TEXT NOT NULL DEFAULT 'even-balance' CHECK (balance IN ('head-heavy', 'even-balance', 'head-light')),
+  flex TEXT NOT NULL DEFAULT 'medium' CHECK (flex IN ('stiff', 'medium', 'flexible')),
+  weight TEXT NOT NULL DEFAULT '4U',
+  max_tension INTEGER NOT NULL DEFAULT 28,
+  price_min INTEGER NOT NULL DEFAULT 0,
+  price_max INTEGER NOT NULL DEFAULT 0,
+  level TEXT NOT NULL DEFAULT 'intermediate' CHECK (level IN ('beginner', 'intermediate', 'advanced')),
+  summary TEXT NOT NULL DEFAULT '',
+  recommended_style TEXT NOT NULL DEFAULT '',
+  emoji TEXT NOT NULL DEFAULT '🏸',
+  active INTEGER NOT NULL DEFAULT 1,
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS articles (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  slug TEXT NOT NULL UNIQUE,
+  excerpt TEXT NOT NULL DEFAULT '',
+  content TEXT NOT NULL DEFAULT '',
+  category TEXT NOT NULL DEFAULT 'tips' CHECK (category IN ('tips', 'gear', 'news', 'event')),
+  author TEXT NOT NULL DEFAULT 'Admin Smash Club',
+  cover_emoji TEXT NOT NULL DEFAULT '📰',
+  featured INTEGER NOT NULL DEFAULT 0,
+  published_at TEXT NOT NULL DEFAULT (datetime('now')),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE TABLE IF NOT EXISTS tournaments (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL,
@@ -154,3 +244,10 @@ CREATE INDEX IF NOT EXISTS idx_redemptions_user ON redemptions(user_id);
 CREATE INDEX IF NOT EXISTS idx_user_items_user ON user_items(user_id);
 CREATE INDEX IF NOT EXISTS idx_user_items_reward ON user_items(reward_id);
 CREATE INDEX IF NOT EXISTS idx_auth_sessions_user ON auth_sessions(user_id);
+CREATE INDEX IF NOT EXISTS idx_session_expenses_session ON session_expenses(session_id);
+CREATE INDEX IF NOT EXISTS idx_memberships_user ON memberships(user_id);
+CREATE INDEX IF NOT EXISTS idx_memberships_status ON memberships(status);
+CREATE INDEX IF NOT EXISTS idx_payments_user ON payments(user_id);
+CREATE INDEX IF NOT EXISTS idx_payments_status ON payments(status);
+CREATE INDEX IF NOT EXISTS idx_rackets_active ON rackets(active);
+CREATE INDEX IF NOT EXISTS idx_articles_published ON articles(published_at);

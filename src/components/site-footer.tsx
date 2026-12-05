@@ -7,6 +7,9 @@ const LINKS = [
   { href: "/leaderboard", label: "Ranking" },
   { href: "/tournaments", label: "Turnamen" },
   { href: "/rewards", label: "Cosmetics" },
+  { href: "/rackets", label: "Raket & Gear" },
+  { href: "/news", label: "News & Tips" },
+  { href: "/membership", label: "Membership" },
 ];
 
 export function SiteFooter() {

@@ -4,6 +4,7 @@ import {
   CalendarPlus,
   Check,
   ChevronRight,
+  CreditCard,
   LayoutDashboard,
   ShieldCheck,
   ShoppingBag,
@@ -55,7 +56,7 @@ export default async function AdminDashboardPage() {
         <StatCard label="Anggota" value={overview.members} icon={<Users className="size-4" />} />
         <StatCard label="Sesi aktif" value={overview.upcoming_sessions} icon={<CalendarPlus className="size-4" />} />
         <StatCard label="Match bulan ini" value={overview.matches_this_month} icon={<LayoutDashboard className="size-4" />} />
-        <StatCard label="Pembelian bulan ini" value={overview.purchases_this_month} icon={<ShoppingBag className="size-4" />} />
+        <StatCard label="Pembayaran pending" value={overview.pending_payments} icon={<CreditCard className="size-4" />} />
         <StatCard label="Turnamen aktif" value={overview.active_tournaments} icon={<Trophy className="size-4" />} />
       </div>
 

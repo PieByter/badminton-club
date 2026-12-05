@@ -7,10 +7,14 @@ import {
   Check,
   Clock,
   MapPin,
+  Package,
   PlayCircle,
+  Plus,
+  ReceiptText,
   Settings2,
   ShieldCheck,
   Swords,
+  Trash2,
   UserPlus,
   Users,
   XCircle,
@@ -20,10 +24,15 @@ import { RecordMatchForm } from "@/components/admin/forms";
 import { ConfirmSubmit } from "@/components/confirm-submit";
 import { MatchRow } from "@/components/match-card";
 import { Alert, buttonStyles } from "@/components/ui";
-import { markAttendanceAction, setSessionStatusAction } from "@/lib/actions/admin";
-import { getApprovedUsers, getSession, getSessionMatches } from "@/lib/queries";
+import {
+  deleteSessionExpenseAction,
+  logSessionExpenseAction,
+  markAttendanceAction,
+  setSessionStatusAction,
+} from "@/lib/actions/admin";
+import { getApprovedUsers, getSession, getSessionExpenses, getSessionMatches } from "@/lib/queries";
 import { LEVEL_LABELS, SESSION_STATUS_LABELS } from "@/lib/tiers";
-import { cn, formatDate, formatTime } from "@/lib/utils";
+import { cn, formatDate, formatRupiah, formatTime } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Kelola Sesi" };
 
@@ -53,6 +62,13 @@ export default async function AdminSessionDetailPage({
   const matchPlayers = joined.map((player) => ({ id: player.id, name: player.name, mmr: player.mmr }));
   const presentIds = new Set(session.players.map((player) => player.id));
   const addable = allUsers.filter((user) => !presentIds.has(user.id));
+  const expenses = getSessionExpenses(session.id);
+  const totalExpense = expenses.reduce((sum, expense) => sum + expense.total_cost, 0);
+  const shuttleCount = expenses
+    .filter((expense) => expense.kind === "shuttlecock")
+    .reduce((sum, expense) => sum + expense.quantity, 0);
+  const payerCount = attendedCount || joined.length || 1;
+  const perPlayer = Math.ceil(totalExpense / payerCount);
 
   return (
     <div className="space-y-7">
@@ -204,6 +220,123 @@ export default async function AdminSessionDetailPage({
                 </button>
               </form>
             )}
+          </section>
+
+          <section className="surface p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <ReceiptText className="size-4 text-neon" />
+                <h2 className="text-sm font-bold uppercase tracking-wider text-white">Pemakaian bola & biaya</h2>
+              </div>
+              <span className="text-xs text-zinc-500">{expenses.length} catatan</span>
+            </div>
+
+            <div className="mt-4 grid grid-cols-3 gap-2">
+              <div className="rounded-xl border border-white/5 bg-black/20 p-2.5 text-center">
+                <Package className="mx-auto size-4 text-amber-300" />
+                <p className="display mt-1 text-2xl leading-none text-white">{shuttleCount}</p>
+                <p className="text-[9px] uppercase tracking-wide text-zinc-500">Bola (pcs)</p>
+              </div>
+              <div className="rounded-xl border border-white/5 bg-black/20 p-2.5 text-center">
+                <ReceiptText className="mx-auto size-4 text-neon" />
+                <p className="display mt-1 text-xl leading-none text-white">{formatRupiah(totalExpense)}</p>
+                <p className="text-[9px] uppercase tracking-wide text-zinc-500">Total biaya</p>
+              </div>
+              <div className="rounded-xl border border-white/5 bg-black/20 p-2.5 text-center">
+                <Users className="mx-auto size-4 text-sky-300" />
+                <p className="display mt-1 text-xl leading-none text-white">{formatRupiah(perPlayer)}</p>
+                <p className="text-[9px] uppercase tracking-wide text-zinc-500">/ pemain ({payerCount})</p>
+              </div>
+            </div>
+
+            {expenses.length > 0 ? (
+              <div className="mt-4 space-y-2">
+                {expenses.map((expense) => (
+                  <div key={expense.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-white/5 bg-white/[0.03] px-3 py-2">
+                    <span className="rounded-full bg-white/5 px-2 py-0.5 text-[9px] font-bold uppercase text-zinc-400">
+                      {expense.kind === "shuttlecock" ? "Bola" : expense.kind === "court" ? "Court" : "Lainnya"}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-xs font-semibold text-white">{expense.description}</p>
+                      <p className="text-[10px] text-zinc-500">
+                        {expense.quantity} {expense.unit} × {formatRupiah(expense.unit_cost)} ·{" "}
+                        {expense.paid_by_name ? `dibayar ${expense.paid_by_name}` : "kas klub"}
+                        {expense.note && ` · ${expense.note}`}
+                      </p>
+                    </div>
+                    <p className="text-xs font-bold text-amber-300">{formatRupiah(expense.total_cost)}</p>
+                    <form action={deleteSessionExpenseAction}>
+                      <input type="hidden" name="expenseId" value={expense.id} />
+                      <input type="hidden" name="sessionId" value={session.id} />
+                      <ConfirmSubmit
+                        message={`Hapus catatan ${expense.description}?`}
+                        className="grid size-7 place-items-center rounded-full text-zinc-500 transition hover:bg-rose-500/10 hover:text-rose-300"
+                      >
+                        <Trash2 className="size-3.5" />
+                      </ConfirmSubmit>
+                    </form>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-4 rounded-xl border border-dashed border-white/10 py-6 text-center text-xs text-zinc-600">
+                Belum ada catatan pemakaian bola atau biaya sesi.
+              </p>
+            )}
+
+            <form action={logSessionExpenseAction} className="mt-4 rounded-xl border border-white/5 bg-black/20 p-3">
+              <input type="hidden" name="sessionId" value={session.id} />
+              <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-zinc-400">Catat pemakaian</p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="expense-kind" className="label">Jenis</label>
+                  <select id="expense-kind" name="kind" className="field text-xs" defaultValue="shuttlecock">
+                    <option value="shuttlecock">Shuttlecock</option>
+                    <option value="court">Sewa court</option>
+                    <option value="other">Lainnya</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="expense-description" className="label">Deskripsi</label>
+                  <input id="expense-description" name="description" required maxLength={80} placeholder="Yonex AS-30" className="field text-xs" />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label htmlFor="expense-quantity" className="label">Jumlah</label>
+                    <input id="expense-quantity" name="quantity" type="number" min={1} defaultValue={1} required className="field text-xs" />
+                  </div>
+                  <div>
+                    <label htmlFor="expense-unit" className="label">Satuan</label>
+                    <select id="expense-unit" name="unit" className="field text-xs" defaultValue="pcs">
+                      <option value="pcs">pcs</option>
+                      <option value="tube">tube</option>
+                      <option value="jam">jam</option>
+                      <option value="pak">pak</option>
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label htmlFor="expense-cost" className="label">Harga / satuan (Rp)</label>
+                  <input id="expense-cost" name="unitCost" type="number" min={0} defaultValue={35000} required className="field text-xs" />
+                </div>
+                <div className="sm:col-span-2">
+                  <label htmlFor="expense-paidby" className="label">Dibayar oleh</label>
+                  <select id="expense-paidby" name="paidBy" className="field text-xs" defaultValue="">
+                    <option value="">Kas klub</option>
+                    {allUsers.map((user) => (
+                      <option key={user.id} value={user.id}>{user.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="sm:col-span-2">
+                  <label htmlFor="expense-note" className="label">Catatan (opsional)</label>
+                  <input id="expense-note" name="note" maxLength={200} placeholder="Sisa 2 bola, dibagi rata" className="field text-xs" />
+                </div>
+              </div>
+              <button type="submit" className={cn(buttonStyles.dark, "mt-3 w-full")}>
+                <Plus className="size-4" /> Simpan pemakaian
+              </button>
+            </form>
           </section>
 
           <section className="surface p-5">

@@ -90,6 +90,14 @@ export function formatPoints(value: number) {
   return new Intl.NumberFormat("id-ID").format(value);
 }
 
+export function formatRupiah(value: number) {
+  return new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0,
+  }).format(value);
+}
+
 export function formatTime(time: string) {
   return time.slice(0, 5).replace(":", ".");
 }

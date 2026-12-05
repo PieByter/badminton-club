@@ -1,23 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  ArrowLeft,
-  Award,
-  CalendarDays,
-  Crown,
-  Flame,
-  Gift,
-  ShieldCheck,
-  Swords,
-  Target,
-  TrendingUp,
-  Trophy,
-} from "lucide-react";
+import { ArrowLeft, Award, CalendarDays, Gift, Swords, Target, TrendingUp, Trophy } from "lucide-react";
+import { AchievementsGrid } from "@/components/achievements";
 import { FramedAvatar, TitleBadge } from "@/components/cosmetics";
 import { MatchRow } from "@/components/match-card";
 import { LevelBadge } from "@/components/level-badge";
+import { StreakPanel, StreakPill } from "@/components/streak";
 import { EmptyState, StatCard } from "@/components/ui";
+import { buildAchievements, getPlayerProgress } from "@/lib/achievements";
 import {
   getEquippedCosmetics,
   getLeaderboard,
@@ -47,15 +38,9 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
   const level = getLevel(player.mmr);
   const next = nextLevel(player.mmr);
   const winRate = stats.matches > 0 ? Math.round((stats.wins / stats.matches) * 100) : 0;
-
-  const achievements = [
-    { icon: Swords, name: "Veteran", desc: "10+ match tercatat", earned: stats.matches >= 10 },
-    { icon: Flame, name: "On Fire", desc: "Win rate minimal 60%", earned: winRate >= 60 && stats.matches >= 5 },
-    { icon: Crown, name: "Podium", desc: "Top 3 leaderboard", earned: rank > 0 && rank <= 3 },
-    { icon: Trophy, name: "Competitor", desc: "Ikut turnamen klub", earned: tournamentCount >= 1 },
-    { icon: Gift, name: "Kolektor", desc: "Punya 3+ item kosmetik", earned: collectionCount >= 3 },
-    { icon: ShieldCheck, name: "Member", desc: "Anggota resmi Smash Club", earned: true },
-  ];
+  const progress = getPlayerProgress(player.id);
+  const achievements = buildAchievements(progress);
+  const unlockedCount = achievements.filter((achievement) => achievement.unlocked).length;
 
   return (
     <div className="space-y-7">
@@ -85,6 +70,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <LevelBadge mmr={player.mmr} />
+                <StreakPill streak={progress.currentStreak} />
                 {player.role === "admin" && (
                   <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-zinc-400">
                     Admin
@@ -162,27 +148,24 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
 
         <aside className="space-y-4">
           <div className="surface-soft p-5">
-            <div className="flex items-center gap-2">
-              <Award className="size-4 text-amber-300" />
-              <h2 className="text-[11px] font-bold uppercase tracking-[0.16em] text-zinc-300">Achievements</h2>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Award className="size-4 text-amber-300" />
+                <h2 className="text-[11px] font-bold uppercase tracking-[0.16em] text-zinc-300">Achievements</h2>
+              </div>
+              <span className="rounded-full bg-amber-400/10 px-2 py-0.5 text-[10px] font-bold text-amber-300">
+                {unlockedCount}/{achievements.length}
+              </span>
             </div>
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              {achievements.map((achievement) => (
-                <div
-                  key={achievement.name}
-                  className={cn(
-                    "rounded-xl border p-2.5",
-                    achievement.earned
-                      ? "border-neon/20 bg-neon/5"
-                      : "border-white/5 bg-white/[0.02] opacity-40",
-                  )}
-                >
-                  <achievement.icon className={cn("size-4", achievement.earned ? "text-neon" : "text-zinc-500")} />
-                  <p className="mt-1.5 text-[11px] font-bold text-white">{achievement.name}</p>
-                  <p className="text-[9px] leading-tight text-zinc-500">{achievement.desc}</p>
-                </div>
-              ))}
-            </div>
+            <p className="mt-2 text-[10px] leading-relaxed text-zinc-500">
+              {progress.currentStreak > 0
+                ? `${progress.currentStreak} minggu streak · best ${progress.bestStreak} minggu.`
+                : "Belum ada session streak."}{" "}
+              {progress.upsetWins > 0 && `${progress.upsetWins} upset win tercatat.`}
+            </p>
+            <a href="#achievements" className="mt-3 inline-flex items-center gap-1 text-[11px] font-bold text-neon hover:underline">
+              Lihat semua achievement <ArrowLeft className="size-3 rotate-180" />
+            </a>
           </div>
 
           <div className="surface-soft p-5">
@@ -193,10 +176,16 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
                 <span className="font-bold text-amber-300">{formatPoints(player.points)}</span>
               </p>
               <p className="flex justify-between text-zinc-400">
-                <span>Rata-rata poin/match</span>
-                <span className="font-bold text-white">
-                  {stats.matches > 0 ? Math.round(player.points / stats.matches) : 0}
-                </span>
+                <span>Unique partner</span>
+                <span className="font-bold text-white">{progress.uniquePartners}</span>
+              </p>
+              <p className="flex justify-between text-zinc-400">
+                <span>Upset win</span>
+                <span className="font-bold text-white">{progress.upsetWins}</span>
+              </p>
+              <p className="flex justify-between text-zinc-400">
+                <span>Koleksi</span>
+                <span className="font-bold text-white">{collectionCount} item</span>
               </p>
               <p className="flex justify-between text-zinc-400">
                 <span>Posisi global</span>
@@ -206,6 +195,26 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
           </div>
         </aside>
       </div>
+
+      <section id="achievements" className="surface p-6">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Award className="size-4 text-amber-300" />
+            <h2 className="text-sm font-bold uppercase tracking-wider text-white">Achievements</h2>
+            <span className="rounded-full bg-amber-400/10 px-2 py-0.5 text-[10px] font-bold text-amber-300">
+              {unlockedCount}/{achievements.length}
+            </span>
+          </div>
+          <p className="text-[11px] text-zinc-500">
+            Achievement terbuka otomatis dari kehadiran, streak, match, upset, partner, dan MMR.
+          </p>
+        </div>
+
+        <div className="mt-5 grid gap-6 lg:grid-cols-[0.34fr_0.66fr]">
+          <StreakPanel current={progress.currentStreak} best={progress.bestStreak} />
+          <AchievementsGrid achievements={achievements} className="sm:grid-cols-2 lg:grid-cols-3" />
+        </div>
+      </section>
     </div>
   );
 }

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   CalendarDays,
+  Crown,
   LayoutDashboard,
   ShoppingBag,
   Sparkles,
@@ -19,18 +20,19 @@ const ITEMS = [
   { href: "/admin/sessions", label: "Sesi", icon: CalendarDays },
   { href: "/admin/tournaments", label: "Turnamen", icon: Trophy },
   { href: "/admin/rewards", label: "Cosmetics", icon: Sparkles },
+  { href: "/admin/memberships", label: "Membership", icon: Crown, badge: "payments" },
   { href: "/admin/redemptions", label: "Pembelian", icon: ShoppingBag },
   { href: "/admin/players", label: "Anggota", icon: Users },
 ];
 
-export function AdminNav({ pending }: { pending: number }) {
+export function AdminNav({ pending, pendingPayments = 0 }: { pending: number; pendingPayments?: number }) {
   const pathname = usePathname();
 
   return (
     <nav className="flex gap-1 overflow-x-auto">
       {ITEMS.map((item) => {
         const active = item.href === "/admin" ? pathname === "/admin" : pathname.startsWith(item.href);
-        const count = item.badge === "pending" ? pending : 0;
+        const count = item.badge === "pending" ? pending : item.badge === "payments" ? pendingPayments : 0;
         return (
           <Link
             key={item.href}

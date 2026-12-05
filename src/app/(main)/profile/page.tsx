@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArrowUpRight,
+  Award,
   CalendarDays,
   Gift,
   History,
@@ -12,11 +13,14 @@ import {
   Sparkles,
   Trophy,
 } from "lucide-react";
+import { AchievementsGrid } from "@/components/achievements";
 import { FramedAvatar, RarityPill, TitleBadge } from "@/components/cosmetics";
 import { PasswordForm } from "@/components/password-form";
 import { ProfileForm } from "@/components/profile-form";
 import { LevelBadge } from "@/components/level-badge";
+import { StreakPanel, StreakPill } from "@/components/streak";
 import { Alert, buttonStyles, PageHeader, StatCard } from "@/components/ui";
+import { buildAchievements, getPlayerProgress } from "@/lib/achievements";
 import { requireUser } from "@/lib/auth";
 import { equipCosmeticAction } from "@/lib/actions/member";
 import {
@@ -43,6 +47,9 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const pointsHistory = getPointsHistory(user.id, 20);
   const items = getUserItems(user.id);
   const equipped = getEquippedCosmetics(user.id);
+  const progress = getPlayerProgress(user.id);
+  const achievements = buildAchievements(progress);
+  const unlockedCount = achievements.filter((achievement) => achievement.unlocked).length;
   const next = nextLevel(user.mmr);
   const winRate = stats.matches > 0 ? Math.round((stats.wins / stats.matches) * 100) : 0;
 
@@ -78,6 +85,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <LevelBadge mmr={user.mmr} />
+                <StreakPill streak={progress.currentStreak} />
                 <span className="rounded-full bg-white/5 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-zinc-400">
                   Rank #{rank}
                 </span>
@@ -275,6 +283,29 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           </div>
         </div>
       </div>
+
+      <section className="surface p-6">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Award className="size-4 text-amber-300" />
+            <h2 className="text-sm font-bold uppercase tracking-wider text-white">Achievements</h2>
+            <span className="rounded-full bg-amber-400/10 px-2 py-0.5 text-[10px] font-bold text-amber-300">
+              {unlockedCount}/{achievements.length}
+            </span>
+          </div>
+          <p className="text-[11px] text-zinc-500">
+            Hadir rutin, menang, upset, partner baru, dan progress MMR membuka achievement otomatis.
+          </p>
+        </div>
+
+        <div className="mt-5 grid gap-6 lg:grid-cols-[0.34fr_0.66fr]">
+          <StreakPanel current={progress.currentStreak} best={progress.bestStreak} />
+          <AchievementsGrid
+            achievements={achievements}
+            className="sm:grid-cols-2 lg:grid-cols-3"
+          />
+        </div>
+      </section>
     </div>
   );
 }

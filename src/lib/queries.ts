@@ -1,4 +1,5 @@
 import "server-only";
+import { getStreaksForUsers } from "./achievements";
 import type { CosmeticKind, CosmeticRarity, EquippedCosmetics, EquippedItem } from "./cosmetics";
 import { db } from "./db";
 
@@ -58,6 +59,7 @@ export type LeaderboardRow = {
   role: string;
   matches: number;
   wins: number;
+  streak: number;
   cosmetics?: EquippedCosmetics;
 };
 
@@ -137,6 +139,109 @@ export type Redemption = {
   reward_payload: string;
   reward_rarity: CosmeticRarity;
   user_name: string;
+};
+
+export type MembershipPlan = {
+  id: number;
+  name: string;
+  badge: string;
+  price: number;
+  duration_days: number;
+  benefits: string;
+  emoji: string;
+  active: number;
+  sort_order: number;
+  created_at: string;
+  member_count?: number;
+};
+
+export type Membership = {
+  id: number;
+  user_id: number;
+  plan_id: number;
+  payment_id: number | null;
+  status: "pending" | "active" | "expired" | "cancelled";
+  starts_at: string | null;
+  ends_at: string | null;
+  created_at: string;
+  updated_at: string;
+  plan_name: string;
+  plan_badge: string;
+  plan_price: number;
+  plan_emoji: string;
+  benefits: string;
+  duration_days: number;
+  user_name: string;
+  user_email: string;
+};
+
+export type Payment = {
+  id: number;
+  invoice_no: string;
+  user_id: number;
+  type: "membership" | "session" | "tournament" | "other";
+  reference_id: number | null;
+  amount: number;
+  method: "cash" | "transfer" | "qris";
+  status: "pending" | "paid" | "rejected" | "refunded";
+  note: string;
+  admin_note: string;
+  created_at: string;
+  paid_at: string | null;
+  verified_by: number | null;
+  user_name: string;
+  plan_name: string | null;
+  plan_badge: string | null;
+};
+
+export type SessionExpense = {
+  id: number;
+  session_id: number;
+  kind: "shuttlecock" | "court" | "other";
+  description: string;
+  quantity: number;
+  unit: string;
+  unit_cost: number;
+  total_cost: number;
+  paid_by: number | null;
+  note: string;
+  created_at: string;
+  created_by: number | null;
+  paid_by_name: string | null;
+};
+
+export type Racket = {
+  id: number;
+  brand: string;
+  model: string;
+  category: "power" | "control" | "speed" | "all-round";
+  balance: "head-heavy" | "even-balance" | "head-light";
+  flex: "stiff" | "medium" | "flexible";
+  weight: string;
+  max_tension: number;
+  price_min: number;
+  price_max: number;
+  level: "beginner" | "intermediate" | "advanced";
+  summary: string;
+  recommended_style: string;
+  emoji: string;
+  active: number;
+  sort_order: number;
+  created_at: string;
+};
+
+export type Article = {
+  id: number;
+  title: string;
+  slug: string;
+  excerpt: string;
+  content: string;
+  category: "tips" | "gear" | "news" | "event";
+  author: string;
+  cover_emoji: string;
+  featured: number;
+  published_at: string;
+  created_at: string;
 };
 
 export type Standing = {
@@ -290,9 +395,14 @@ export function getLeaderboard(limit?: number): LeaderboardRow[] {
      ORDER BY u.mmr DESC, wins DESC, u.points DESC
      ${limitSql}`,
   );
-  const rows = (limit ? statement.all(limit) : statement.all()) as unknown as LeaderboardRow[];
+  const rows = (limit ? statement.all(limit) : statement.all()) as unknown as Omit<LeaderboardRow, "streak">[];
   const cosmetics = getEquippedCosmeticsForUsers(rows.map((row) => row.id));
-  return rows.map((row) => ({ ...row, cosmetics: cosmetics.get(row.id) ?? {} }));
+  const streaks = getStreaksForUsers(rows.map((row) => row.id));
+  return rows.map((row) => ({
+    ...row,
+    streak: streaks.get(row.id)?.current ?? 0,
+    cosmetics: cosmetics.get(row.id) ?? {},
+  }));
 }
 
 export function getUser(id: number): PublicUser | null {
@@ -564,6 +674,8 @@ export function getAdminOverview() {
         (SELECT COUNT(*) FROM matches WHERE played_at >= date('now', 'start of month')) AS matches_this_month,
         (SELECT COUNT(*) FROM redemptions WHERE status = 'fulfilled') AS purchases_total,
         (SELECT COUNT(*) FROM redemptions WHERE status = 'fulfilled' AND created_at >= date('now', 'start of month')) AS purchases_this_month,
+        (SELECT COUNT(*) FROM payments WHERE status = 'pending') AS pending_payments,
+        (SELECT COUNT(*) FROM memberships WHERE status = 'active' AND (ends_at IS NULL OR ends_at >= datetime('now'))) AS active_memberships,
         (SELECT COUNT(*) FROM tournaments WHERE status IN ('registration', 'ongoing')) AS active_tournaments`,
     )
     .get() as {
@@ -573,6 +685,8 @@ export function getAdminOverview() {
     matches_this_month: number;
     purchases_total: number;
     purchases_this_month: number;
+    pending_payments: number;
+    active_memberships: number;
     active_tournaments: number;
   };
 }
@@ -590,4 +704,148 @@ export function getMyTournamentCount(userId: number) {
       count: number;
     }
   ).count;
+}
+
+/* ----------------------------- membership ------------------------------- */
+
+const MEMBERSHIP_SELECT = `
+  SELECT m.*, p.name AS plan_name, p.badge AS plan_badge, p.price AS plan_price,
+         p.emoji AS plan_emoji, p.benefits AS benefits, p.duration_days AS duration_days,
+         u.name AS user_name, u.email AS user_email
+  FROM memberships m
+  JOIN membership_plans p ON p.id = m.plan_id
+  JOIN users u ON u.id = m.user_id
+`;
+
+export function getMembershipPlans(includeInactive = false): MembershipPlan[] {
+  return db
+    .prepare(
+      `SELECT p.*,
+        (SELECT COUNT(*) FROM memberships m
+         WHERE m.plan_id = p.id AND m.status = 'active'
+           AND (m.ends_at IS NULL OR m.ends_at >= datetime('now'))) AS member_count
+       FROM membership_plans p
+       ${includeInactive ? "" : "WHERE p.active = 1"}
+       ORDER BY p.sort_order ASC, p.id ASC`,
+    )
+    .all() as unknown as MembershipPlan[];
+}
+
+export function getMembershipPlan(id: number): MembershipPlan | null {
+  const row = db.prepare("SELECT * FROM membership_plans WHERE id = ?").get(id) as unknown as MembershipPlan | undefined;
+  return row ? { ...row } : null;
+}
+
+export function getActiveMembership(userId: number): Membership | null {
+  return (
+    (db
+      .prepare(
+        `${MEMBERSHIP_SELECT}
+         WHERE m.user_id = ? AND m.status = 'active'
+           AND (m.ends_at IS NULL OR m.ends_at >= datetime('now'))
+         ORDER BY m.id DESC LIMIT 1`,
+      )
+      .get(userId) as unknown as Membership) ?? null
+  );
+}
+
+export function getPendingMembership(userId: number): Membership | null {
+  return (
+    (db
+      .prepare(
+        `${MEMBERSHIP_SELECT}
+         WHERE m.user_id = ? AND m.status = 'pending'
+         ORDER BY m.id DESC LIMIT 1`,
+      )
+      .get(userId) as unknown as Membership) ?? null
+  );
+}
+
+export function getMembershipList(): Membership[] {
+  return db
+    .prepare(
+      `${MEMBERSHIP_SELECT}
+       ORDER BY CASE m.status WHEN 'pending' THEN 1 WHEN 'active' THEN 2 ELSE 3 END, m.id DESC`,
+    )
+    .all() as unknown as Membership[];
+}
+
+export function getUserPayments(userId: number): Payment[] {
+  return db
+    .prepare(
+      `SELECT pay.*, u.name AS user_name, p.name AS plan_name, p.badge AS plan_badge
+       FROM payments pay
+       JOIN users u ON u.id = pay.user_id
+       LEFT JOIN membership_plans p ON p.id = pay.reference_id AND pay.type = 'membership'
+       WHERE pay.user_id = ?
+       ORDER BY pay.created_at DESC, pay.id DESC`,
+    )
+    .all(userId) as unknown as Payment[];
+}
+
+export function getPendingPayments(): Payment[] {
+  return db
+    .prepare(
+      `SELECT pay.*, u.name AS user_name, p.name AS plan_name, p.badge AS plan_badge
+       FROM payments pay
+       JOIN users u ON u.id = pay.user_id
+       LEFT JOIN membership_plans p ON p.id = pay.reference_id AND pay.type = 'membership'
+       WHERE pay.status = 'pending'
+       ORDER BY pay.created_at ASC, pay.id ASC`,
+    )
+    .all() as unknown as Payment[];
+}
+
+export function getAllPayments(limit = 50): Payment[] {
+  return db
+    .prepare(
+      `SELECT pay.*, u.name AS user_name, p.name AS plan_name, p.badge AS plan_badge
+       FROM payments pay
+       JOIN users u ON u.id = pay.user_id
+       LEFT JOIN membership_plans p ON p.id = pay.reference_id AND pay.type = 'membership'
+       ORDER BY CASE pay.status WHEN 'pending' THEN 1 ELSE 2 END, pay.created_at DESC, pay.id DESC
+       LIMIT ?`,
+    )
+    .all(limit) as unknown as Payment[];
+}
+
+/* -------------------------- session expenses ---------------------------- */
+
+export function getSessionExpenses(sessionId: number): SessionExpense[] {
+  return db
+    .prepare(
+      `SELECT e.*, u.name AS paid_by_name
+       FROM session_expenses e
+       LEFT JOIN users u ON u.id = e.paid_by
+       WHERE e.session_id = ?
+       ORDER BY e.created_at DESC, e.id DESC`,
+    )
+    .all(sessionId) as unknown as SessionExpense[];
+}
+
+/* ----------------------------- content ---------------------------------- */
+
+export function getRackets(): Racket[] {
+  return db
+    .prepare("SELECT * FROM rackets WHERE active = 1 ORDER BY sort_order ASC, id ASC")
+    .all() as unknown as Racket[];
+}
+
+export function getArticles(category?: string): Article[] {
+  const where = category && ["tips", "gear", "news", "event"].includes(category) ? "WHERE category = ?" : "";
+  const statement = db.prepare(
+    `SELECT * FROM articles ${where} ORDER BY featured DESC, published_at DESC, id DESC`,
+  );
+  return (category && where ? statement.all(category) : statement.all()) as unknown as Article[];
+}
+
+export function getArticle(slug: string): Article | null {
+  const row = db.prepare("SELECT * FROM articles WHERE slug = ?").get(slug) as unknown as Article | undefined;
+  return row ? { ...row } : null;
+}
+
+export function getLatestArticles(limit = 3): Article[] {
+  return db
+    .prepare("SELECT * FROM articles ORDER BY featured DESC, published_at DESC LIMIT ?")
+    .all(limit) as unknown as Article[];
 }

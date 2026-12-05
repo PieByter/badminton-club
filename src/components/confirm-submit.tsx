@@ -11,18 +11,24 @@ export function ConfirmSubmit({
   className,
   disabled = false,
   pendingText = "Memproses...",
+  name,
+  value,
 }: {
   children: ReactNode;
   message?: string;
   className?: string;
   disabled?: boolean;
   pendingText?: string;
+  name?: string;
+  value?: string;
 }) {
   const { pending } = useFormStatus();
 
   return (
     <button
       type="submit"
+      name={name}
+      value={value}
       disabled={pending || disabled}
       onClick={(event) => {
         if (message && !window.confirm(message)) event.preventDefault();

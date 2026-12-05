@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Crown, Flame, Info, Medal, Search, Sparkles, Swords, TrendingUp, Trophy } from "lucide-react";
 import { FramedAvatar, TitleBadge } from "@/components/cosmetics";
 import { LevelBadge } from "@/components/level-badge";
+import { StreakFlame, StreakPill } from "@/components/streak";
 import { PageHeader } from "@/components/ui";
 import { getLeaderboard } from "@/lib/queries";
 import { LEVEL_GROUPS, LEVELS, nextLevel } from "@/lib/tiers";
@@ -98,6 +99,7 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
                           rarity={player.cosmetics.title.rarity}
                         />
                       )}
+                      <StreakPill streak={player.streak} />
                     </div>
                   </div>
                 </div>
@@ -204,6 +206,12 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
                                 rarity={player.cosmetics.title.rarity}
                                 className="hidden md:inline-flex"
                               />
+                            )}
+                            {player.streak > 0 && (
+                              <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-orange-300">
+                                <StreakFlame streak={player.streak} showEmbers={false} compact />
+                                {player.streak}
+                              </span>
                             )}
                           </div>
                           <p className="truncate text-[11px] text-zinc-500">
@@ -330,10 +338,24 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
             </Link>
           </div>
 
-          <div className="rounded-2xl border border-neon/15 bg-neon/[0.04] p-4 text-center">
-            <Flame className="mx-auto size-5 text-neon" />
-            <p className="mt-2 text-[11px] leading-relaxed text-zinc-400">
-              Main rutin tiap minggu = MMR lebih stabil dan poin lebih cepat terkumpul.
+          <div className="surface-soft p-5">
+            <div className="flex items-center gap-2">
+              <Flame className="size-4 fill-orange-500 text-amber-300" />
+              <h3 className="text-[11px] font-bold uppercase tracking-[0.16em] text-zinc-300">Session streak</h3>
+            </div>
+            <p className="mt-2 text-[10px] leading-relaxed text-zinc-500">
+              Hadir tiap minggu bikin streak naik. Api membesar di milestone:
+            </p>
+            <div className="mt-3 flex items-end justify-between gap-1">
+              {[5, 10, 20, 30, 50].map((milestone) => (
+                <div key={milestone} className="flex flex-1 flex-col items-center gap-1">
+                  <StreakFlame streak={milestone} showEmbers={false} />
+                  <span className="font-mono text-[9px] font-bold text-orange-300">{milestone}</span>
+                </div>
+              ))}
+            </div>
+            <p className="mt-2 text-[9px] leading-relaxed text-zinc-600">
+              Flame tampil di profil, header, dan ranking. Streak dihitung per minggu, bukan per match.
             </p>
           </div>
         </aside>

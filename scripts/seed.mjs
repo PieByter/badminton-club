@@ -365,7 +365,31 @@ joinSession(sessionE, ["nadia", "intan"], "waitlist", 4);
 joinSession(sessionF, ["nadia", "intan", "putri", "siti"], "joined", 4);
 joinSession(sessionG, ["dimas", "andi", "rizky", "budi", "kevin"], "joined", 3);
 
+const historicalSessions = [];
+for (let index = 0; index < 8; index += 1) {
+  const days = -(21 + index * 7);
+  const date = dateOffset(days);
+  const sessionId = createSession({
+    title: `Weekly Open Play #${8 - index}`,
+    date,
+    start: "19:00",
+    end: "22:00",
+    venue: index % 2 === 0 ? "GOR Angkasa" : "GOR PBSI Medan",
+    court: "Court 1–2",
+    capacity: 12,
+    status: "completed",
+    notes: "Sesi rutin mingguan. Arsip kehadiran anggota.",
+    createdDaysAgo: 30 + index * 7,
+  });
+  const corePlayers = ["budi", "rizky", "andi", "kevin", "siti"];
+  joinSession(sessionId, corePlayers, "attended", 30 + index * 7);
+  if (index < 5) joinSession(sessionId, ["fajar"], "attended", 30 + index * 7);
+  if (index < 3) joinSession(sessionId, ["yoga", "putri"], "attended", 30 + index * 7);
+  historicalSessions.push({ id: sessionId, date });
+}
+
 for (const [session, date] of [
+  ...historicalSessions.map((session) => [session.id, session.date]),
   [sessionA, dateOffset(-14)],
   [sessionB, dateOffset(-7)],
   [sessionC, dateOffset(-3)],
@@ -823,6 +847,516 @@ seedPurchase("rian", "The Wall", -2);
 seedPurchase("kevin", "Frost Diamond", -1);
 seedPurchase("siti", "Net Ninja", -1);
 seedPurchase("yoga", "Net Ninja", -1);
+
+/* ---------------------------- memberships ------------------------------- */
+
+const insertPlan = db.prepare(
+  `INSERT INTO membership_plans (name, badge, price, duration_days, benefits, emoji, sort_order, created_at)
+   VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+);
+
+const membershipPlans = [
+  {
+    name: "Basic",
+    badge: "BASIC",
+    price: 0,
+    duration: 3650,
+    emoji: "🎖️",
+    benefits: ["Akses jadwal main", "Ranking MMR & level", "Cosmetic shop", "Komunitas & turnamen"],
+    sort: 1,
+  },
+  {
+    name: "Club",
+    badge: "CLUB",
+    price: 150000,
+    duration: 90,
+    emoji: "🏅",
+    benefits: ["Semua benefit Basic", "Prioritas slot 24 jam", "Diskon 10% turnamen", "1x free stringing"],
+    sort: 2,
+  },
+  {
+    name: "Pro",
+    badge: "PRO",
+    price: 450000,
+    duration: 180,
+    emoji: "👑",
+    benefits: ["Semua benefit Club", "Free shuttlecock 1 tube/bulan", "Coaching bulanan", "Jersey klub"],
+    sort: 3,
+  },
+];
+
+const planIds = new Map();
+for (const plan of membershipPlans) {
+  const id = Number(
+    insertPlan.run(
+      plan.name,
+      plan.badge,
+      plan.price,
+      plan.duration,
+      plan.benefits.join("\n"),
+      plan.emoji,
+      plan.sort,
+      stamp(dateOffset(-120), "09:00:00"),
+    ).lastInsertRowid,
+  );
+  planIds.set(plan.name, id);
+}
+
+const insertPayment = db.prepare(
+  `INSERT INTO payments (invoice_no, user_id, type, reference_id, amount, method, status, note, admin_note, created_at, paid_at, verified_by)
+   VALUES (?, ?, 'membership', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+);
+
+const insertMembership = db.prepare(
+  `INSERT INTO memberships (user_id, plan_id, payment_id, status, starts_at, ends_at, created_at, updated_at)
+   VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+);
+
+const rianPayment = Number(
+  insertPayment.run(
+    "INV-2026-1001",
+    ids.rian,
+    planIds.get("Pro"),
+    450000,
+    "transfer",
+    "paid",
+    "Perpanjangan membership owner",
+    "",
+    stamp(dateOffset(-60), "10:00:00"),
+    stamp(dateOffset(-60), "11:00:00"),
+    adminId,
+  ).lastInsertRowid,
+);
+insertMembership.run(
+  ids.rian,
+  planIds.get("Pro"),
+  rianPayment,
+  "active",
+  stamp(dateOffset(-60), "11:00:00"),
+  stamp(dateOffset(120), "23:59:59"),
+  stamp(dateOffset(-60), "11:00:00"),
+  stamp(dateOffset(-60), "11:00:00"),
+);
+
+const budiPayment = Number(
+  insertPayment.run(
+    "INV-2026-1002",
+    ids.budi,
+    planIds.get("Club"),
+    150000,
+    "transfer",
+    "paid",
+    "Transfer BCA a.n. Budi Santoso",
+    "",
+    stamp(dateOffset(-20), "13:00:00"),
+    stamp(dateOffset(-20), "14:00:00"),
+    adminId,
+  ).lastInsertRowid,
+);
+insertMembership.run(
+  ids.budi,
+  planIds.get("Club"),
+  budiPayment,
+  "active",
+  stamp(dateOffset(-20), "14:00:00"),
+  stamp(dateOffset(70), "23:59:59"),
+  stamp(dateOffset(-20), "14:00:00"),
+  stamp(dateOffset(-20), "14:00:00"),
+);
+
+for (const user of userRows) {
+  if (user.handle === "budi" || user.handle === "rian") continue;
+  insertMembership.run(
+    ids[user.handle],
+    planIds.get("Basic"),
+    null,
+    "active",
+    stamp(dateOffset(-30), "09:00:00"),
+    stamp(dateOffset(3620), "23:59:59"),
+    stamp(dateOffset(-30), "09:00:00"),
+    stamp(dateOffset(-30), "09:00:00"),
+  );
+}
+
+const putriPayment = Number(
+  insertPayment.run(
+    "INV-2026-1003",
+    ids.putri,
+    planIds.get("Pro"),
+    450000,
+    "transfer",
+    "pending",
+    "Transfer BCA 12 Des, ref 778812",
+    "",
+    stamp(dateOffset(-1), "16:00:00"),
+    null,
+    null,
+  ).lastInsertRowid,
+);
+insertMembership.run(
+  ids.putri,
+  planIds.get("Pro"),
+  putriPayment,
+  "pending",
+  null,
+  null,
+  stamp(dateOffset(-1), "16:00:00"),
+  stamp(dateOffset(-1), "16:00:00"),
+);
+
+/* -------------------------- session expenses ---------------------------- */
+
+const insertExpense = db.prepare(
+  `INSERT INTO session_expenses (session_id, kind, description, quantity, unit, unit_cost, total_cost, paid_by, note, created_at, created_by)
+   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+);
+
+insertExpense.run(
+  sessionA,
+  "court",
+  "Sewa lapangan 2 court (3 jam)",
+  6,
+  "jam",
+  120000,
+  720000,
+  null,
+  "Dibagi rata semua pemain hadir",
+  stamp(dateOffset(-14), "22:30:00"),
+  adminId,
+);
+insertExpense.run(
+  sessionA,
+  "shuttlecock",
+  "Yonex AS-30",
+  6,
+  "pcs",
+  35000,
+  210000,
+  null,
+  "Bola baru, sisa 0",
+  stamp(dateOffset(-14), "22:35:00"),
+  adminId,
+);
+insertExpense.run(
+  sessionB,
+  "shuttlecock",
+  "Yonex AS-05",
+  5,
+  "pcs",
+  28000,
+  140000,
+  ids.budi,
+  "Budi beli dulu, dibagi rata",
+  stamp(dateOffset(-7), "22:30:00"),
+  adminId,
+);
+insertExpense.run(
+  sessionC,
+  "shuttlecock",
+  "Yonex AS-30",
+  4,
+  "pcs",
+  35000,
+  140000,
+  ids.kevin,
+  "Sparing intensif",
+  stamp(dateOffset(-3), "22:45:00"),
+  adminId,
+);
+
+/* ------------------------------- rackets -------------------------------- */
+
+const insertRacket = db.prepare(
+  `INSERT INTO rackets (brand, model, category, balance, flex, weight, max_tension, price_min, price_max, level, summary, recommended_style, emoji, sort_order)
+   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+);
+
+const rackets = [
+  {
+    brand: "Yonex",
+    model: "Astrox 88D Pro",
+    category: "power",
+    balance: "head-heavy",
+    flex: "stiff",
+    weight: "4U",
+    tension: 28,
+    priceMin: 2400000,
+    priceMax: 2800000,
+    level: "advanced",
+    summary: "Raket attack andalan untuk smash dari belakang. Butuh teknik dan otot yang siap.",
+    style: "Doubles belakang / singles offensive",
+    emoji: "🔥",
+  },
+  {
+    brand: "Yonex",
+    model: "Arcsaber 11 Pro",
+    category: "control",
+    balance: "even-balance",
+    flex: "stiff",
+    weight: "4U",
+    tension: 28,
+    priceMin: 2300000,
+    priceMax: 2700000,
+    level: "advanced",
+    summary: "Kontrol presisi dan akurasi placement. Cocok untuk pemain all-round yang sabar.",
+    style: "All-round / doubles kontrol",
+    emoji: "🎯",
+  },
+  {
+    brand: "Yonex",
+    model: "Nanoflare 800",
+    category: "speed",
+    balance: "head-light",
+    flex: "stiff",
+    weight: "4U",
+    tension: 28,
+    priceMin: 2000000,
+    priceMax: 2500000,
+    level: "advanced",
+    summary: "Sangat cepat untuk drive dan net play. Manuver di depan net terasa ringan.",
+    style: "Doubles front court / fast rally",
+    emoji: "⚡",
+  },
+  {
+    brand: "Victor",
+    model: "Thruster Ryuga II",
+    category: "power",
+    balance: "head-heavy",
+    flex: "medium",
+    weight: "3U",
+    tension: 29,
+    priceMin: 1800000,
+    priceMax: 2200000,
+    level: "advanced",
+    summary: "Power besar dengan feedback solid. Populer untuk pemain offensive.",
+    style: "Singles offensive / doubles power",
+    emoji: "💥",
+  },
+  {
+    brand: "Victor",
+    model: "DriveX 09",
+    category: "all-round",
+    balance: "even-balance",
+    flex: "flexible",
+    weight: "4U",
+    tension: 26,
+    priceMin: 650000,
+    priceMax: 900000,
+    level: "beginner",
+    summary: "Raket all-round ramah pemula. Mudah diayun dan cukup toleran.",
+    style: "Belajar / main santai",
+    emoji: "🌱",
+  },
+  {
+    brand: "Yonex",
+    model: "Astrox Lite 27i",
+    category: "power",
+    balance: "head-heavy",
+    flex: "flexible",
+    weight: "4U",
+    tension: 26,
+    priceMin: 500000,
+    priceMax: 750000,
+    level: "beginner",
+    summary: "Head-heavy ringan yang membantu menghasilkan power tanpa teknik tinggi.",
+    style: "Pemula yang ingin smash",
+    emoji: "🏸",
+  },
+  {
+    brand: "Li-Ning",
+    model: "Windstorm 72",
+    category: "speed",
+    balance: "head-light",
+    flex: "flexible",
+    weight: "4U",
+    tension: 26,
+    priceMin: 700000,
+    priceMax: 950000,
+    level: "intermediate",
+    summary: "Ringan dan cepat, cocok untuk pemain ganda yang banyak bergerak.",
+    style: "Doubles cepat / defend-counter",
+    emoji: "🌪️",
+  },
+  {
+    brand: "Apacs",
+    model: "Blend Duo 88",
+    category: "all-round",
+    balance: "even-balance",
+    flex: "medium",
+    weight: "3U",
+    tension: 27,
+    priceMin: 550000,
+    priceMax: 800000,
+    level: "intermediate",
+    summary: "Raket all-round dengan harga bersahabat. Enak untuk latihan dan sparing.",
+    style: "Latihan / all-round doubles",
+    emoji: "🧩",
+  },
+];
+
+rackets.forEach((racket, index) => {
+  insertRacket.run(
+    racket.brand,
+    racket.model,
+    racket.category,
+    racket.balance,
+    racket.flex,
+    racket.weight,
+    racket.tension,
+    racket.priceMin,
+    racket.priceMax,
+    racket.level,
+    racket.summary,
+    racket.style,
+    racket.emoji,
+    index + 1,
+  );
+});
+
+/* ------------------------------- articles ------------------------------- */
+
+const insertArticle = db.prepare(
+  `INSERT INTO articles (title, slug, excerpt, content, category, author, cover_emoji, featured, published_at)
+   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+);
+
+const articles = [
+  {
+    title: "Cara Memilih Raket Badminton Sesuai Level",
+    slug: "cara-memilih-raket",
+    excerpt: "Bukan yang termahal, tapi yang paling cocok dengan level, gaya main, dan kenyamanan tanganmu.",
+    category: "gear",
+    author: "Coach Rian",
+    emoji: "🏸",
+    featured: 1,
+    daysAgo: -1,
+    content: `Memilih raket bukan soal harga termahal, tapi soal cocok atau tidak dengan cara mainmu. Raket yang salah bisa membuat ayunan berat, bola susah keluar, atau tangan cepat lelah.
+
+## 1. Sesuaikan dengan level
+- Pemula: pilih raket ringan (4U/5U), flex, dan grip nyaman. Fokus ke kontrol dan kemudahan mengayun.
+- Menengah: raket even balance atau head-light dengan flex medium cocok untuk all-round.
+- Advanced: raket head-heavy/stiff bisa memberi power ekstra kalau teknik dan otot sudah siap.
+
+## 2. Kenali balance raket
+- Head-heavy: power lebih besar, cocok untuk smash dan serangan dari belakang.
+- Even-balance: seimbang antara serangan dan pertahanan.
+- Head-light: ringan dan cepat, cocok untuk drive, net play, dan pemain ganda.
+
+## 3. Jangan lupa tension
+Pemula sebaiknya mulai di 22–25 lbs. Tension tinggi bukan otomatis lebih bagus; kalau ayunan belum kuat, bola malah susah keluar.
+
+## 4. Tes sebelum beli
+Kalau bisa, coba raket 15–30 menit. Rasakan grip, berat, dan kenyamanan saat servis, lob, dan smash. Kalau ragu, pilih yang paling nyaman dipakai main 2 jam.`,
+  },
+  {
+    title: "Teknik Dasar: Grip, Footwork, dan Servis",
+    slug: "teknik-dasar-badminton",
+    excerpt: "Tiga fondasi yang harus rutin dilatih sebelum bicara smash atau strategi turnamen.",
+    category: "tips",
+    author: "Coach Rian",
+    emoji: "🧠",
+    featured: 0,
+    daysAgo: -3,
+    content: `## Grip
+Gunakan forehand grip untuk sebagian besar pukulan dan backhand grip saat bola di sisi kiri. Jangan menggenggam terlalu keras; rileks di awal ayunan.
+
+## Footwork
+- Lakukan split step sebelum lawan memukul.
+- Bergerak dengan langkah kecil, bukan lari besar.
+- Selalu kembali ke posisi tengah setelah memukul.
+
+## Servis
+Servis pendek untuk doubles, servis tinggi untuk singles. Latih 50 servis setiap sesi; konsistensi lebih penting daripada kecepatan.
+
+## Latihan rutin
+- 10 menit shadow footwork.
+- 20 servis pendek dan 20 servis tinggi.
+- 10 menit rally netting.`,
+  },
+  {
+    title: "Rotasi Doubles: Siapa Ambil Bola Depan?",
+    slug: "rotasi-doubles",
+    excerpt: "Kesalahan paling umum di doubles bukan pukulan, tapi posisi dan komunikasi.",
+    category: "tips",
+    author: "Coach Rian",
+    emoji: "🤝",
+    featured: 0,
+    daysAgo: -5,
+    content: `## Kenapa rotasi penting
+Di doubles, posisi menentukan siapa yang ambil bola depan dan siapa yang cover belakang. Rotasi yang salah bikin dua pemain mengejar bola yang sama.
+
+## Aturan sederhana
+- Pemain yang memukul dari belakang pindah ke depan setelah bola kembali.
+- Pasangan bergeser ke belakang untuk cover.
+- Saat bertahan, main sejajar; saat menyerang, main vertikal (depan-belakang).
+
+## Komunikasi
+Sebut "mine" atau "yours" dengan keras. Tentukan area tanggung jawab sebelum match, terutama bola di tengah.`,
+  },
+  {
+    title: "Jenis-Jenis Raket: Head Heavy, Head Light, Even Balance",
+    slug: "jenis-raket",
+    excerpt: "Kenali karakter tiap jenis raket sebelum memilih senjata utama.",
+    category: "gear",
+    author: "Admin Smash Club",
+    emoji: "📚",
+    featured: 0,
+    daysAgo: -7,
+    content: `## Head-heavy
+Berat di kepala raket. Cocok untuk smash dan lob, tapi lebih lambat bermanuver.
+
+## Head-light
+Berat di handle. Cepat untuk net, drive, dan rotasi doubles.
+
+## Even-balance
+Seimbang. Pilihan aman untuk pemain all-round.
+
+## Shaft flex
+- Flexible: mudah menghasilkan power, cocok pemula.
+- Medium: all-round.
+- Stiff: power harus datang dari teknik, cocok advanced.
+
+Kesimpulan: pilih berdasarkan gaya main, bukan tren.`,
+  },
+  {
+    title: "Smash Club Championship 2026 Resmi Dibuka",
+    slug: "championship-2026-dibuka",
+    excerpt: "Turnamen tahunan dengan kuota 32 peserta dan hadiah utama raket premium.",
+    category: "news",
+    author: "Admin Smash Club",
+    emoji: "🏆",
+    featured: 1,
+    daysAgo: -2,
+    content: `Turnamen tahunan Smash Club Championship 2026 resmi dibuka untuk pendaftaran.
+
+## Detail
+- Format: doubles
+- Venue: GOR PBSI Medan
+- Tanggal: 29–31 Desember 2026
+- Kuota: 32 peserta
+
+## Hadiah
+- Juara 1: raket premium + jersey juara.
+- Juara 2: senar + voucher stringing.
+- Juara 3: shuttlecock + merchandise.
+
+Daftar lewat menu Turnamen. Slot terbatas, pastikan membership aktif dan MMR sudah ter-update.`,
+  },
+];
+
+for (const article of articles) {
+  insertArticle.run(
+    article.title,
+    article.slug,
+    article.excerpt,
+    article.content,
+    article.category,
+    article.author,
+    article.emoji,
+    article.featured,
+    stamp(dateOffset(article.daysAgo), "09:00:00"),
+  );
+}
 
 const counts = db
   .prepare(

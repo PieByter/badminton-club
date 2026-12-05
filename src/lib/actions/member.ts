@@ -261,6 +261,63 @@ export async function equipCosmeticAction(formData: FormData) {
   );
 }
 
+export async function requestMembershipAction(formData: FormData) {
+  const user = await requireUser();
+  const planId = Number(formData.get("planId"));
+  const method = String(formData.get("method") ?? "transfer");
+  const note = String(formData.get("note") ?? "").trim().slice(0, 200);
+
+  if (!["cash", "transfer", "qris"].includes(method)) {
+    redirect("/membership?error=Metode+pembayaran+tidak+valid");
+  }
+
+  const plan = db.prepare("SELECT * FROM membership_plans WHERE id = ? AND active = 1").get(planId) as
+    | { id: number; name: string; price: number; duration_days: number }
+    | undefined;
+  if (!plan) redirect("/membership?error=Paket+membership+tidak+ditemukan");
+  if (plan.price <= 0) redirect("/membership?error=Paket+Basic+sudah+aktif+otomatis");
+
+  const pending = db
+    .prepare("SELECT id FROM payments WHERE user_id = ? AND type = 'membership' AND status = 'pending' LIMIT 1")
+    .get(user.id);
+  if (pending) redirect("/membership?error=Masih+ada+pengajuan+membership+yang+menunggu+verifikasi");
+
+  const active = db
+    .prepare(
+      `SELECT m.id FROM memberships m
+       WHERE m.user_id = ? AND m.status = 'active' AND m.plan_id = ?
+         AND (m.ends_at IS NULL OR m.ends_at >= datetime('now'))
+       LIMIT 1`,
+    )
+    .get(user.id, plan.id);
+  if (active) redirect("/membership?error=Kamu+sudah+aktif+di+paket+ini");
+
+  const invoiceNo = `INV-${new Date().getFullYear()}-${Date.now().toString(36).toUpperCase()}${Math.floor(Math.random() * 90 + 10)}`;
+
+  transaction(() => {
+    const payment = db
+      .prepare(
+        `INSERT INTO payments (invoice_no, user_id, type, reference_id, amount, method, status, note)
+         VALUES (?, ?, 'membership', ?, ?, ?, 'pending', ?)`,
+      )
+      .run(invoiceNo, user.id, plan.id, plan.price, method, note);
+
+    db.prepare(
+      `INSERT INTO memberships (user_id, plan_id, payment_id, status)
+       VALUES (?, ?, ?, 'pending')`,
+    ).run(user.id, plan.id, Number(payment.lastInsertRowid));
+  });
+
+  revalidatePath("/membership");
+  revalidatePath("/admin/memberships");
+  revalidatePath("/admin");
+  redirect(
+    `/membership?ok=${encodeURIComponent(
+      `Pengajuan ${plan.name} terkirim. Invoice ${invoiceNo}. Selesaikan pembayaran, lalu admin akan verifikasi.`,
+    )}`,
+  );
+}
+
 export async function registerTournamentAction(formData: FormData) {
   const user = await requireUser();
   const tournamentId = Number(formData.get("tournamentId"));

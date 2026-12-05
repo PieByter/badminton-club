@@ -13,16 +13,46 @@ import type { ActionState } from "./types";
 
 /* ------------------------------- members -------------------------------- */
 
+function sqlDate(date: Date) {
+  return date.toISOString().slice(0, 19).replace("T", " ");
+}
+
 export async function approveUserAction(formData: FormData) {
   await requireAdmin();
   const userId = Number(formData.get("userId"));
+
+  const user = db.prepare("SELECT status FROM users WHERE id = ?").get(userId) as { status: string } | undefined;
+  if (!user || user.status !== "pending") {
+    redirect("/admin/approvals?error=Anggota+tidak+menunggu+approval");
+  }
+
   db.prepare("UPDATE users SET status = 'approved', approved_at = datetime('now') WHERE id = ? AND status = 'pending'").run(
     userId,
   );
+
+  const hasMembership = db
+    .prepare("SELECT id FROM memberships WHERE user_id = ? AND status IN ('active', 'pending') LIMIT 1")
+    .get(userId);
+  if (!hasMembership) {
+    const basic = db.prepare("SELECT id, duration_days FROM membership_plans WHERE name = 'Basic' LIMIT 1").get() as
+      | { id: number; duration_days: number }
+      | undefined;
+    if (basic) {
+      const now = new Date();
+      const ends = new Date(now.getTime() + basic.duration_days * 86_400_000);
+      db.prepare(
+        `INSERT INTO memberships (user_id, plan_id, status, starts_at, ends_at, created_at, updated_at)
+         VALUES (?, ?, 'active', ?, ?, datetime('now'), datetime('now'))`,
+      ).run(userId, basic.id, sqlDate(now), sqlDate(ends));
+    }
+  }
+
   revalidatePath("/admin");
   revalidatePath("/admin/approvals");
   revalidatePath("/admin/players");
+  revalidatePath("/admin/memberships");
   revalidatePath("/leaderboard");
+  revalidatePath("/membership");
   redirect("/admin/approvals?ok=Anggota+berhasil+di-approve");
 }
 
@@ -87,6 +117,79 @@ export async function adjustPointsAction(formData: FormData) {
 
   const target = isInternalPath(parsed.data.redirectTo) ? parsed.data.redirectTo! : "/admin/players";
   redirect(`${target}?ok=Poin+${encodeURIComponent(user.name)}+berhasil+disesuaikan`);
+}
+
+/* ------------------------------- payments -------------------------------- */
+
+export async function verifyPaymentAction(formData: FormData) {
+  const admin = await requireAdmin();
+  const paymentId = Number(formData.get("paymentId"));
+  const action = String(formData.get("action"));
+  const adminNote = String(formData.get("adminNote") ?? "").trim().slice(0, 200);
+
+  const payment = db.prepare("SELECT * FROM payments WHERE id = ?").get(paymentId) as
+    | {
+        id: number;
+        user_id: number;
+        type: string;
+        reference_id: number | null;
+        status: string;
+        amount: number;
+      }
+    | undefined;
+
+  if (!payment || payment.status !== "pending") {
+    redirect("/admin/memberships?error=Pembayaran+tidak+ditemukan+atau+sudah+diproses");
+  }
+
+  if (action === "verify") {
+    transaction(() => {
+      db.prepare(
+        "UPDATE payments SET status = 'paid', paid_at = datetime('now'), verified_by = ?, admin_note = ? WHERE id = ?",
+      ).run(admin.id, adminNote, payment.id);
+
+      const membership = db
+        .prepare("SELECT * FROM memberships WHERE payment_id = ? ORDER BY id DESC LIMIT 1")
+        .get(payment.id) as
+        | { id: number; user_id: number; plan_id: number; status: string }
+        | undefined;
+
+      if (membership) {
+        const plan = db.prepare("SELECT duration_days FROM membership_plans WHERE id = ?").get(membership.plan_id) as
+          | { duration_days: number }
+          | undefined;
+        if (plan) {
+          const now = new Date();
+          const ends = new Date(now.getTime() + plan.duration_days * 86_400_000);
+          db.prepare(
+            "UPDATE memberships SET status = 'expired', updated_at = datetime('now') WHERE user_id = ? AND status = 'active' AND id != ?",
+          ).run(membership.user_id, membership.id);
+          db.prepare(
+            `UPDATE memberships
+             SET status = 'active', starts_at = ?, ends_at = ?, updated_at = datetime('now')
+             WHERE id = ?`,
+          ).run(sqlDate(now), sqlDate(ends), membership.id);
+        }
+      }
+    });
+  } else if (action === "reject") {
+    transaction(() => {
+      db.prepare(
+        "UPDATE payments SET status = 'rejected', verified_by = ?, admin_note = ? WHERE id = ?",
+      ).run(admin.id, adminNote || "Pembayaran ditolak admin", payment.id);
+      db.prepare("UPDATE memberships SET status = 'cancelled', updated_at = datetime('now') WHERE payment_id = ?").run(
+        payment.id,
+      );
+    });
+  } else {
+    redirect("/admin/memberships?error=Aksi+tidak+valid");
+  }
+
+  revalidatePath("/admin/memberships");
+  revalidatePath("/admin");
+  revalidatePath("/membership");
+  revalidatePath("/profile");
+  redirect("/admin/memberships?ok=Pembayaran+berhasil+diproses");
 }
 
 /* ------------------------------- sessions -------------------------------- */
@@ -209,6 +312,72 @@ export async function markAttendanceAction(formData: FormData) {
   revalidatePath(`/sessions/${sessionId}`);
   revalidatePath("/admin");
   redirect(`/admin/sessions/${sessionId}?ok=Kehadiran+ditandai`);
+}
+
+const expenseSchema = z.object({
+  sessionId: z.coerce.number().int().positive(),
+  kind: z.enum(["shuttlecock", "court", "other"]),
+  description: z.string().trim().min(2, "Deskripsi minimal 2 karakter").max(80),
+  quantity: z.coerce.number().int().min(1, "Jumlah minimal 1").max(1000),
+  unit: z.string().trim().min(1).max(10),
+  unitCost: z.coerce.number().int().min(0, "Harga tidak boleh negatif").max(50_000_000),
+  note: z.string().trim().max(200).optional(),
+});
+
+export async function logSessionExpenseAction(formData: FormData) {
+  const admin = await requireAdmin();
+  const parsed = expenseSchema.safeParse({
+    sessionId: formData.get("sessionId"),
+    kind: formData.get("kind"),
+    description: formData.get("description"),
+    quantity: formData.get("quantity"),
+    unit: formData.get("unit"),
+    unitCost: formData.get("unitCost"),
+    note: formData.get("note"),
+  });
+
+  if (!parsed.success) {
+    const sessionId = String(formData.get("sessionId") ?? "");
+    redirect(`/admin/sessions/${sessionId}?error=${encodeURIComponent(parsed.error.issues[0]?.message ?? "Data tidak valid")}`);
+  }
+
+  const data = parsed.data;
+  const session = db.prepare("SELECT id FROM play_sessions WHERE id = ?").get(data.sessionId);
+  if (!session) redirect("/admin/sessions?error=Sesi+tidak+ditemukan");
+
+  const paidByRaw = Number(formData.get("paidBy"));
+  const paidBy = Number.isFinite(paidByRaw) && paidByRaw > 0 ? paidByRaw : null;
+
+  db.prepare(
+    `INSERT INTO session_expenses (session_id, kind, description, quantity, unit, unit_cost, total_cost, paid_by, note, created_by)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(
+    data.sessionId,
+    data.kind,
+    data.description,
+    data.quantity,
+    data.unit,
+    data.unitCost,
+    data.quantity * data.unitCost,
+    paidBy,
+    data.note ?? "",
+    admin.id,
+  );
+
+  revalidatePath(`/admin/sessions/${data.sessionId}`);
+  revalidatePath(`/sessions/${data.sessionId}`);
+  revalidatePath("/admin");
+  redirect(`/admin/sessions/${data.sessionId}?ok=Pemakaian+berhasil+dicatat`);
+}
+
+export async function deleteSessionExpenseAction(formData: FormData) {
+  await requireAdmin();
+  const expenseId = Number(formData.get("expenseId"));
+  const sessionId = Number(formData.get("sessionId"));
+  db.prepare("DELETE FROM session_expenses WHERE id = ? AND session_id = ?").run(expenseId, sessionId);
+  revalidatePath(`/admin/sessions/${sessionId}`);
+  revalidatePath(`/sessions/${sessionId}`);
+  redirect(`/admin/sessions/${sessionId}?ok=Catatan+pemakaian+dihapus`);
 }
 
 const matchSchema = z.object({

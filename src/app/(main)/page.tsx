@@ -4,9 +4,11 @@ import {
   ArrowUpRight,
   CalendarDays,
   Crown,
+  Dumbbell,
   Flame,
   Gift,
   Medal,
+  Newspaper,
   ShieldCheck,
   Sparkles,
   Star,
@@ -19,18 +21,22 @@ import { FramedAvatar, TitleBadge } from "@/components/cosmetics";
 import { MatchRow } from "@/components/match-card";
 import { SessionCard } from "@/components/session-card";
 import { LevelBadge } from "@/components/level-badge";
+import { StreakFlame, StreakPill } from "@/components/streak";
 import { TournamentCard } from "@/components/tournament-card";
 import { buttonStyles, EmptyState, SectionHeading } from "@/components/ui";
 import {
   getLandingStats,
+  getLatestArticles,
   getLeaderboard,
+  getMembershipPlans,
+  getRackets,
   getRecentMatches,
   getRewards,
   getTournaments,
   getUpcomingSessions,
 } from "@/lib/queries";
 import { getLevel, LEVEL_GROUPS, nextLevel } from "@/lib/tiers";
-import { cn, formatPoints } from "@/lib/utils";
+import { cn, formatPoints, formatRupiah } from "@/lib/utils";
 
 export default function HomePage() {
   const stats = getLandingStats();
@@ -43,6 +49,10 @@ export default function HomePage() {
     .map((name) => allRewards.find((reward) => reward.name === name))
     .filter((reward): reward is (typeof allRewards)[number] => Boolean(reward));
   const recentMatches = getRecentMatches(3);
+  const latestArticle = getLatestArticles(1)[0];
+  const rackets = getRackets();
+  const membershipPlans = getMembershipPlans();
+  const clubPlan = membershipPlans.find((plan) => plan.name === "Club");
   const leader = leaderboard[0];
   const leaderLevel = leader ? getLevel(leader.mmr) : null;
 
@@ -134,6 +144,7 @@ export default function HomePage() {
                               rarity={leader.cosmetics.title.rarity}
                             />
                           )}
+                          <StreakPill streak={leader.streak} />
                         </div>
                       </div>
                     </div>
@@ -299,9 +310,17 @@ export default function HomePage() {
                       petName={player.cosmetics?.pet?.name}
                     />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-bold text-white transition group-hover:text-neon">
-                        {player.name}
-                      </p>
+                      <div className="flex items-center gap-1.5">
+                        <p className="truncate text-sm font-bold text-white transition group-hover:text-neon">
+                          {player.name}
+                        </p>
+                        {player.streak > 0 && (
+                          <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-orange-300">
+                            <StreakFlame streak={player.streak} showEmbers={false} compact />
+                            {player.streak}
+                          </span>
+                        )}
+                      </div>
                       <p className="truncate text-[11px] text-zinc-500">{player.caption || "Member Smash Club"}</p>
                     </div>
                     <LevelBadge mmr={player.mmr} className="hidden sm:inline-flex" />
@@ -409,6 +428,68 @@ export default function HomePage() {
               </p>
             </Link>
           ))}
+        </div>
+      </section>
+
+      {/* INFO */}
+      <section>
+        <SectionHeading
+          index="05"
+          eyebrow="Info klub"
+          title="Naik level di luar lapangan"
+          description="Spek raket, tips teknik, berita klub, dan membership untuk main lebih rutin."
+        />
+        <div className="grid gap-4 md:grid-cols-3">
+          <Link href="/rackets" className="surface group relative overflow-hidden p-5 transition hover:border-neon/25">
+            <span className="grid size-11 place-items-center rounded-xl bg-neon/10 text-neon">
+              <Dumbbell className="size-5" />
+            </span>
+            <p className="mt-3 text-[10px] font-bold uppercase tracking-[0.18em] text-zinc-500">Raket & gear</p>
+            <h3 className="display mt-1 text-2xl leading-none text-white group-hover:text-neon">
+              {rackets.length} raket di katalog
+            </h3>
+            <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-zinc-500">
+              {rackets
+                .slice(0, 2)
+                .map((racket) => `${racket.brand} ${racket.model}`)
+                .join(" · ")}
+            </p>
+            <p className="mt-3 inline-flex items-center gap-1 text-[11px] font-bold text-zinc-400 group-hover:text-neon">
+              Lihat spek <ArrowUpRight className="size-3.5" />
+            </p>
+          </Link>
+
+          <Link href={latestArticle ? `/news/${latestArticle.slug}` : "/news"} className="surface group relative overflow-hidden p-5 transition hover:border-neon/25">
+            <span className="grid size-11 place-items-center rounded-xl bg-sky-400/10 text-sky-300">
+              <Newspaper className="size-5" />
+            </span>
+            <p className="mt-3 text-[10px] font-bold uppercase tracking-[0.18em] text-zinc-500">News & tips</p>
+            <h3 className="mt-1 line-clamp-2 text-lg font-bold leading-snug text-white group-hover:text-neon">
+              {latestArticle?.title ?? "Tips dan berita klub"}
+            </h3>
+            <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-zinc-500">
+              {latestArticle?.excerpt ?? "Panduan teknik, gear, dan cerita dari lapangan."}
+            </p>
+            <p className="mt-3 inline-flex items-center gap-1 text-[11px] font-bold text-zinc-400 group-hover:text-neon">
+              Baca artikel <ArrowUpRight className="size-3.5" />
+            </p>
+          </Link>
+
+          <Link href="/membership" className="surface group relative overflow-hidden p-5 transition hover:border-amber-400/30">
+            <span className="grid size-11 place-items-center rounded-xl bg-amber-400/10 text-amber-300">
+              <Crown className="size-5" />
+            </span>
+            <p className="mt-3 text-[10px] font-bold uppercase tracking-[0.18em] text-zinc-500">Membership</p>
+            <h3 className="display mt-1 text-2xl leading-none text-white group-hover:text-amber-300">
+              Club mulai {clubPlan ? formatRupiah(clubPlan.price) : "Rp150.000"}
+            </h3>
+            <p className="mt-2 text-xs leading-relaxed text-zinc-500">
+              Basic gratis. Club & Pro dapat prioritas slot, free stringing, coaching, dan benefit lainnya.
+            </p>
+            <p className="mt-3 inline-flex items-center gap-1 text-[11px] font-bold text-zinc-400 group-hover:text-amber-300">
+              Lihat paket <ArrowUpRight className="size-3.5" />
+            </p>
+          </Link>
         </div>
       </section>
 

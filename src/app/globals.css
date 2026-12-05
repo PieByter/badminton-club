@@ -99,3 +99,55 @@
 .animate-rise {
   animation: rise 0.7s ease-out both;
 }
+
+@keyframes flame-flicker {
+  0%,
+  100% {
+    transform: scale(1) rotate(-2deg);
+    filter: brightness(1);
+  }
+  35% {
+    transform: scale(1.08) rotate(2deg);
+    filter: brightness(1.15);
+  }
+  70% {
+    transform: scale(0.97) rotate(-1deg);
+    filter: brightness(0.95);
+  }
+}
+
+.animate-flame {
+  animation: flame-flicker 1.25s ease-in-out infinite;
+  transform-origin: bottom center;
+}
+
+@keyframes ember-rise {
+  0% {
+    transform: translateY(0) scale(1);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(-22px) scale(0.2);
+    opacity: 0;
+  }
+}
+
+.animate-ember {
+  animation: ember-rise 1.9s ease-out infinite;
+}
+
+@keyframes streak-glow {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.15);
+  }
+}
+
+.animate-streak-glow {
+  animation: streak-glow 2.2s ease-in-out infinite;
+}

@@ -9,6 +9,7 @@ import {
   Crown,
   ListOrdered,
   MapPin,
+  Package,
   Settings2,
   ShieldCheck,
   Swords,
@@ -20,9 +21,9 @@ import { MatchRow } from "@/components/match-card";
 import { Alert, buttonStyles } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
 import { joinSessionAction, leaveSessionAction } from "@/lib/actions/member";
-import { getSession, getSessionMatches } from "@/lib/queries";
+import { getSession, getSessionExpenses, getSessionMatches } from "@/lib/queries";
 import { LEVEL_LABELS, SESSION_STATUS_LABELS } from "@/lib/tiers";
-import { cn, dateParts, formatDate, formatTime, relativeDay } from "@/lib/utils";
+import { cn, dateParts, formatDate, formatRupiah, formatTime, relativeDay } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Detail Sesi" };
 
@@ -40,6 +41,12 @@ export default async function SessionDetailPage({
 
   const user = await getCurrentUser();
   const matches = getSessionMatches(session.id);
+  const expenses = getSessionExpenses(session.id);
+  const totalExpense = expenses.reduce((sum, expense) => sum + expense.total_cost, 0);
+  const shuttleCount = expenses
+    .filter((expense) => expense.kind === "shuttlecock")
+    .reduce((sum, expense) => sum + expense.quantity, 0);
+  const costPerPlayer = Math.ceil(totalExpense / Math.max(1, session.joinedCount));
   const parts = dateParts(session.date);
   const joinedPlayers = session.players.filter((p) => p.status === "joined" || p.status === "attended");
   const waitlist = session.players.filter((p) => p.status === "waitlist");
@@ -299,6 +306,41 @@ export default async function SessionDetailPage({
               <ShieldCheck className="size-3.5 text-neon" /> Sesi dikelola admin klub.
             </div>
           </div>
+
+          {expenses.length > 0 && (
+            <div className="surface-soft p-5">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Package className="size-4 text-amber-300" />
+                  <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-zinc-400">Pemakaian bola</p>
+                </div>
+                <span className="text-[10px] text-zinc-500">{expenses.length} catatan</span>
+              </div>
+              <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+                <div>
+                  <p className="display text-2xl leading-none text-white">{shuttleCount}</p>
+                  <p className="text-[9px] uppercase tracking-wide text-zinc-500">Bola (pcs)</p>
+                </div>
+                <div>
+                  <p className="display text-xl leading-none text-neon">{formatRupiah(totalExpense)}</p>
+                  <p className="text-[9px] uppercase tracking-wide text-zinc-500">Total</p>
+                </div>
+                <div>
+                  <p className="display text-xl leading-none text-amber-300">{formatRupiah(costPerPlayer)}</p>
+                  <p className="text-[9px] uppercase tracking-wide text-zinc-500">/ pemain</p>
+                </div>
+              </div>
+              <div className="mt-3 space-y-1 border-t border-white/5 pt-2">
+                {expenses.slice(0, 3).map((expense) => (
+                  <p key={expense.id} className="flex justify-between gap-2 text-[10px] text-zinc-500">
+                    <span className="truncate">{expense.description}</span>
+                    <span className="shrink-0">{formatRupiah(expense.total_cost)}</span>
+                  </p>
+                ))}
+              </div>
+              <p className="mt-2 text-[9px] text-zinc-600">Biaya dibagi rata ke {session.joinedCount} pemain yang join.</p>
+            </div>
+          )}
 
           <div className="surface-soft p-5">
             <div className="flex items-center gap-2">

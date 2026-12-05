@@ -4,11 +4,15 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   CalendarDays,
+  ChevronDown,
+  Crown,
+  Dumbbell,
   Gift,
   LayoutDashboard,
   LogIn,
   LogOut,
   Menu,
+  Newspaper,
   ShieldCheck,
   Trophy,
   Users,
@@ -19,10 +23,12 @@ type HeaderUser = Pick<SessionUser, "id" | "name" | "role" | "avatar_color" | "p
   frame?: string;
   pet?: string;
   petName?: string;
+  streak?: number;
 };
 import { logoutAction } from "@/lib/actions/auth";
 import { cn, formatPoints } from "@/lib/utils";
 import { FramedAvatar } from "./cosmetics";
+import { StreakPill } from "./streak";
 
 const NAV_ITEMS = [
   { href: "/sessions", label: "Jadwal Main", icon: CalendarDays },
@@ -31,12 +37,19 @@ const NAV_ITEMS = [
   { href: "/rewards", label: "Cosmetics", icon: Gift },
 ];
 
+const INFO_ITEMS = [
+  { href: "/rackets", label: "Raket & Gear", icon: Dumbbell },
+  { href: "/news", label: "News & Tips", icon: Newspaper },
+  { href: "/membership", label: "Membership", icon: Crown },
+];
+
 function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
 export function HeaderNav({ user }: { user: HeaderUser | null }) {
   const pathname = usePathname();
+  const infoActive = INFO_ITEMS.some((item) => isActive(pathname, item.href));
 
   return (
     <>
@@ -55,11 +68,36 @@ export function HeaderNav({ user }: { user: HeaderUser | null }) {
             {item.label}
           </Link>
         ))}
+        <details className="group relative">
+          <summary
+            className={cn(
+              "flex cursor-pointer list-none items-center gap-1 rounded-full px-4 py-1.5 text-sm font-semibold transition [&::-webkit-details-marker]:hidden",
+              infoActive ? "bg-white/10 text-white shadow-sm" : "text-zinc-400 hover:text-white",
+            )}
+          >
+            Info <ChevronDown className="size-3.5 transition group-open:rotate-180" />
+          </summary>
+          <div className="surface absolute left-0 top-full z-50 mt-2 w-48 p-2 shadow-2xl">
+            {INFO_ITEMS.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={cn(
+                  "flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold transition",
+                  isActive(pathname, item.href) ? "bg-neon/10 text-neon" : "text-zinc-300 hover:bg-white/5",
+                )}
+              >
+                <item.icon className="size-4" /> {item.label}
+              </Link>
+            ))}
+          </div>
+        </details>
       </nav>
 
       <div className="hidden items-center gap-2.5 lg:flex">
         {user ? (
           <>
+            <StreakPill streak={user.streak ?? 0} className="hidden xl:inline-flex" />
             <Link
               href="/rewards"
               className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/20 bg-amber-400/10 px-3 py-1.5 text-xs font-bold text-amber-300 transition hover:bg-amber-400/15"
@@ -136,6 +174,22 @@ export function HeaderNav({ user }: { user: HeaderUser | null }) {
           ))}
 
           <div className="my-2 h-px bg-white/10" />
+          <p className="px-3 pb-1 text-[9px] font-bold uppercase tracking-[0.18em] text-zinc-600">Info klub</p>
+          {INFO_ITEMS.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={cn(
+                "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition",
+                isActive(pathname, item.href) ? "bg-neon/10 text-neon" : "text-zinc-300 hover:bg-white/5",
+              )}
+            >
+              <item.icon className="size-4" />
+              {item.label}
+            </Link>
+          ))}
+
+          <div className="my-2 h-px bg-white/10" />
 
           {user ? (
             <>
@@ -150,6 +204,7 @@ export function HeaderNav({ user }: { user: HeaderUser | null }) {
                 />
                 <span className="min-w-0 flex-1 truncate">{user.name}</span>
                 <span className="text-xs font-bold text-amber-300">{formatPoints(user.points)} poin</span>
+                <StreakPill streak={user.streak ?? 0} />
               </Link>
               {user.role === "admin" && (
                 <Link href="/admin" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-zinc-300 hover:bg-white/5">
