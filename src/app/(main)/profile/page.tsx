@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { AchievementsGrid } from "@/components/achievements";
 import { FramedAvatar, RarityPill, TitleBadge } from "@/components/cosmetics";
+import { PetSprite } from "@/components/pets";
 import { PasswordForm } from "@/components/password-form";
 import { ProfileForm } from "@/components/profile-form";
 import { LevelBadge } from "@/components/level-badge";
@@ -79,7 +80,8 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
               color={user.avatar_color}
               size="lg"
               frameKey={equipped.frame?.payload}
-              petEmoji={equipped.pet?.payload}
+              petKey={equipped.pet?.payload}
+              petInteractive
               petName={equipped.pet?.name}
             />
             <div>
@@ -197,7 +199,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                       ) : item.kind === "title" ? (
                         <span className="text-sm">✨</span>
                       ) : (
-                        <span className="text-base">{item.payload}</span>
+                        <PetSprite pet={item.payload} size="sm" interactive />
                       )}
                     </span>
                     <div className="min-w-0 flex-1">

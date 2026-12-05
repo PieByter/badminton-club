@@ -75,7 +75,9 @@ Isi `TURSO_DATABASE_URL` dan `TURSO_AUTH_TOKEN` di Vercel Project Settings → E
 - **Jadwal main** — lihat sesi terdekat, list pemain yang sudah join, sisa slot, waitlist, alamat lapangan, dan tombol buka Google Maps.
 - **Join / leave sesi** — otomatis masuk waitlist saat penuh; slot waitlist naik saat ada yang keluar.
 - **Ranking & MMR** — leaderboard dengan level klub **A1–D2**, statistik match, win rate.
-- **Poin & cosmetics** — kumpulkan poin, beli **frame avatar**, **special title**, dan **pet**. Item langsung masuk koleksi, otomatis terpasang, dan tampil di header, profil, serta leaderboard.
+- **Poin & cosmetics** — kumpulkan poin, beli **frame avatar**, **special title**, dan **pet animasi**. Item langsung masuk koleksi, otomatis terpasang, dan tampil di header, profil, serta leaderboard.
+- **Pet interaktif** — SVG beranimasi (idle blink/wag/flap); klik pet untuk memicu animasi spesial + speech bubble. Ada 4 pet: Shuttle Chick, Court Cat, Feather Fox, Smash Dragon.
+- **Tema website** — 5 pilihan: Court Green, Midnight Blue, Sakura, Cyber Violet, Ember. Ganti lewat ikon palet di header; tersimpan di cookie + profil.
 - **Achievements & session streak** — 27 achievement otomatis dari kehadiran, streak, match, upset, partner unik, dan progress MMR. Api streak membesar tiap milestone 5/10/20/30/50 minggu.
 - **Membership** — Basic gratis, Club, dan Pro. Benefit aktif setelah pembayaran diverifikasi admin; masa aktif dihitung otomatis.
 - **Raket & info** — katalog spek raket, panduan memilih, tips teknik, dan berita klub.
@@ -108,9 +110,21 @@ Isi `TURSO_DATABASE_URL` dan `TURSO_AUTH_TOKEN` di Vercel Project Settings → E
 | --- | --- | --- |
 | Frame avatar | Neon Circuit, Golden Ace, Galaxy Legend | Border gradien + glow di avatar |
 | Special title | Net Ninja, Court Wizard, Smash King | Badge title di kartu pemain & ranking |
-| Pet | 🐥 Shuttle Chick, 🦊 Feather Fox, 🐉 Smash Dragon | Bubble pet di samping avatar |
+| Pet | 🐥 Shuttle Chick, 🐱 Court Cat, 🦊 Feather Fox, 🐉 Smash Dragon | SVG beranimasi di samping avatar, klik untuk animasi spesial |
 
 Setiap pemain hanya bisa memakai satu item per slot. Pembelian langsung memotong poin, menambahkan item ke koleksi, dan memasangnya otomatis. Item bisa dilepas/dipasang ulang kapan saja dari halaman Profil.
+
+### Tema
+
+Tema mengganti aksen, background, panel, dan glow seluruh website, bukan hanya halaman profil:
+
+- **Court Green** — lime + hijau lapangan (default)
+- **Midnight Blue** — cyan + biru malam
+- **Sakura** — pink + plum
+- **Cyber Violet** — violet neon + indigo
+- **Ember** — oranye + amber
+
+Pilihan tema disimpan di cookie perangkat dan di kolom `theme` user, jadi tetap kebawa saat login dari perangkat yang sama.
 
 ### Achievement & session streak
 
@@ -210,6 +224,8 @@ src/
     auth.ts            # scrypt hash + cookie session
     db.ts              # SQLite lokal / Turso libSQL + schema bootstrap
     cosmetics.ts       # style frame, title, rarity
+    pets.ts            # data & label pet animasi
+    theme.ts           # daftar tema & validasi
     streak.ts          # milestone & label streak (client-safe)
     mmr.ts             # kalkulasi Elo
     points.ts          # ledger poin

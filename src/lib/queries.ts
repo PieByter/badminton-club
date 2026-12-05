@@ -11,6 +11,7 @@ export type PublicUser = {
   status: "pending" | "approved" | "rejected" | "suspended";
   caption: string;
   avatar_color: string;
+  theme: string;
   points: number;
   mmr: number;
   created_at: string;

@@ -3,6 +3,7 @@ import { Plus, Power, Sparkles, Star } from "lucide-react";
 import { CreateRewardForm } from "@/components/admin/forms";
 import { ConfirmSubmit } from "@/components/confirm-submit";
 import { FramedAvatar, PetBubble, RarityPill } from "@/components/cosmetics";
+import { PetSprite } from "@/components/pets";
 import { Alert, buttonStyles, EmptyState, PageHeader } from "@/components/ui";
 import { toggleRewardAction } from "@/lib/actions/admin";
 import { getRewards } from "@/lib/queries";
@@ -64,7 +65,7 @@ export default async function AdminRewardsPage({
                   ) : reward.kind === "title" ? (
                     <Star className="size-5 fill-current text-neon" />
                   ) : (
-                    <span className="text-2xl">{reward.payload}</span>
+                    <PetSprite pet={reward.payload} size="lg" />
                   )}
                 </div>
                 <div className="min-w-0 flex-1">

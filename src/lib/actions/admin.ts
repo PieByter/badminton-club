@@ -6,6 +6,7 @@ import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
 import { db, transaction } from "@/lib/db";
 import { FRAME_KEYS } from "@/lib/cosmetics";
+import { isPetKey } from "@/lib/pets";
 import { calculateMmr } from "@/lib/mmr";
 import { awardPoints } from "@/lib/points";
 import { isInternalPath } from "@/lib/utils";
@@ -611,6 +612,9 @@ export async function createRewardAction(_prev: ActionState, formData: FormData)
   }
   if (data.kind === "title" && (data.payload.length < 2 || data.payload.length > 24)) {
     return { error: "Title harus 2–24 karakter" };
+  }
+  if (data.kind === "pet" && !isPetKey(data.payload)) {
+    return { error: "Pilih pet animasi yang valid" };
   }
 
   db.prepare(

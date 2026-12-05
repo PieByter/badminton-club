@@ -11,6 +11,7 @@ import {
 } from "@/lib/actions/admin";
 import type { ActionState } from "@/lib/actions/types";
 import { FRAME_KEYS, FRAME_STYLES, RARITY_LABELS } from "@/lib/cosmetics";
+import { PET_KEYS, PETS } from "@/lib/pets";
 import { Alert } from "../ui";
 import { SubmitButton } from "../submit-button";
 
@@ -411,17 +412,16 @@ export function CreateRewardForm() {
             className="field"
           />
         ) : (
-          <div className="grid grid-cols-[5rem_1fr] gap-3">
-            <input
-              id="r-payload"
-              name="payload"
-              required
-              maxLength={8}
-              defaultValue="🐥"
-              className="field text-center text-xl"
-            />
-            <p className="flex items-center text-[11px] leading-relaxed text-zinc-500">
-              Emoji ini tampil sebagai pet di dekat avatar.
+          <div>
+            <select id="r-payload" name="payload" className="field">
+              {PET_KEYS.map((key) => (
+                <option key={key} value={key}>
+                  {PETS[key].emoji} {PETS[key].name}
+                </option>
+              ))}
+            </select>
+            <p className="mt-1.5 text-[10px] leading-relaxed text-zinc-600">
+              Pet tampil dengan animasi idle, bisa diklik, dan punya animasi spesial sendiri.
             </p>
           </div>
         )}

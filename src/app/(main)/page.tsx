@@ -18,6 +18,7 @@ import {
   Zap,
 } from "lucide-react";
 import { FramedAvatar, TitleBadge } from "@/components/cosmetics";
+import { PetSprite } from "@/components/pets";
 import { MatchRow } from "@/components/match-card";
 import { SessionCard } from "@/components/session-card";
 import { LevelBadge } from "@/components/level-badge";
@@ -137,7 +138,7 @@ export default function HomePage() {
                         color={leader.avatar_color}
                         size="lg"
                         frameKey={leader.cosmetics?.frame?.payload}
-                        petEmoji={leader.cosmetics?.pet?.payload}
+                        petKey={leader.cosmetics?.pet?.payload}
                         petName={leader.cosmetics?.pet?.name}
                       />
                       <div>
@@ -313,7 +314,7 @@ export default function HomePage() {
                       color={player.avatar_color}
                       size="sm"
                       frameKey={player.cosmetics?.frame?.payload}
-                      petEmoji={player.cosmetics?.pet?.payload}
+                      petKey={player.cosmetics?.pet?.payload}
                       petName={player.cosmetics?.pet?.name}
                     />
                     <div className="min-w-0 flex-1">
@@ -422,7 +423,7 @@ export default function HomePage() {
                   ) : reward.kind === "title" ? (
                     <Star className="size-5 text-neon" />
                   ) : (
-                    <span className="text-2xl">{reward.payload}</span>
+                    <PetSprite pet={reward.payload} size="lg" />
                   )}
                 </span>
                 <span className="rounded-full bg-white/5 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-zinc-500">

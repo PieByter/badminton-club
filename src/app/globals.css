@@ -11,6 +11,38 @@
   --color-court: #1f7a4d;
 }
 
+html[data-theme="midnight"] {
+  --color-ink: #050812;
+  --color-panel: #0a1020;
+  --color-panel-2: #0e1628;
+  --color-neon: #67e8f9;
+  --color-court: #2563eb;
+}
+
+html[data-theme="sakura"] {
+  --color-ink: #10060c;
+  --color-panel: #180b14;
+  --color-panel-2: #21101b;
+  --color-neon: #fb7185;
+  --color-court: #be185d;
+}
+
+html[data-theme="cyber"] {
+  --color-ink: #080514;
+  --color-panel: #100a20;
+  --color-panel-2: #160f2b;
+  --color-neon: #c084fc;
+  --color-court: #7c3aed;
+}
+
+html[data-theme="ember"] {
+  --color-ink: #0f0805;
+  --color-panel: #180e09;
+  --color-panel-2: #22140d;
+  --color-neon: #fb923c;
+  --color-court: #c2410c;
+}
+
 @layer base {
   html {
     color-scheme: dark;
@@ -21,8 +53,8 @@
     background-color: var(--color-ink);
     color: #f4f7f5;
     background-image:
-      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(201, 255, 74, 0.08), transparent 60%),
-      radial-gradient(ellipse 60% 40% at 100% 100%, rgba(16, 185, 129, 0.06), transparent 60%);
+      radial-gradient(ellipse 80% 50% at 50% -10%, color-mix(in srgb, var(--color-neon) 8%, transparent), transparent 60%),
+      radial-gradient(ellipse 60% 40% at 100% 100%, color-mix(in srgb, var(--color-court) 10%, transparent), transparent 60%);
     background-attachment: fixed;
   }
 
@@ -67,7 +99,9 @@
   }
 
   .glow-neon {
-    box-shadow: 0 0 0 1px rgba(201, 255, 74, 0.25), 0 12px 60px -12px rgba(201, 255, 74, 0.35);
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--color-neon) 25%, transparent),
+      0 12px 60px -12px color-mix(in srgb, var(--color-neon) 35%, transparent);
   }
 }
 
@@ -150,4 +184,136 @@
 
 .animate-streak-glow {
   animation: streak-glow 2.2s ease-in-out infinite;
+}
+
+@keyframes pet-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1deg);
+  }
+  50% {
+    transform: translateY(-2px) rotate(1deg);
+  }
+}
+
+.pet-body {
+  animation: pet-bob 2.4s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+
+@keyframes pet-wing-flap {
+  0%,
+  100% {
+    transform: rotate(0deg) scaleY(1);
+  }
+  50% {
+    transform: rotate(-8deg) scaleY(0.94);
+  }
+}
+
+.pet-wing {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pet-wing-flap 1.8s ease-in-out infinite;
+}
+
+@keyframes pet-tail-wag {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(8deg);
+  }
+}
+
+.pet-tail {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: pet-tail-wag 1.5s ease-in-out infinite;
+}
+
+@keyframes pet-blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.1);
+  }
+}
+
+.pet-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pet-blink 4.4s infinite;
+}
+
+@keyframes pet-special-pop {
+  0% {
+    transform: translateY(0) scale(1) rotate(0);
+  }
+  25% {
+    transform: translateY(-10px) scale(1.15) rotate(-10deg);
+  }
+  50% {
+    transform: translateY(-4px) scale(1.08) rotate(8deg);
+  }
+  75% {
+    transform: translateY(-8px) scale(1.12) rotate(-4deg);
+  }
+  100% {
+    transform: translateY(0) scale(1) rotate(0);
+  }
+}
+
+.pet-special {
+  animation: pet-special-pop 0.95s ease-in-out;
+}
+
+@keyframes pet-speech-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(4px) scale(0.8);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(0) scale(1.08);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-6px) scale(1);
+  }
+}
+
+.pet-speech {
+  animation: pet-speech-pop 1.05s ease-out forwards;
+}
+
+@keyframes pet-sparkle {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.4) rotate(0);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(10px, -14px) scale(1.3) rotate(80deg);
+  }
+}
+
+.pet-sparkles {
+  animation: pet-sparkle 1s ease-out forwards;
+}
+
+.pet-interactive {
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.pet-interactive:hover {
+  transform: scale(1.12);
 }

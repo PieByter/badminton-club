@@ -29,6 +29,7 @@ import { logoutAction } from "@/lib/actions/auth";
 import { cn, formatPoints } from "@/lib/utils";
 import { FramedAvatar } from "./cosmetics";
 import { StreakPill } from "./streak";
+import { ThemeSwitcher } from "./theme-switcher";
 
 const NAV_ITEMS = [
   { href: "/sessions", label: "Jadwal Main", icon: CalendarDays },
@@ -95,6 +96,7 @@ export function HeaderNav({ user }: { user: HeaderUser | null }) {
       </nav>
 
       <div className="hidden items-center gap-2.5 lg:flex">
+        <ThemeSwitcher />
         {user ? (
           <>
             <StreakPill streak={user.streak ?? 0} className="hidden xl:inline-flex" />
@@ -124,7 +126,7 @@ export function HeaderNav({ user }: { user: HeaderUser | null }) {
                 color={user.avatar_color}
                 size="sm"
                 frameKey={user.frame}
-                petEmoji={user.pet}
+                petKey={user.pet}
                 petName={user.petName}
               />
               <span className="max-w-28 truncate text-sm font-semibold text-white">{user.name.split(" ")[0]}</span>
@@ -146,13 +148,15 @@ export function HeaderNav({ user }: { user: HeaderUser | null }) {
             </Link>
             <Link
               href="/register"
-              className="rounded-full bg-neon px-4 py-2 text-sm font-extrabold text-[#07110a] transition hover:bg-lime-200"
+              className="rounded-full bg-neon px-4 py-2 text-sm font-extrabold text-[#07110a] transition hover:brightness-110"
             >
               Gabung Klub
             </Link>
           </>
         )}
       </div>
+
+      <ThemeSwitcher className="lg:hidden" />
 
       <details className="group relative lg:hidden">
         <summary className="grid size-10 cursor-pointer list-none place-items-center rounded-full border border-white/10 bg-white/5 text-zinc-300 transition hover:text-white [&::-webkit-details-marker]:hidden">
@@ -199,7 +203,7 @@ export function HeaderNav({ user }: { user: HeaderUser | null }) {
                   color={user.avatar_color}
                   size="xs"
                   frameKey={user.frame}
-                  petEmoji={user.pet}
+                  petKey={user.pet}
                   petName={user.petName}
                 />
                 <span className="min-w-0 flex-1 truncate">{user.name}</span>

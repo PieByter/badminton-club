@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, Check, LogIn, Palette, PawPrint, Sparkles, Star, Wallet } from "lucide-react";
 import { ConfirmSubmit } from "@/components/confirm-submit";
 import { FramedAvatar, PetBubble, RarityPill, TitleBadge } from "@/components/cosmetics";
+import { PetSprite } from "@/components/pets";
 import { Alert, buttonStyles, EmptyState, PageHeader } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
 import { equipCosmeticAction, purchaseCosmeticAction } from "@/lib/actions/member";
@@ -72,7 +73,7 @@ export default async function RewardsPage({
             )}
             {equipped.pet && (
               <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[10px] font-semibold text-zinc-300">
-                <span className="text-sm">{equipped.pet.payload}</span> {equipped.pet.name}
+                <PetSprite pet={equipped.pet.payload} size="sm" interactive /> {equipped.pet.name}
               </span>
             )}
             {equippedCount === 0 && (
@@ -137,13 +138,14 @@ export default async function RewardsPage({
                         color={user?.avatar_color ?? "lime"}
                         size="lg"
                         frameKey={reward.payload}
-                        petEmoji={equipped.pet?.payload}
+                        petKey={equipped.pet?.payload}
+                        petInteractive
                         petName={equipped.pet?.name}
                       />
                     ) : reward.kind === "title" ? (
                       <TitleBadge title={reward.payload} rarity={reward.rarity} className="px-3 py-1 text-xs" />
                     ) : (
-                      <span className="block animate-float text-5xl">{reward.payload}</span>
+                      <PetSprite pet={reward.payload} size="3xl" interactive />
                     )}
                   </div>
                   <div className="absolute left-3 top-3 flex gap-1.5">
@@ -249,7 +251,7 @@ export default async function RewardsPage({
 
         <div className="surface-soft p-5">
           <div className="flex items-center gap-2">
-            <PetBubble emoji="🐥" size="sm" />
+            <PetBubble pet="chick" size="sm" />
             <h2 className="text-[11px] font-bold uppercase tracking-[0.18em] text-zinc-300">Tampil di mana?</h2>
           </div>
           <div className="mt-4 space-y-2.5 text-xs text-zinc-500">

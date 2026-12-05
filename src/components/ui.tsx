@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 
 export const buttonStyles = {
   primary:
-    "inline-flex items-center justify-center gap-2 rounded-full bg-neon px-5 py-2.5 text-sm font-extrabold text-[#07110a] transition hover:bg-lime-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50",
+    "inline-flex items-center justify-center gap-2 rounded-full bg-neon px-5 py-2.5 text-sm font-extrabold text-[#07110a] transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50",
   dark: "inline-flex items-center justify-center gap-2 rounded-full bg-white/5 px-5 py-2.5 text-sm font-semibold text-white ring-1 ring-white/10 transition hover:bg-white/10 active:scale-[0.98] disabled:opacity-50",
   outline:
     "inline-flex items-center justify-center gap-2 rounded-full border border-neon/40 px-5 py-2.5 text-sm font-semibold text-neon transition hover:bg-neon/10 active:scale-[0.98] disabled:opacity-50",

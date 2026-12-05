@@ -16,6 +16,7 @@ export type SessionUser = {
   status: "pending" | "approved" | "rejected" | "suspended";
   caption: string;
   avatar_color: string;
+  theme: string;
   points: number;
   mmr: number;
   created_at: string;
@@ -81,7 +82,7 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
 
   const row = db
     .prepare(
-      `SELECT u.id, u.name, u.email, u.role, u.status, u.caption, u.avatar_color,
+      `SELECT u.id, u.name, u.email, u.role, u.status, u.caption, u.avatar_color, u.theme,
               u.points, u.mmr, u.created_at, u.approved_at
        FROM auth_sessions s
        JOIN users u ON u.id = s.user_id

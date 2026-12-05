@@ -74,7 +74,7 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
                       color={player.avatar_color}
                       size="lg"
                       frameKey={player.cosmetics?.frame?.payload}
-                      petEmoji={player.cosmetics?.pet?.payload}
+                      petKey={player.cosmetics?.pet?.payload}
                       petName={player.cosmetics?.pet?.name}
                     />
                     <span
@@ -194,7 +194,7 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
                           color={player.avatar_color}
                           size="sm"
                           frameKey={player.cosmetics?.frame?.payload}
-                          petEmoji={player.cosmetics?.pet?.payload}
+                          petKey={player.cosmetics?.pet?.payload}
                           petName={player.cosmetics?.pet?.name}
                         />
                         <div className="min-w-0">

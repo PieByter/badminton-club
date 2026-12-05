@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS users (
   status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected', 'suspended')),
   caption TEXT NOT NULL DEFAULT '',
   avatar_color TEXT NOT NULL DEFAULT 'lime',
+  theme TEXT NOT NULL DEFAULT 'court',
   points INTEGER NOT NULL DEFAULT 0,
   mmr INTEGER NOT NULL DEFAULT 1200,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
