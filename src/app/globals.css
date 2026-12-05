@@ -317,3 +317,204 @@ html[data-theme="ember"] {
 .pet-interactive:hover {
   transform: scale(1.12);
 }
+
+/* ---------------------------- profile banners ---------------------------- */
+
+.banner-grass {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 42%;
+  overflow: hidden;
+}
+
+.banner-grass-blade {
+  position: absolute;
+  bottom: -3%;
+  transform-origin: bottom center;
+  clip-path: polygon(50% 0%, 100% 100%, 0% 100%);
+  background: linear-gradient(to top, rgba(5, 24, 12, 0.98), rgba(74, 222, 128, 0.66));
+  filter: drop-shadow(7px 6px 12px rgba(0, 0, 0, 0.65)) drop-shadow(0 0 10px rgba(74, 222, 128, 0.16));
+  animation: banner-grass-sway 4.2s ease-in-out infinite alternate;
+}
+
+@keyframes banner-grass-sway {
+  0% {
+    transform: rotate(-5deg) scaleY(0.94);
+  }
+  100% {
+    transform: rotate(6deg) scaleY(1.06);
+  }
+}
+
+.banner-blackhole {
+  position: absolute;
+  right: 9%;
+  top: 50%;
+  width: min(34vw, 320px);
+  aspect-ratio: 1;
+  transform: translateY(-50%);
+}
+
+@media (max-width: 640px) {
+  .banner-blackhole {
+    right: -8%;
+    width: 48vw;
+    opacity: 0.7;
+  }
+}
+
+.banner-blackhole-glow {
+  position: absolute;
+  inset: 12%;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(168, 85, 247, 0.35), transparent 65%);
+  filter: blur(22px);
+  animation: banner-pulse 4s ease-in-out infinite;
+}
+
+.banner-blackhole-disk {
+  position: absolute;
+  inset: 9%;
+  border-radius: 999px;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    rgba(251, 191, 36, 0.85) 38deg,
+    rgba(249, 115, 22, 0.45) 82deg,
+    transparent 128deg,
+    rgba(168, 85, 247, 0.75) 198deg,
+    rgba(56, 189, 248, 0.55) 256deg,
+    transparent 318deg
+  );
+  filter: blur(7px);
+  mask: radial-gradient(circle, transparent 34%, #000 37%, #000 61%, transparent 73%);
+  animation: banner-spin 15s linear infinite;
+}
+
+.banner-blackhole-core {
+  position: absolute;
+  inset: 31%;
+  border-radius: 999px;
+  background: radial-gradient(circle at 50% 45%, #000 44%, #09060f 64%, transparent 72%);
+  box-shadow:
+    0 0 38px 10px rgba(0, 0, 0, 0.88),
+    0 0 70px 18px rgba(124, 58, 237, 0.18);
+}
+
+.banner-blackhole-pulse {
+  position: absolute;
+  inset: 18%;
+  border-radius: 999px;
+  border: 1px solid rgba(196, 181, 253, 0.25);
+  animation: banner-pulse 3.2s ease-in-out infinite;
+}
+
+@keyframes banner-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes banner-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.05);
+  }
+}
+
+.banner-aurora-blob {
+  position: absolute;
+  border-radius: 999px;
+  filter: blur(55px);
+  opacity: 0.55;
+  animation: banner-aurora-drift 13s ease-in-out infinite alternate;
+}
+
+@keyframes banner-aurora-drift {
+  0% {
+    transform: translate3d(-7%, -5%, 0) scale(0.95);
+  }
+  100% {
+    transform: translate3d(9%, 7%, 0) scale(1.18);
+  }
+}
+
+.banner-sakura-glow {
+  position: absolute;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(251, 113, 133, 0.32), transparent 68%);
+  filter: blur(45px);
+  animation: banner-float-glow 9s ease-in-out infinite alternate;
+}
+
+.banner-sparkle-glow {
+  position: absolute;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(147, 197, 253, 0.28), transparent 68%);
+  filter: blur(48px);
+  animation: banner-float-glow 8s ease-in-out infinite alternate;
+}
+
+@keyframes banner-float-glow {
+  0% {
+    opacity: 0.35;
+    transform: translate3d(-5%, -4%, 0) scale(0.92);
+  }
+  100% {
+    opacity: 0.75;
+    transform: translate3d(6%, 5%, 0) scale(1.14);
+  }
+}
+
+.banner-grid {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 70%;
+  overflow: hidden;
+  perspective: 280px;
+}
+
+.banner-grid-plane {
+  position: absolute;
+  left: -30%;
+  right: -30%;
+  bottom: -30%;
+  height: 115%;
+  background-image:
+    linear-gradient(rgba(236, 72, 153, 0.42) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(139, 92, 246, 0.42) 1px, transparent 1px);
+  background-size: 64px 64px;
+  transform: rotateX(62deg);
+  transform-origin: bottom center;
+  mask-image: linear-gradient(to top, black 20%, transparent 82%);
+  animation: banner-grid-scroll 4s linear infinite;
+}
+
+@keyframes banner-grid-scroll {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 0 64px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .banner-grass-blade,
+  .banner-blackhole-disk,
+  .banner-blackhole-glow,
+  .banner-blackhole-pulse,
+  .banner-aurora-blob,
+  .banner-sakura-glow,
+  .banner-sparkle-glow,
+  .banner-grid-plane {
+    animation: none !important;
+  }
+}

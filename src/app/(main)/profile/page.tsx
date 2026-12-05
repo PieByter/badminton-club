@@ -14,6 +14,8 @@ import {
   Trophy,
 } from "lucide-react";
 import { AchievementsGrid } from "@/components/achievements";
+import { BannerBackdrop } from "@/components/banner-backdrop";
+import { BannerStudio } from "@/components/banner-studio";
 import { FramedAvatar, RarityPill, TitleBadge } from "@/components/cosmetics";
 import { PetSprite } from "@/components/pets";
 import { PasswordForm } from "@/components/password-form";
@@ -29,9 +31,11 @@ import {
   getLeaderboard,
   getPointsHistory,
   getUser,
+  getUserBanner,
   getUserItems,
   getUserStats,
 } from "@/lib/queries";
+import { getBannerTheme } from "@/lib/banners";
 import { KIND_LABELS } from "@/lib/cosmetics";
 import { nextLevel } from "@/lib/tiers";
 import { cn, formatPoints, timeAgo } from "@/lib/utils";
@@ -48,6 +52,18 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const pointsHistory = getPointsHistory(user.id, 20);
   const items = getUserItems(user.id);
   const equipped = getEquippedCosmetics(user.id);
+  const banner = getUserBanner(user.id);
+  const background = equipped.background;
+  const backgroundTheme = background ? getBannerTheme(background.payload) : null;
+  const backgroundItems = items
+    .filter((item) => item.kind === "background")
+    .map((item) => ({
+      id: item.id,
+      name: item.name,
+      payload: item.payload,
+      rarity: item.rarity,
+      equipped: item.equipped,
+    }));
   const progress = getPlayerProgress(user.id);
   const achievements = buildAchievements(progress);
   const unlockedCount = achievements.filter((achievement) => achievement.unlocked).length;
@@ -70,9 +86,22 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       {ok && <Alert tone="success">{ok}</Alert>}
       {error && <Alert tone="error">{error}</Alert>}
 
-      <section className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-gradient-to-br from-panel to-[#07100b] p-6">
-        <div className="court-lines pointer-events-none absolute inset-0 opacity-30" />
+      <section
+        className={cn(
+          "relative overflow-hidden rounded-[2rem] border border-white/10 p-6",
+          background ? "min-h-[250px]" : "bg-gradient-to-br from-panel to-[#07100b]",
+        )}
+      >
+        {background && (
+          <BannerBackdrop theme={background.payload} photo={banner.photo} position={banner.position} />
+        )}
+        <div className="court-lines pointer-events-none absolute inset-0 opacity-20" />
         <div className="pointer-events-none absolute -right-20 -top-20 size-64 rounded-full bg-neon/10 blur-3xl" />
+        {backgroundTheme && (
+          <div className="absolute right-4 top-4 z-10 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/35 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur">
+            <span>{backgroundTheme.emoji}</span> {backgroundTheme.label}
+          </div>
+        )}
         <div className="relative flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
           <div className="flex items-center gap-4">
             <FramedAvatar
@@ -150,6 +179,21 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
 
         <div className="space-y-6">
           <section className="surface p-5">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Palette className="size-4 text-neon" />
+                <h2 className="text-sm font-bold uppercase tracking-wider text-white">Banner studio</h2>
+              </div>
+              <span className="text-[10px] text-zinc-500">
+                {backgroundItems.length > 0
+                  ? `${backgroundItems.length} background dimiliki`
+                  : "Belum punya background"}
+              </span>
+            </div>
+            <BannerStudio items={backgroundItems} banner={banner} />
+          </section>
+
+          <section className="surface p-5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Palette className="size-4 text-neon" />
@@ -160,8 +204,8 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
               </Link>
             </div>
 
-            <div className="mt-4 grid grid-cols-3 gap-2">
-              {(["frame", "title", "pet"] as const).map((kind) => {
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {(["frame", "title", "pet", "background"] as const).map((kind) => {
                 const item = equipped[kind];
                 return (
                   <div key={kind} className="rounded-xl border border-white/5 bg-white/[0.03] p-3">
@@ -198,8 +242,10 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                         <FramedAvatar name={user.name} color={user.avatar_color} size="xs" frameKey={item.payload} />
                       ) : item.kind === "title" ? (
                         <span className="text-sm">✨</span>
-                      ) : (
+                      ) : item.kind === "pet" ? (
                         <PetSprite pet={item.payload} size="sm" interactive />
+                      ) : (
+                        <span className="text-lg">{getBannerTheme(item.payload).emoji}</span>
                       )}
                     </span>
                     <div className="min-w-0 flex-1">

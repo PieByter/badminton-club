@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
 import { db, transaction } from "@/lib/db";
+import { isBannerTheme } from "@/lib/banners";
 import { FRAME_KEYS } from "@/lib/cosmetics";
 import { isPetKey } from "@/lib/pets";
 import { calculateMmr } from "@/lib/mmr";
@@ -599,8 +600,8 @@ export async function recordMatchAction(_prev: ActionState, formData: FormData):
 const rewardSchema = z.object({
   name: z.string().trim().min(3, "Nama minimal 3 karakter").max(80),
   description: z.string().trim().max(200).optional(),
-  kind: z.enum(["frame", "title", "pet"]),
-  payload: z.string().trim().min(1, "Preview item wajib diisi").max(40),
+  kind: z.enum(["frame", "title", "pet", "background"]),
+  payload: z.string().trim().min(1, "Preview item wajib diisi").max(60),
   rarity: z.enum(["common", "rare", "epic", "legendary"]),
   costPoints: z.coerce.number().int().min(10, "Minimal 10 poin").max(100000),
 });
@@ -629,6 +630,9 @@ export async function createRewardAction(_prev: ActionState, formData: FormData)
   }
   if (data.kind === "pet" && !isPetKey(data.payload)) {
     return { error: "Pilih pet animasi yang valid" };
+  }
+  if (data.kind === "background" && !isBannerTheme(data.payload)) {
+    return { error: "Pilih tema background yang valid" };
   }
 
   db.prepare(

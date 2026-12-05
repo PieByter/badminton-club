@@ -256,7 +256,7 @@ CREATE TABLE IF NOT EXISTS rewards (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL,
   description TEXT NOT NULL DEFAULT '',
-  kind TEXT NOT NULL DEFAULT 'title' CHECK (kind IN ('frame', 'title', 'pet')),
+  kind TEXT NOT NULL DEFAULT 'title' CHECK (kind IN ('frame', 'title', 'pet', 'background')),
   payload TEXT NOT NULL DEFAULT '',
   rarity TEXT NOT NULL DEFAULT 'common' CHECK (rarity IN ('common', 'rare', 'epic', 'legendary')),
   cost_points INTEGER NOT NULL,
@@ -271,6 +271,13 @@ CREATE TABLE IF NOT EXISTS user_items (
   equipped INTEGER NOT NULL DEFAULT 0,
   acquired_at TEXT NOT NULL DEFAULT (datetime('now')),
   UNIQUE (user_id, reward_id)
+);
+
+CREATE TABLE IF NOT EXISTS user_banners (
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  photo TEXT NOT NULL DEFAULT '',
+  position INTEGER NOT NULL DEFAULT 50,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
 CREATE TABLE IF NOT EXISTS redemptions (

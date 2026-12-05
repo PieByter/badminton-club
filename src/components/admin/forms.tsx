@@ -11,6 +11,7 @@ import {
   updateSessionAction,
 } from "@/lib/actions/admin";
 import type { ActionState } from "@/lib/actions/types";
+import { BANNER_THEMES, BANNER_THEME_KEYS } from "@/lib/banners";
 import { FRAME_KEYS, FRAME_STYLES, RARITY_LABELS } from "@/lib/cosmetics";
 import { PET_KEYS, PETS } from "@/lib/pets";
 import {
@@ -587,7 +588,7 @@ export function CreateTournamentTemplateForm() {
 
 export function CreateRewardForm() {
   const [state, formAction] = useActionState<ActionState, FormData>(createRewardAction, null);
-  const [kind, setKind] = useState<"frame" | "title" | "pet">("title");
+  const [kind, setKind] = useState<"frame" | "title" | "pet" | "background">("title");
 
   return (
     <form action={formAction} className="space-y-4">
@@ -603,12 +604,13 @@ export function CreateRewardForm() {
             id="r-kind"
             name="kind"
             value={kind}
-            onChange={(event) => setKind(event.target.value as "frame" | "title" | "pet")}
+            onChange={(event) => setKind(event.target.value as "frame" | "title" | "pet" | "background")}
             className="field"
           >
             <option value="frame">Frame avatar</option>
             <option value="title">Special title</option>
             <option value="pet">Pet</option>
+            <option value="background">Profile banner</option>
           </select>
         </div>
         <div>
@@ -623,7 +625,13 @@ export function CreateRewardForm() {
 
       <div>
         <label htmlFor="r-payload" className="label">
-          {kind === "frame" ? "Style frame" : kind === "title" ? "Teks title" : "Emoji pet"}
+          {kind === "frame"
+            ? "Style frame"
+            : kind === "title"
+              ? "Teks title"
+              : kind === "pet"
+                ? "Emoji pet"
+                : "Tema animasi banner"}
         </label>
         {kind === "frame" ? (
           <select id="r-payload" name="payload" className="field">
@@ -640,7 +648,7 @@ export function CreateRewardForm() {
             placeholder="Contoh: Net Ninja"
             className="field"
           />
-        ) : (
+        ) : kind === "pet" ? (
           <div>
             <select id="r-payload" name="payload" className="field">
               {PET_KEYS.map((key) => (
@@ -651,6 +659,19 @@ export function CreateRewardForm() {
             </select>
             <p className="mt-1.5 text-[10px] leading-relaxed text-zinc-600">
               Pet tampil dengan animasi idle, bisa diklik, dan punya animasi spesial sendiri.
+            </p>
+          </div>
+        ) : (
+          <div>
+            <select id="r-payload" name="payload" className="field">
+              {BANNER_THEME_KEYS.map((key) => (
+                <option key={key} value={key}>
+                  {BANNER_THEMES[key].emoji} {BANNER_THEMES[key].label}
+                </option>
+              ))}
+            </select>
+            <p className="mt-1.5 text-[10px] leading-relaxed text-zinc-600">
+              Setelah redeem, member bisa upload foto sendiri. Animasi tema ini tampil sebagai overlay di atas foto.
             </p>
           </div>
         )}

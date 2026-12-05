@@ -1,4 +1,4 @@
-export type CosmeticKind = "frame" | "title" | "pet";
+export type CosmeticKind = "frame" | "title" | "pet" | "background";
 export type CosmeticRarity = "common" | "rare" | "epic" | "legendary";
 
 export type EquippedItem = {
@@ -12,12 +12,14 @@ export type EquippedCosmetics = {
   frame?: EquippedItem;
   title?: EquippedItem;
   pet?: EquippedItem;
+  background?: EquippedItem;
 };
 
 export const KIND_LABELS: Record<CosmeticKind, string> = {
   frame: "Frame Avatar",
   title: "Special Title",
   pet: "Pet",
+  background: "Profile Banner",
 };
 
 export const RARITY_LABELS: Record<CosmeticRarity, string> = {

@@ -7,6 +7,7 @@ import { PetSprite } from "@/components/pets";
 import { Alert, buttonStyles, EmptyState, PageHeader } from "@/components/ui";
 import { toggleRewardAction } from "@/lib/actions/admin";
 import { getRewards } from "@/lib/queries";
+import { getBannerTheme } from "@/lib/banners";
 import { KIND_LABELS } from "@/lib/cosmetics";
 import { cn, formatPoints } from "@/lib/utils";
 
@@ -26,7 +27,7 @@ export default async function AdminRewardsPage({
       <PageHeader
         eyebrow="Admin"
         title="Kelola Cosmetics"
-        description="Atur katalog item digital: frame avatar, special title, dan pet. Semua dibeli langsung dengan poin."
+        description="Atur katalog item digital: frame avatar, special title, pet, dan banner profil animasi. Semua dibeli langsung dengan poin."
         action={
           <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-right">
             <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Item aktif</p>
@@ -64,8 +65,10 @@ export default async function AdminRewardsPage({
                     <FramedAvatar name="SC" size="sm" frameKey={reward.payload} />
                   ) : reward.kind === "title" ? (
                     <Star className="size-5 fill-current text-neon" />
-                  ) : (
+                  ) : reward.kind === "pet" ? (
                     <PetSprite pet={reward.payload} size="lg" />
+                  ) : (
+                    <span className="text-2xl">{getBannerTheme(reward.payload).emoji}</span>
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
@@ -84,6 +87,7 @@ export default async function AdminRewardsPage({
                     {KIND_LABELS[reward.kind]} · {formatPoints(reward.cost_points)} poin
                     {reward.kind === "frame" && ` · style ${reward.payload}`}
                     {reward.kind === "title" && ` · “${reward.payload}”`}
+                    {reward.kind === "background" && ` · tema ${getBannerTheme(reward.payload).label}`}
                   </p>
                 </div>
 
@@ -102,7 +106,7 @@ export default async function AdminRewardsPage({
             <EmptyState
               icon={<PetBubble emoji="🛍️" size="md" />}
               title="Belum ada item"
-              description="Tambahkan frame, title, atau pet pertama menggunakan form di samping."
+              description="Tambahkan frame, title, pet, atau banner pertama menggunakan form di samping."
             />
           )}
 

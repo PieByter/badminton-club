@@ -3,6 +3,11 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   cacheComponents: false,
   serverExternalPackages: ["libsql"],
+  experimental: {
+    serverActions: {
+      bodySizeLimit: "2mb",
+    },
+  },
   outputFileTracingIncludes: {
     "/*": ["src/lib/schema.sql"],
   },

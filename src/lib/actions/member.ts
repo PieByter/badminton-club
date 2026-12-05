@@ -184,7 +184,7 @@ export async function purchaseCosmeticAction(formData: FormData) {
   const reward = db
     .prepare("SELECT id, name, kind, cost_points FROM rewards WHERE id = ? AND active = 1")
     .get(rewardId) as
-    | { id: number; name: string; kind: "frame" | "title" | "pet"; cost_points: number }
+    | { id: number; name: string; kind: "frame" | "title" | "pet" | "background"; cost_points: number }
     | undefined;
 
   if (!reward) redirect("/rewards?error=Item+tidak+tersedia");
@@ -224,7 +224,15 @@ export async function purchaseCosmeticAction(formData: FormData) {
   });
 
   revalidateCosmetics(user.id);
-  redirect(`/rewards?ok=${encodeURIComponent(`${reward.name} dibeli & langsung dipasang!`)}`);
+  const message =
+    reward.kind === "background"
+      ? `${reward.name} dibeli! Upload fotomu di Banner Studio pada halaman profil.`
+      : `${reward.name} dibeli & langsung dipasang!`;
+  redirect(
+    reward.kind === "background"
+      ? `/profile?ok=${encodeURIComponent(message)}`
+      : `/rewards?ok=${encodeURIComponent(message)}`,
+  );
 }
 
 export async function equipCosmeticAction(formData: FormData) {
@@ -241,7 +249,7 @@ export async function equipCosmeticAction(formData: FormData) {
        JOIN rewards r ON r.id = ui.reward_id
        WHERE ui.id = ? AND ui.user_id = ?`,
     )
-    .get(itemId, user.id) as { id: number; kind: "frame" | "title" | "pet"; name: string } | undefined;
+    .get(itemId, user.id) as { id: number; kind: "frame" | "title" | "pet" | "background"; name: string } | undefined;
 
   if (!item) redirect(`${redirectTo}?error=Item+tidak+ditemukan`);
 
@@ -261,6 +269,50 @@ export async function equipCosmeticAction(formData: FormData) {
   revalidateCosmetics(user.id);
   redirect(
     `${redirectTo}?ok=${encodeURIComponent(equip ? `${item.name} dipasang.` : `${item.name} dilepas.`)}`,
+  );
+}
+
+export async function updateBannerAction(formData: FormData) {
+  const user = await requireUser();
+  const remove = String(formData.get("remove") ?? "") === "1";
+  const positionRaw = Number(formData.get("position"));
+  const position = Number.isFinite(positionRaw) ? Math.min(100, Math.max(0, Math.round(positionRaw))) : 50;
+  const photo = remove ? "" : String(formData.get("photo") ?? "");
+
+  const ownsBackground = db
+    .prepare(
+      `SELECT 1
+       FROM user_items ui
+       JOIN rewards r ON r.id = ui.reward_id
+       WHERE ui.user_id = ? AND r.kind = 'background'
+       LIMIT 1`,
+    )
+    .get(user.id);
+  if (!ownsBackground) {
+    redirect(`/profile?error=${encodeURIComponent("Redeem background dulu sebelum upload foto banner.")}`);
+  }
+
+  if (photo && !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(photo)) {
+    redirect(`/profile?error=${encodeURIComponent("Format foto banner tidak valid. Gunakan JPG, PNG, atau WebP.")}`);
+  }
+  if (photo.length > 900_000) {
+    redirect(`/profile?error=${encodeURIComponent("Foto banner terlalu besar setelah dikompres. Coba foto lain.")}`);
+  }
+
+  db.prepare(
+    `INSERT INTO user_banners (user_id, photo, position, updated_at)
+     VALUES (?, ?, ?, datetime('now'))
+     ON CONFLICT(user_id) DO UPDATE SET
+       photo = excluded.photo,
+       position = excluded.position,
+       updated_at = datetime('now')`,
+  ).run(user.id, photo, position);
+
+  revalidatePath("/profile");
+  revalidatePath(`/players/${user.id}`);
+  revalidatePath("/rewards");
+  redirect(
+    `/profile?ok=${encodeURIComponent(remove ? "Foto banner dihapus." : "Banner berhasil diperbarui.")}`,
   );
 }
 

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Check, LogIn, Palette, PawPrint, Sparkles, Star, Wallet } from "lucide-react";
+import { ArrowRight, Check, Image as ImageIcon, LogIn, Palette, PawPrint, Sparkles, Star, Wallet } from "lucide-react";
+import { BannerBackdrop } from "@/components/banner-backdrop";
 import { ConfirmSubmit } from "@/components/confirm-submit";
 import { FramedAvatar, PetBubble, RarityPill, TitleBadge } from "@/components/cosmetics";
 import { PetSprite } from "@/components/pets";
@@ -8,6 +9,7 @@ import { Alert, buttonStyles, EmptyState, PageHeader } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
 import { equipCosmeticAction, purchaseCosmeticAction } from "@/lib/actions/member";
 import { getEquippedCosmetics, getRewards, getUserItems } from "@/lib/queries";
+import { getBannerTheme } from "@/lib/banners";
 import { KIND_LABELS, RARITY_LABELS } from "@/lib/cosmetics";
 import type { CosmeticKind } from "@/lib/cosmetics";
 import { cn, formatPoints } from "@/lib/utils";
@@ -19,6 +21,7 @@ const TABS: Array<{ key: "all" | CosmeticKind; label: string }> = [
   { key: "frame", label: "Frame" },
   { key: "title", label: "Title" },
   { key: "pet", label: "Pet" },
+  { key: "background", label: "Banner" },
 ];
 
 export default async function RewardsPage({
@@ -41,7 +44,7 @@ export default async function RewardsPage({
       <PageHeader
         eyebrow="Cosmetic shop"
         title="Toko Item"
-        description="Poinmu hanya untuk item digital: frame avatar, special title, dan pet. Beli sekali, pakai selamanya."
+        description="Poinmu hanya untuk item digital: frame avatar, special title, pet, dan banner profil animasi. Beli sekali, pakai selamanya."
         action={
           <div className="flex items-center gap-3 rounded-2xl border border-amber-400/20 bg-amber-400/5 px-5 py-3">
             <Wallet className="size-5 text-amber-300" />
@@ -76,6 +79,11 @@ export default async function RewardsPage({
                 <PetSprite pet={equipped.pet.payload} size="sm" interactive /> {equipped.pet.name}
               </span>
             )}
+            {equipped.background && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[10px] font-semibold text-zinc-300">
+                <ImageIcon className="size-3 text-neon" /> {equipped.background.name}
+              </span>
+            )}
             {equippedCount === 0 && (
               <span className="text-[11px] text-zinc-600">Belum ada item terpasang. Beli item pertamamu!</span>
             )}
@@ -104,6 +112,7 @@ export default async function RewardsPage({
               >
                 {tab.key === "pet" && <PawPrint className="size-3" />}
                 {tab.key === "title" && <Star className="size-3" />}
+                {tab.key === "background" && <ImageIcon className="size-3" />}
                 {tab.label}
                 <span className="text-[9px] opacity-60">{count}</span>
               </Link>
@@ -123,35 +132,49 @@ export default async function RewardsPage({
             const ownedItem = owned.get(reward.id);
             const isEquipped = ownedItem?.equipped === 1;
             const affordable = user ? user.points >= reward.cost_points : false;
+            const bannerTheme = reward.kind === "background" ? getBannerTheme(reward.payload) : null;
             return (
               <div
                 key={reward.id}
                 className="surface group relative flex flex-col overflow-hidden transition hover:border-neon/25"
               >
                 <div className="relative flex h-36 items-center justify-center overflow-hidden border-b border-white/5 bg-black/30">
-                  <div className="court-lines pointer-events-none absolute inset-0 opacity-40" />
-                  <div className="pointer-events-none absolute right-0 top-0 size-32 rounded-full bg-neon/5 blur-2xl" />
-                  <div className="relative">
-                    {reward.kind === "frame" ? (
-                      <FramedAvatar
-                        name={user?.name ?? "Kamu"}
-                        color={user?.avatar_color ?? "lime"}
-                        size="lg"
-                        frameKey={reward.payload}
-                        petKey={equipped.pet?.payload}
-                        petInteractive
-                        petName={equipped.pet?.name}
-                      />
-                    ) : reward.kind === "title" ? (
-                      <TitleBadge title={reward.payload} rarity={reward.rarity} className="px-3 py-1 text-xs" />
-                    ) : (
-                      <PetSprite pet={reward.payload} size="3xl" interactive />
-                    )}
-                  </div>
-                  <div className="absolute left-3 top-3 flex gap-1.5">
+                  {reward.kind === "background" ? (
+                    <div className="absolute inset-0">
+                      <BannerBackdrop theme={reward.payload} preview particles={false} />
+                      <div className="relative flex h-full items-end p-3">
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-black/45 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur">
+                          <span>{bannerTheme?.emoji}</span> {bannerTheme?.label}
+                        </span>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="court-lines pointer-events-none absolute inset-0 opacity-40" />
+                      <div className="pointer-events-none absolute right-0 top-0 size-32 rounded-full bg-neon/5 blur-2xl" />
+                      <div className="relative">
+                        {reward.kind === "frame" ? (
+                          <FramedAvatar
+                            name={user?.name ?? "Kamu"}
+                            color={user?.avatar_color ?? "lime"}
+                            size="lg"
+                            frameKey={reward.payload}
+                            petKey={equipped.pet?.payload}
+                            petInteractive
+                            petName={equipped.pet?.name}
+                          />
+                        ) : reward.kind === "title" ? (
+                          <TitleBadge title={reward.payload} rarity={reward.rarity} className="px-3 py-1 text-xs" />
+                        ) : (
+                          <PetSprite pet={reward.payload} size="3xl" interactive />
+                        )}
+                      </div>
+                    </>
+                  )}
+                  <div className="absolute left-3 top-3 z-10 flex gap-1.5">
                     <RarityPill rarity={reward.rarity} />
                   </div>
-                  <span className="absolute right-3 top-3 rounded-full bg-black/50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-zinc-400">
+                  <span className="absolute right-3 top-3 z-10 rounded-full bg-black/50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-zinc-400">
                     {KIND_LABELS[reward.kind]}
                   </span>
                 </div>
@@ -183,7 +206,11 @@ export default async function RewardsPage({
                     ) : ownedItem ? (
                       <form action={equipCosmeticAction}>
                         <input type="hidden" name="itemId" value={ownedItem.id} />
-                        <input type="hidden" name="redirectTo" value="/rewards" />
+                        <input
+                          type="hidden"
+                          name="redirectTo"
+                          value={reward.kind === "background" ? "/profile" : "/rewards"}
+                        />
                         <input type="hidden" name="equip" value={isEquipped ? "0" : "1"} />
                         <button
                           type="submit"
@@ -236,7 +263,7 @@ export default async function RewardsPage({
           <div className="mt-4 space-y-2.5 text-xs text-zinc-500">
             <p className="flex gap-3">
               <span className="grid size-5 shrink-0 place-items-center rounded-full bg-neon/10 text-[10px] font-bold text-neon">1</span>
-              Pilih item dan klik “Beli & pasang”. Poin langsung terpotong.
+              Pilih item dan klik “Beli & pasang”. Poin langsung terpotong. Banner bisa langsung upload foto dari profil.
             </p>
             <p className="flex gap-3">
               <span className="grid size-5 shrink-0 place-items-center rounded-full bg-neon/10 text-[10px] font-bold text-neon">2</span>
@@ -263,6 +290,9 @@ export default async function RewardsPage({
             </p>
             <p className="flex items-center gap-2">
               <span className="size-1.5 rounded-full bg-neon" /> Pet menemani avatar dengan bubble kecil yang lucu.
+            </p>
+            <p className="flex items-center gap-2">
+              <span className="size-1.5 rounded-full bg-neon" /> Banner tampil di header profil dan profil publik dengan foto + animasi pilihanmu.
             </p>
           </div>
         </div>

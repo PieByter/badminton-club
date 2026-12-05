@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Award, CalendarDays, Gift, Swords, Target, TrendingUp, Trophy } from "lucide-react";
 import { AchievementsGrid } from "@/components/achievements";
+import { BannerBackdrop } from "@/components/banner-backdrop";
 import { FramedAvatar, TitleBadge } from "@/components/cosmetics";
 import { MatchRow } from "@/components/match-card";
 import { LevelBadge } from "@/components/level-badge";
@@ -14,10 +15,12 @@ import {
   getLeaderboard,
   getMyTournamentCount,
   getUser,
+  getUserBanner,
   getUserItems,
   getUserMatches,
   getUserStats,
 } from "@/lib/queries";
+import { getBannerTheme } from "@/lib/banners";
 import { getLevel, nextLevel } from "@/lib/tiers";
 import { cn, formatDateShort, formatPoints } from "@/lib/utils";
 
@@ -34,6 +37,9 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
   const rank = leaderboard.findIndex((row) => row.id === player.id) + 1;
   const tournamentCount = getMyTournamentCount(player.id);
   const equipped = getEquippedCosmetics(player.id);
+  const banner = getUserBanner(player.id);
+  const background = equipped.background;
+  const backgroundTheme = background ? getBannerTheme(background.payload) : null;
   const collectionCount = getUserItems(player.id).length;
   const level = getLevel(player.mmr);
   const next = nextLevel(player.mmr);
@@ -48,9 +54,23 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
         <ArrowLeft className="size-4" /> Kembali ke ranking
       </Link>
 
-      <section className={cn("relative overflow-hidden rounded-[2rem] border p-6 sm:p-9", level.border, "bg-panel/80")}>
-        <div className="court-lines pointer-events-none absolute inset-0 opacity-40" />
+      <section
+        className={cn(
+          "relative overflow-hidden rounded-[2rem] border p-6 sm:p-9",
+          level.border,
+          background ? "min-h-[300px]" : "bg-panel/80",
+        )}
+      >
+        {background && (
+          <BannerBackdrop theme={background.payload} photo={banner.photo} position={banner.position} />
+        )}
+        <div className="court-lines pointer-events-none absolute inset-0 opacity-20" />
         <div className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-neon/10 blur-[90px]" />
+        {backgroundTheme && (
+          <div className="absolute right-5 top-5 z-10 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/35 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur">
+            <span>{backgroundTheme.emoji}</span> {backgroundTheme.label}
+          </div>
+        )}
 
         <div className="relative flex flex-col gap-7 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-5">

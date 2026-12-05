@@ -1223,6 +1223,60 @@ const rewards = [
     cost: 1500,
     created: -5,
   },
+  {
+    name: "Grass Shadow",
+    description: "Banner rumput bergoyang dengan firefly hijau. Upload fotomu, lalu biarkan rumput memberi kesan lapangan senja.",
+    kind: "background",
+    payload: "grass",
+    rarity: "common",
+    cost: 300,
+    created: -4,
+  },
+  {
+    name: "Aurora Drift",
+    description: "Cahaya aurora hijau-biru-ungu yang bergerak pelan di belakang fotomu. Cocok untuk profil yang tenang tapi hidup.",
+    kind: "background",
+    payload: "aurora",
+    rarity: "rare",
+    cost: 400,
+    created: -4,
+  },
+  {
+    name: "Sakura Breeze",
+    description: "Kelopak sakura jatuh perlahan di atas banner. Manis, lembut, dan bikin profil terasa musim semi.",
+    kind: "background",
+    payload: "sakura",
+    rarity: "rare",
+    cost: 420,
+    created: -3,
+  },
+  {
+    name: "Star Dust",
+    description: "Debu bintang berkelip di seluruh banner. Untuk pemain yang ingin profilnya terlihat seperti galaksi kecil.",
+    kind: "background",
+    payload: "sparkle",
+    rarity: "epic",
+    cost: 550,
+    created: -3,
+  },
+  {
+    name: "Retro Grid",
+    description: "Grid neon perspektif ala arcade 80-an. Banner paling berani untuk yang suka tampil beda.",
+    kind: "background",
+    payload: "grid",
+    rarity: "epic",
+    cost: 600,
+    created: -2,
+  },
+  {
+    name: "Black Hole 2D",
+    description: "Lubang hitam 2D dengan disk akresi berputar dan debu kosmik. Banner paling dramatis di toko.",
+    kind: "background",
+    payload: "blackhole",
+    rarity: "legendary",
+    cost: 900,
+    created: -2,
+  },
 ];
 
 const rewardIds = new Map();
@@ -1288,6 +1342,7 @@ function seedPurchase(handle, itemName, daysAgo = -2) {
 seedPurchase("budi", "Neon Circuit", -4);
 seedPurchase("budi", "Net Ninja", -4);
 seedPurchase("budi", "Shuttle Chick", -3);
+seedPurchase("budi", "Grass Shadow", -3);
 seedPurchase("budi", "The Wall", -2);
 seedPurchase("rizky", "Golden Ace", -3);
 seedPurchase("andi", "Court Wizard", -2);

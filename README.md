@@ -75,7 +75,8 @@ Isi `TURSO_DATABASE_URL` dan `TURSO_AUTH_TOKEN` di Vercel Project Settings → E
 - **Jadwal main** — lihat sesi terdekat, list pemain yang sudah join, sisa slot, waitlist, alamat lapangan, dan tombol buka Google Maps.
 - **Join / leave sesi** — otomatis masuk waitlist saat penuh; slot waitlist naik saat ada yang keluar.
 - **Ranking & MMR** — leaderboard dengan level klub **A1–D2**, statistik match, win rate.
-- **Poin & cosmetics** — kumpulkan poin, beli **frame avatar**, **special title**, dan **pet animasi**. Item langsung masuk koleksi, otomatis terpasang, dan tampil di header, profil, serta leaderboard.
+- **Poin & cosmetics** — kumpulkan poin, beli **frame avatar**, **special title**, **pet animasi**, dan **banner profil**. Item langsung masuk koleksi, otomatis terpasang, dan tampil di header, profil, serta leaderboard.
+- **Banner profil** — seperti banner LinkedIn tapi lebih playful: upload foto sendiri, atur posisi vertikal, lalu timpa dengan animasi **Grass Shadow**, **Black Hole 2D**, **Aurora Drift**, **Sakura Breeze**, **Star Dust**, atau **Retro Grid**.
 - **Pet interaktif** — SVG beranimasi (idle blink/wag/flap); klik pet untuk memicu animasi spesial + speech bubble. Ada 4 pet: Shuttle Chick, Court Cat, Feather Fox, Smash Dragon.
 - **Tema website** — 5 pilihan: Court Green, Midnight Blue, Sakura, Cyber Violet, Ember. Ganti lewat ikon palet di header; tersimpan di cookie + profil.
 - **Achievements & session streak** — 27 achievement otomatis dari kehadiran, streak, match, upset, partner unik, dan progress MMR. Api streak membesar tiap milestone 5/10/20/30/50 minggu.
@@ -95,7 +96,7 @@ Isi `TURSO_DATABASE_URL` dan `TURSO_AUTH_TOKEN` di Vercel Project Settings → E
 - **Kelola tim** — buat tim, tambah/keluarkan anggota, atur seed, catat hasil team match, lihat klasemen tim.
 - **Randomize tim** — pilih pool pemain, jumlah tim, format partai custom, lalu acak dengan snake draft per gender + balancing MMR. Hasil bisa di-reroll sebelum disimpan.
 - **Kelola gender** — admin bisa mengatur gender anggota di halaman Kelola Anggota; pemain juga bisa mengisi sendiri di profil.
-- **Cosmetics** — CRUD item digital dengan tipe (frame/title/pet), rarity, style/teks/emoji, harga poin, dan aktif/nonaktif.
+- **Cosmetics** — CRUD item digital dengan tipe (frame/title/pet/background), rarity, style/teks/emoji/tema banner, harga poin, dan aktif/nonaktif.
 - **Riwayat pembelian** — semua transaksi kosmetik tercatat otomatis; tidak perlu approval atau pengiriman.
 - **Membership & pembayaran** — verifikasi transfer/QRIS/cash, aktivasi paket otomatis, pantau masa aktif, dan riwayat invoice.
 - **Pencatatan bola & biaya** — catat pemakaian shuttlecock, sewa court, atau biaya lain per sesi; hitung total dan biaya per pemain.
@@ -117,8 +118,20 @@ Isi `TURSO_DATABASE_URL` dan `TURSO_AUTH_TOKEN` di Vercel Project Settings → E
 | Frame avatar | Neon Circuit, Golden Ace, Galaxy Legend | Border gradien + glow di avatar |
 | Special title | Net Ninja, Court Wizard, Smash King | Badge title di kartu pemain & ranking |
 | Pet | 🐥 Shuttle Chick, 🐱 Court Cat, 🦊 Feather Fox, 🐉 Smash Dragon | SVG beranimasi di samping avatar, klik untuk animasi spesial |
+| Banner profil | 🌿 Grass Shadow, 🕳️ Black Hole 2D, 🌌 Aurora Drift, 🌸 Sakura Breeze, ✨ Star Dust, 🟪 Retro Grid | Background foto upload + overlay animasi di header profil dan profil publik |
 
 Setiap pemain hanya bisa memakai satu item per slot. Pembelian langsung memotong poin, menambahkan item ke koleksi, dan memasangnya otomatis. Item bisa dilepas/dipasang ulang kapan saja dari halaman Profil.
+
+#### Banner profil & upload foto
+
+Banner adalah cosmetic yang bisa di-redeem dengan poin. Setelah membeli salah satu background, member membuka **Banner Studio** di halaman Profil untuk:
+
+- upload foto JPG/PNG/WebP (dikompres otomatis di browser),
+- mengatur posisi vertikal foto,
+- mengganti tema banner di antara background yang sudah dimiliki,
+- menghapus foto jika ingin memakai gradient tema saja.
+
+Foto disimpan sebagai data URL terkompresi di tabel `user_banners`, bukan di tabel `users`, supaya query leaderboard/admin tidak ikut memuat gambar besar. Overlay partikel memakai **tsParticles** (`@tsparticles/engine` + `@tsparticles/slim`); efek grass, black hole, aurora, dan grid dibuat dengan CSS/SVG agar tetap ringan. Banner tampil di halaman **Profil Saya** dan **profil publik pemain**.
 
 ### Tema
 
@@ -250,12 +263,16 @@ src/
     auth/              # form login/register
     achievements.tsx   # grid achievement
     cosmetics.tsx      # frame/title/pet renderer
+    banner-backdrop.tsx # banner foto + efek tema
+    banner-particles.tsx # partikel tsParticles
+    banner-studio.tsx  # upload & atur banner
     streak.tsx         # flame, pill, streak panel
   lib/
     actions/           # server actions (auth, member, admin)
     achievements.ts    # progress + definisi achievement
     auth.ts            # scrypt hash + cookie session
     db.ts              # SQLite lokal / Turso libSQL + schema bootstrap
+    banners.ts         # tema banner + metadata animasi
     cosmetics.ts       # style frame, title, rarity
     pets.ts            # data & label pet animasi
     theme.ts           # daftar tema & validasi

@@ -189,6 +189,12 @@ export type UserItem = {
   cost_points: number;
 };
 
+export type UserBanner = {
+  photo: string;
+  position: number;
+  updated_at: string | null;
+};
+
 export type Redemption = {
   id: number;
   user_id: number;
@@ -562,7 +568,7 @@ export function getRewards(includeInactive = false): Reward[] {
   return db
     .prepare(
       `SELECT * FROM rewards ${includeInactive ? "" : "WHERE active = 1"}
-       ORDER BY CASE kind WHEN 'frame' THEN 1 WHEN 'title' THEN 2 ELSE 3 END, cost_points ASC`,
+       ORDER BY CASE kind WHEN 'frame' THEN 1 WHEN 'title' THEN 2 WHEN 'pet' THEN 3 ELSE 4 END, cost_points ASC`,
     )
     .all() as unknown as Reward[];
 }
@@ -606,10 +612,17 @@ export function getUserItems(userId: number): UserItem[] {
        FROM user_items ui
        JOIN rewards r ON r.id = ui.reward_id
        WHERE ui.user_id = ?
-       ORDER BY CASE r.kind WHEN 'frame' THEN 1 WHEN 'title' THEN 2 ELSE 3 END,
+       ORDER BY CASE r.kind WHEN 'frame' THEN 1 WHEN 'title' THEN 2 WHEN 'pet' THEN 3 ELSE 4 END,
                 ui.equipped DESC, r.cost_points ASC`,
     )
     .all(userId) as unknown as UserItem[];
+}
+
+export function getUserBanner(userId: number): UserBanner {
+  const row = db
+    .prepare("SELECT photo, position, updated_at FROM user_banners WHERE user_id = ?")
+    .get(userId) as unknown as UserBanner | undefined;
+  return row ?? { photo: "", position: 50, updated_at: null };
 }
 
 export function getTournaments(type?: string): Tournament[] {
