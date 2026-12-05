@@ -28,7 +28,7 @@ Semua member demo memakai password `member123`. Ganti password dari halaman Prof
 - **Profil & caption** — edit nama, caption, warna avatar; ganti password.
 - **Jadwal main** — lihat sesi terdekat, list pemain yang sudah join, sisa slot, dan waitlist.
 - **Join / leave sesi** — otomatis masuk waitlist saat penuh; slot waitlist naik saat ada yang keluar.
-- **Ranking & MMR** — leaderboard dengan tier (Rookie → Legend), statistik match, win rate.
+- **Ranking & MMR** — leaderboard dengan level klub **A1–D2**, statistik match, win rate.
 - **Poin & cosmetics** — kumpulkan poin, beli **frame avatar**, **special title**, dan **pet**. Item langsung masuk koleksi, otomatis terpasang, dan tampil di header, profil, serta leaderboard.
 - **Turnamen** — tab bulanan/tahunan/spesial, pendaftaran, klasemen, hasil match.
 
@@ -65,7 +65,23 @@ MMR memakai **Elo rating** (mulai 1200):
 - K-factor 32 untuk singles, 24 untuk doubles.
 - Setiap pemain dihitung terhadap rata-rata MMR tim lawan.
 - Menang lawan MMR lebih tinggi = kenaikan lebih besar; kalah dari yang lebih lemah = penalti lebih besar.
-- Tier: Rookie (<1000), Bronze (1000+), Silver (1150+), Gold (1300+), Platinum (1450+), Diamond (1600+), Legend (1800+).
+### Pembagian level
+
+| Level | MMR | Arti |
+| --- | --- | --- |
+| **A1** | 1800+ | Level tertinggi — pemain terkuat di klub, sering juara internal, atau mantan atlet |
+| **A2** | 1700–1799 | Elite+ — konsisten di level atas, penantang juara |
+| **A3** | 1600–1699 | Elite — teknik dan taktik matang |
+| **B1** | 1500–1599 | Menengah atas+ — solid dan taktis, siap menembus A |
+| **B2** | 1400–1499 | Menengah atas — mulai taktis, belum konsisten |
+| **B3** | 1300–1399 | Menengah atas awal — dasar baik, konsistensi kurang |
+| **C1** | 1200–1299 | Menengah bawah — bisa rally, footwork masih bolong |
+| **C2** | 1100–1199 | Menengah bawah — kontrol dan posisi belum stabil |
+| **C3** | 1000–1099 | Dasar — masih banyak kesalahan sendiri |
+| **D1** | 900–999 | Pemula — mulai bisa servis dan rally pendek |
+| **D2** | <900 | Pemula baru — baru mengenal grip, servis, dan raket |
+
+A1 adalah level tertinggi, D2 terendah. Pemain baru mulai di **1200 MMR (C1)**. Level naik/turun otomatis mengikuti hasil match — terpisah dari poin cosmetics. Admin dapat melihat level anggota di halaman Kelola Anggota.
 
 ## Skrip
 

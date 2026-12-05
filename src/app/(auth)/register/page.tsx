@@ -29,7 +29,7 @@ export default function RegisterPage() {
             <span className="text-neon">HERE.</span>
           </h1>
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-zinc-400">
-            Bukan sekadar main. Ini tempat kamu naik tier, dapat teman sparing, dan menang turnamen.
+            Bukan sekadar main. Ini tempat kamu naik level, dapat teman sparing, dan menang turnamen.
           </p>
         </div>
 

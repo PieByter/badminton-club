@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Masuk" };
 
 const HIGHLIGHTS = [
   { icon: Users, text: "Booking sesi main & lihat siapa aja yang ikut" },
-  { icon: Trophy, text: "Ranking MMR, tier, dan statistik performa" },
+  { icon: Trophy, text: "Ranking MMR, level A–D, dan statistik performa" },
   { icon: Sparkles, text: "Kumpulkan poin, tukar dengan frame, title, dan pet" },
 ];
 

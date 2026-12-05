@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight, Coins, Search, ShieldCheck, UserCheck, Users } from "lucide-react";
 import { Avatar } from "@/components/avatar";
-import { TierBadge } from "@/components/tier-badge";
+import { LevelBadge } from "@/components/level-badge";
 import { Alert, buttonStyles, PageHeader } from "@/components/ui";
 import { adjustPointsAction } from "@/lib/actions/admin";
 import { getAllUsers, getLeaderboard } from "@/lib/queries";
@@ -144,7 +144,7 @@ export default async function AdminPlayersPage({
                     <div className="text-right">
                       <p className="font-mono text-xs font-bold text-white">{user.mmr}</p>
                       <div className="mt-0.5 hidden justify-end sm:flex">
-                        <TierBadge mmr={user.mmr} showEmoji={false} />
+                        <LevelBadge mmr={user.mmr} />
                       </div>
                     </div>
                     <p className="hidden text-right font-mono text-xs text-amber-300 sm:block">{formatPoints(user.points)}</p>

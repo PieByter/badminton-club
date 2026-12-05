@@ -41,16 +41,16 @@ const userRows = [
     name: "Rian Pratama",
     email: "admin@smashclub.id",
     role: "admin",
-    mmr: 1520,
+    mmr: 1660,
     color: "emerald",
-    caption: "Coach & founder Smash Club. Senang lihat anggota naik tier.",
+    caption: "Coach & founder Smash Club. Senang lihat anggota naik level.",
     since: -180,
   },
   {
     handle: "budi",
     name: "Budi Santoso",
     email: "budi@smashclub.id",
-    mmr: 1655,
+    mmr: 1840,
     color: "lime",
     caption: "Doubles specialist. Jangan kasih bola pendek.",
     since: -160,
@@ -59,7 +59,7 @@ const userRows = [
     handle: "rizky",
     name: "Rizky Pratama",
     email: "rizky@smashclub.id",
-    mmr: 1620,
+    mmr: 1770,
     color: "amber",
     caption: "Smash keras, netting tipis.",
     since: -155,
@@ -68,7 +68,7 @@ const userRows = [
     handle: "andi",
     name: "Andi Wijaya",
     email: "andi@smashclub.id",
-    mmr: 1558,
+    mmr: 1690,
     color: "cyan",
     caption: "Main untuk senang-senang, serius kalau sudah match point.",
     since: -150,
@@ -77,7 +77,7 @@ const userRows = [
     handle: "dimas",
     name: "Dimas Saputra",
     email: "dimas@smashclub.id",
-    mmr: 1495,
+    mmr: 1625,
     color: "violet",
     caption: "Pemain singles yang suka rally panjang.",
     since: -140,
@@ -86,7 +86,7 @@ const userRows = [
     handle: "kevin",
     name: "Kevin Tan",
     email: "kevin@smashclub.id",
-    mmr: 1430,
+    mmr: 1560,
     color: "sky",
     caption: "Defense dulu, serang belakangan.",
     since: -130,
@@ -95,7 +95,7 @@ const userRows = [
     handle: "fajar",
     name: "Fajar Nugroho",
     email: "fajar@smashclub.id",
-    mmr: 1382,
+    mmr: 1512,
     color: "rose",
     caption: "Shuttlecock hunter. Selalu bawa stok cadangan.",
     since: -120,
@@ -104,7 +104,7 @@ const userRows = [
     handle: "michael",
     name: "Michael Sitorus",
     email: "michael@smashclub.id",
-    mmr: 1305,
+    mmr: 1445,
     color: "emerald",
     caption: "Pemain ganda yang andalkan placement.",
     since: -110,
@@ -113,7 +113,7 @@ const userRows = [
     handle: "yoga",
     name: "Yoga Pratama",
     email: "yoga@smashclub.id",
-    mmr: 1268,
+    mmr: 1385,
     color: "lime",
     caption: "Masih belajar, tapi nggak pernah skip sesi.",
     since: -95,
@@ -122,7 +122,7 @@ const userRows = [
     handle: "siti",
     name: "Siti Rahma",
     email: "siti@smashclub.id",
-    mmr: 1215,
+    mmr: 1310,
     color: "rose",
     caption: "Front player. Cepat, lincah, banyak ngobrol.",
     since: -80,
@@ -131,7 +131,7 @@ const userRows = [
     handle: "putri",
     name: "Putri Dewi",
     email: "putri@smashclub.id",
-    mmr: 1178,
+    mmr: 1245,
     color: "violet",
     caption: "Suka mixed doubles dan jajanan setelah main.",
     since: -70,
@@ -140,7 +140,7 @@ const userRows = [
     handle: "nadia",
     name: "Nadia Siregar",
     email: "nadia@smashclub.id",
-    mmr: 1095,
+    mmr: 1140,
     color: "cyan",
     caption: "Pemula antusias. Target: naik ke Silver.",
     since: -40,
@@ -182,11 +182,11 @@ for (const user of userRows) {
 
 const insertPending = db.prepare(
   `INSERT INTO users (name, email, password_hash, role, status, caption, avatar_color, points, mmr, created_at, approved_at)
-   VALUES (?, ?, ?, 'member', 'pending', '', ?, 0, 1200, ?, NULL)`,
+   VALUES (?, ?, ?, 'member', 'pending', '', ?, 0, ?, ?, NULL)`,
 );
 
-insertPending.run("Teguh Firmansyah", "teguh@smashclub.id", memberPassword, "sky", stamp(dateOffset(-1), "15:20:00"));
-insertPending.run("Clara Wijaya", "clara@smashclub.id", memberPassword, "violet", stamp(dateOffset(-1), "18:45:00"));
+insertPending.run("Teguh Firmansyah", "teguh@smashclub.id", memberPassword, "sky", 1030, stamp(dateOffset(-1), "15:20:00"));
+insertPending.run("Clara Wijaya", "clara@smashclub.id", memberPassword, "violet", 880, stamp(dateOffset(-1), "18:45:00"));
 
 const adminId = ids.rian;
 
@@ -816,6 +816,7 @@ function seedPurchase(handle, itemName, daysAgo = -2) {
 seedPurchase("budi", "Neon Circuit", -4);
 seedPurchase("budi", "Net Ninja", -4);
 seedPurchase("budi", "Shuttle Chick", -3);
+seedPurchase("budi", "The Wall", -2);
 seedPurchase("rizky", "Golden Ace", -3);
 seedPurchase("andi", "Court Wizard", -2);
 seedPurchase("rian", "The Wall", -2);

@@ -18,7 +18,7 @@ import {
 import { FramedAvatar, TitleBadge } from "@/components/cosmetics";
 import { MatchRow } from "@/components/match-card";
 import { SessionCard } from "@/components/session-card";
-import { TierBadge } from "@/components/tier-badge";
+import { LevelBadge } from "@/components/level-badge";
 import { TournamentCard } from "@/components/tournament-card";
 import { buttonStyles, EmptyState, SectionHeading } from "@/components/ui";
 import {
@@ -29,7 +29,7 @@ import {
   getTournaments,
   getUpcomingSessions,
 } from "@/lib/queries";
-import { getTier, nextTier } from "@/lib/tiers";
+import { getLevel, LEVEL_GROUPS, nextLevel } from "@/lib/tiers";
 import { cn, formatPoints } from "@/lib/utils";
 
 export default function HomePage() {
@@ -44,6 +44,7 @@ export default function HomePage() {
     .filter((reward): reward is (typeof allRewards)[number] => Boolean(reward));
   const recentMatches = getRecentMatches(3);
   const leader = leaderboard[0];
+  const leaderLevel = leader ? getLevel(leader.mmr) : null;
 
   return (
     <div className="space-y-16 sm:space-y-20">
@@ -126,7 +127,7 @@ export default function HomePage() {
                         <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Top rank</p>
                         <p className="display text-3xl leading-none text-white">{leader.name}</p>
                         <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                          <TierBadge mmr={leader.mmr} />
+                          <LevelBadge mmr={leader.mmr} />
                           {leader.cosmetics?.title && (
                             <TitleBadge
                               title={leader.cosmetics.title.payload}
@@ -150,12 +151,20 @@ export default function HomePage() {
                         <p className="display text-4xl leading-none text-white">{leader.mmr}</p>
                       </div>
                       <p className="text-right text-[10px] text-zinc-500">
-                        {getTier(leader.mmr).emoji} {getTier(leader.mmr).name}
+                        <span className={cn("text-sm font-extrabold", leaderLevel?.text)}>{leaderLevel?.name}</span>
+                        <br />
+                        {leaderLevel ? LEVEL_GROUPS[leaderLevel.group].short : ""}
                       </p>
                     </div>
                     {(() => {
-                      const next = nextTier(leader.mmr);
-                      if (!next) return null;
+                      const next = nextLevel(leader.mmr);
+                      if (!next) {
+                        return (
+                          <p className="mt-3 text-[10px] font-semibold text-amber-300">
+                            👑 Level tertinggi klub
+                          </p>
+                        );
+                      }
                       return (
                         <div className="mt-3">
                           <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
@@ -203,8 +212,8 @@ export default function HomePage() {
               <p className="text-sm font-extrabold text-neon">+25 poin</p>
             </div>
             <div className="absolute -left-3 bottom-24 -rotate-3 rounded-2xl border border-white/10 bg-[#0a130d] px-3.5 py-2.5 shadow-xl sm:-left-7">
-              <p className="text-[8px] font-bold uppercase tracking-wider text-zinc-500">Tier up</p>
-              <p className="text-sm font-extrabold text-white">Diamond 🔷</p>
+              <p className="text-[8px] font-bold uppercase tracking-wider text-zinc-500">Top level</p>
+              <p className="text-sm font-extrabold text-white">{leaderLevel?.name ?? "A1"} 👑</p>
             </div>
           </div>
         </div>
@@ -295,7 +304,7 @@ export default function HomePage() {
                       </p>
                       <p className="truncate text-[11px] text-zinc-500">{player.caption || "Member Smash Club"}</p>
                     </div>
-                    <TierBadge mmr={player.mmr} className="hidden sm:inline-flex" />
+                    <LevelBadge mmr={player.mmr} className="hidden sm:inline-flex" />
                     <div className="w-16 text-right">
                       <p className="font-mono text-sm font-bold text-white">{player.mmr}</p>
                       <p className="text-[10px] text-zinc-500">{formatPoints(player.points)} pts</p>
@@ -341,7 +350,7 @@ export default function HomePage() {
           <div className="surface-soft mt-4 p-4">
             <div className="mb-3 flex items-center gap-2">
               <Medal className="size-4 text-neon" />
-              <p className="text-xs font-bold uppercase tracking-wider text-zinc-300">Cara naik tier</p>
+              <p className="text-xs font-bold uppercase tracking-wider text-zinc-300">Cara naik level</p>
             </div>
             <div className="space-y-2 text-xs text-zinc-500">
               <p className="flex items-center justify-between">

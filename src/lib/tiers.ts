@@ -1,96 +1,208 @@
-export type Tier = {
+export type LevelGroupKey = "A" | "B" | "C" | "D";
+
+export type Level = {
   name: string;
+  group: LevelGroupKey;
+  label: string;
+  description: string;
   min: number;
   max: number;
-  emoji: string;
   text: string;
   bg: string;
   border: string;
   gradient: string;
 };
 
-export const TIERS: Tier[] = [
-  {
-    name: "Rookie",
-    min: 0,
-    max: 999,
+export const LEVEL_GROUPS: Record<
+  LevelGroupKey,
+  { key: LevelGroupKey; label: string; short: string; description: string; emoji: string; text: string; bg: string; border: string }
+> = {
+  A: {
+    key: "A",
+    label: "A — Elite",
+    short: "Elite",
+    description: "Level tertinggi. Pemain terkuat di klub, sering juara turnamen internal, atau mantan atlet.",
+    emoji: "👑",
+    text: "text-amber-300",
+    bg: "bg-amber-400/10",
+    border: "border-amber-400/30",
+  },
+  B: {
+    key: "B",
+    label: "B — Menengah Atas",
+    short: "Menengah atas",
+    description: "Teknik dasar sudah baik dan mulai taktis, tetapi belum konsisten di level A.",
+    emoji: "🏸",
+    text: "text-sky-300",
+    bg: "bg-sky-400/10",
+    border: "border-sky-400/30",
+  },
+  C: {
+    key: "C",
+    label: "C — Menengah Bawah",
+    short: "Menengah bawah",
+    description: "Sudah bisa bermain, tetapi footwork dan kontrol bola belum stabil.",
     emoji: "🌱",
+    text: "text-emerald-300",
+    bg: "bg-emerald-400/10",
+    border: "border-emerald-400/30",
+  },
+  D: {
+    key: "D",
+    label: "D — Pemula",
+    short: "Pemula",
+    description: "Baru belajar pegangan raket, servis, dan dasar permainan.",
+    emoji: "🐣",
     text: "text-stone-300",
-    bg: "bg-stone-500/15",
+    bg: "bg-stone-400/10",
     border: "border-stone-400/30",
+  },
+};
+
+export const LEVELS: Level[] = [
+  {
+    name: "D2",
+    group: "D",
+    label: "Pemula baru",
+    description: "Baru mengenal raket, grip, dan servis.",
+    min: 0,
+    max: 899,
+    text: "text-stone-300",
+    bg: "bg-stone-500/10",
+    border: "border-stone-400/25",
     gradient: "from-stone-400 to-stone-600",
   },
   {
-    name: "Bronze",
+    name: "D1",
+    group: "D",
+    label: "Pemula",
+    description: "Mulai bisa servis dan rally pendek.",
+    min: 900,
+    max: 999,
+    text: "text-slate-300",
+    bg: "bg-slate-500/10",
+    border: "border-slate-400/25",
+    gradient: "from-slate-400 to-slate-600",
+  },
+  {
+    name: "C3",
+    group: "C",
+    label: "Dasar",
+    description: "Dasar mulai terbentuk, tetapi masih banyak kesalahan sendiri.",
     min: 1000,
-    max: 1149,
-    emoji: "🥉",
-    text: "text-orange-300",
-    bg: "bg-orange-500/15",
-    border: "border-orange-400/30",
-    gradient: "from-orange-400 to-orange-700",
+    max: 1099,
+    text: "text-emerald-300",
+    bg: "bg-emerald-500/10",
+    border: "border-emerald-400/25",
+    gradient: "from-emerald-300 to-teal-600",
   },
   {
-    name: "Silver",
-    min: 1150,
+    name: "C2",
+    group: "C",
+    label: "Berkembang",
+    description: "Sudah bisa bermain; kontrol dan posisi belum stabil.",
+    min: 1100,
+    max: 1199,
+    text: "text-green-300",
+    bg: "bg-green-500/10",
+    border: "border-green-400/25",
+    gradient: "from-green-300 to-emerald-600",
+  },
+  {
+    name: "C1",
+    group: "C",
+    label: "Menengah bawah",
+    description: "Bisa rally, tetapi footwork dan kontrol masih bolong.",
+    min: 1200,
     max: 1299,
-    emoji: "🥈",
-    text: "text-slate-200",
-    bg: "bg-slate-400/15",
-    border: "border-slate-300/30",
-    gradient: "from-slate-300 to-slate-500",
+    text: "text-lime-300",
+    bg: "bg-lime-400/10",
+    border: "border-lime-400/25",
+    gradient: "from-lime-300 to-green-600",
   },
   {
-    name: "Gold",
+    name: "B3",
+    group: "B",
+    label: "Menengah atas awal",
+    description: "Teknik dasar baik, tetapi konsistensi belum terjaga.",
     min: 1300,
-    max: 1449,
-    emoji: "🥇",
-    text: "text-yellow-300",
-    bg: "bg-yellow-500/15",
-    border: "border-yellow-400/30",
-    gradient: "from-yellow-300 to-amber-600",
-  },
-  {
-    name: "Platinum",
-    min: 1450,
-    max: 1599,
-    emoji: "💎",
+    max: 1399,
     text: "text-cyan-300",
-    bg: "bg-cyan-500/15",
-    border: "border-cyan-400/30",
-    gradient: "from-cyan-300 to-teal-600",
+    bg: "bg-cyan-500/10",
+    border: "border-cyan-400/25",
+    gradient: "from-cyan-300 to-sky-600",
   },
   {
-    name: "Diamond",
-    min: 1600,
-    max: 1799,
-    emoji: "🔷",
+    name: "B2",
+    group: "B",
+    label: "Menengah atas",
+    description: "Mulai bermain taktis, tetapi masih naik-turun di level atas.",
+    min: 1400,
+    max: 1499,
     text: "text-sky-300",
-    bg: "bg-sky-500/15",
-    border: "border-sky-400/30",
-    gradient: "from-sky-300 to-blue-700",
+    bg: "bg-sky-500/10",
+    border: "border-sky-400/25",
+    gradient: "from-sky-300 to-blue-600",
   },
   {
-    name: "Legend",
+    name: "B1",
+    group: "B",
+    label: "Menengah atas+",
+    description: "Solid dan taktis; siap menembus level A.",
+    min: 1500,
+    max: 1599,
+    text: "text-blue-300",
+    bg: "bg-blue-500/10",
+    border: "border-blue-400/25",
+    gradient: "from-blue-300 to-indigo-600",
+  },
+  {
+    name: "A3",
+    group: "A",
+    label: "Elite",
+    description: "Teknik dan taktik matang; mulai konsisten di level atas.",
+    min: 1600,
+    max: 1699,
+    text: "text-orange-300",
+    bg: "bg-orange-500/10",
+    border: "border-orange-400/25",
+    gradient: "from-orange-300 to-amber-600",
+  },
+  {
+    name: "A2",
+    group: "A",
+    label: "Elite+",
+    description: "Konsisten di level atas; sering jadi penantang juara.",
+    min: 1700,
+    max: 1799,
+    text: "text-amber-300",
+    bg: "bg-amber-500/10",
+    border: "border-amber-400/30",
+    gradient: "from-amber-300 to-orange-600",
+  },
+  {
+    name: "A1",
+    group: "A",
+    label: "Top level",
+    description: "Pemain terkuat di klub; juara internal atau mantan atlet.",
     min: 1800,
     max: Number.POSITIVE_INFINITY,
-    emoji: "👑",
-    text: "text-lime-300",
-    bg: "bg-lime-400/15",
-    border: "border-lime-400/30",
-    gradient: "from-lime-300 to-emerald-600",
+    text: "text-yellow-300",
+    bg: "bg-yellow-500/15",
+    border: "border-yellow-400/35",
+    gradient: "from-yellow-200 via-amber-400 to-orange-500",
   },
 ];
 
-export function getTier(mmr: number): Tier {
-  return TIERS.find((tier) => mmr >= tier.min && mmr <= tier.max) ?? TIERS[TIERS.length - 1];
+export function getLevel(mmr: number): Level {
+  return LEVELS.find((level) => mmr >= level.min && mmr <= level.max) ?? LEVELS[LEVELS.length - 1];
 }
 
-export function nextTier(mmr: number): { next: Tier; remaining: number; progress: number } | null {
-  const index = TIERS.findIndex((tier) => mmr >= tier.min && mmr <= tier.max);
-  if (index < 0 || index === TIERS.length - 1) return null;
-  const current = TIERS[index];
-  const next = TIERS[index + 1];
+export function nextLevel(mmr: number): { next: Level; remaining: number; progress: number } | null {
+  const index = LEVELS.findIndex((level) => mmr >= level.min && mmr <= level.max);
+  if (index < 0 || index === LEVELS.length - 1) return null;
+  const current = LEVELS[index];
+  const next = LEVELS[index + 1];
   const span = next.min - current.min;
   const done = Math.max(0, mmr - current.min);
   return {

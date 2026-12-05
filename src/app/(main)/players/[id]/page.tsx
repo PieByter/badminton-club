@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { FramedAvatar, TitleBadge } from "@/components/cosmetics";
 import { MatchRow } from "@/components/match-card";
-import { TierBadge } from "@/components/tier-badge";
+import { LevelBadge } from "@/components/level-badge";
 import { EmptyState, StatCard } from "@/components/ui";
 import {
   getEquippedCosmetics,
@@ -27,7 +27,7 @@ import {
   getUserMatches,
   getUserStats,
 } from "@/lib/queries";
-import { getTier, nextTier } from "@/lib/tiers";
+import { getLevel, nextLevel } from "@/lib/tiers";
 import { cn, formatDateShort, formatPoints } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Profil Pemain" };
@@ -44,8 +44,8 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
   const tournamentCount = getMyTournamentCount(player.id);
   const equipped = getEquippedCosmetics(player.id);
   const collectionCount = getUserItems(player.id).length;
-  const tier = getTier(player.mmr);
-  const next = nextTier(player.mmr);
+  const level = getLevel(player.mmr);
+  const next = nextLevel(player.mmr);
   const winRate = stats.matches > 0 ? Math.round((stats.wins / stats.matches) * 100) : 0;
 
   const achievements = [
@@ -63,7 +63,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
         <ArrowLeft className="size-4" /> Kembali ke ranking
       </Link>
 
-      <section className={cn("relative overflow-hidden rounded-[2rem] border p-6 sm:p-9", tier.border, "bg-panel/80")}>
+      <section className={cn("relative overflow-hidden rounded-[2rem] border p-6 sm:p-9", level.border, "bg-panel/80")}>
         <div className="court-lines pointer-events-none absolute inset-0 opacity-40" />
         <div className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-neon/10 blur-[90px]" />
 
@@ -84,7 +84,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <TierBadge mmr={player.mmr} />
+                <LevelBadge mmr={player.mmr} />
                 {player.role === "admin" && (
                   <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-zinc-400">
                     Admin
@@ -112,18 +112,20 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
             <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-zinc-500">MMR Rating</p>
             <div className="mt-1 flex items-end justify-between">
               <p className="display text-5xl leading-none text-white">{player.mmr}</p>
-              <span className={cn("text-xs font-bold", tier.text)}>{tier.emoji} {tier.name}</span>
+              <span className={cn("text-xs font-bold", level.text)}>{level.name}</span>
             </div>
-            {next && (
+            {next ? (
               <div className="mt-3">
                 <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
                   <div className="h-full rounded-full bg-neon" style={{ width: `${next.progress}%` }} />
                 </div>
                 <p className="mt-1.5 text-[10px] text-zinc-500">{next.remaining} MMR ke {next.next.name}</p>
               </div>
+            ) : (
+              <p className="mt-3 text-[10px] font-semibold text-amber-300">👑 Level tertinggi klub</p>
             )}
             <p className="mt-3 flex items-center gap-1.5 border-t border-white/5 pt-2 text-[10px] text-amber-300">
-              <Gift className="size-3.5" /> {formatPoints(player.points)} poin reward
+              <Gift className="size-3.5" /> {formatPoints(player.points)} poin cosmetics
             </p>
           </div>
         </div>

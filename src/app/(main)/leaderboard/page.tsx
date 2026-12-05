@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Crown, Flame, Info, Medal, Search, Sparkles, Swords, TrendingUp, Trophy } from "lucide-react";
 import { FramedAvatar, TitleBadge } from "@/components/cosmetics";
-import { TierBadge } from "@/components/tier-badge";
+import { LevelBadge } from "@/components/level-badge";
 import { PageHeader } from "@/components/ui";
 import { getLeaderboard } from "@/lib/queries";
-import { nextTier, TIERS } from "@/lib/tiers";
+import { LEVEL_GROUPS, LEVELS, nextLevel } from "@/lib/tiers";
 import { cn, formatPoints } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Ranking" };
@@ -36,7 +36,7 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
       <PageHeader
         eyebrow="Ranking & MMR"
         title="Papan Peringkat"
-        description="Sistem rating Elo: menang lawan yang lebih kuat memberi MMR lebih besar. Tier naik otomatis sesuai MMR."
+        description="Sistem rating Elo: menang lawan yang lebih kuat memberi MMR lebih besar. Level naik otomatis sesuai MMR."
         action={
           <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3">
             <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Total anggota</p>
@@ -50,7 +50,7 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
           {podium.map((player) => {
             const place = rankMap.get(player.id) ?? 0;
             const style = PODIUM_STYLES[place - 1] ?? PODIUM_STYLES[1];
-            const next = nextTier(player.mmr);
+            const next = nextLevel(player.mmr);
             return (
               <Link
                 key={player.id}
@@ -91,7 +91,7 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
                       {player.name}
                     </p>
                     <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                      <TierBadge mmr={player.mmr} />
+                      <LevelBadge mmr={player.mmr} />
                       {player.cosmetics?.title && (
                         <TitleBadge
                           title={player.cosmetics.title.payload}
@@ -161,7 +161,7 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
             <div className="hidden grid-cols-[2.5rem_minmax(0,1fr)_7rem_4rem_4.5rem_5.5rem] gap-3 border-b border-white/10 bg-white/[0.02] px-5 py-2.5 text-[9px] font-bold uppercase tracking-[0.14em] text-zinc-500 sm:grid">
               <span>#</span>
               <span>Pemain</span>
-              <span>Tier</span>
+              <span>Level</span>
               <span className="text-right">W–L</span>
               <span className="text-right">Win%</span>
               <span className="text-right">MMR</span>
@@ -211,7 +211,7 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
                           </p>
                         </div>
                       </div>
-                      <TierBadge mmr={player.mmr} className="hidden sm:inline-flex" />
+                      <LevelBadge mmr={player.mmr} className="hidden sm:inline-flex" />
                       <span className="hidden text-right font-mono text-xs text-zinc-400 sm:block">
                         {player.wins}–{player.matches - player.wins}
                       </span>
@@ -243,9 +243,9 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
               <h3 className="text-[11px] font-bold uppercase tracking-[0.16em] text-zinc-300">Cara kerja MMR</h3>
             </div>
             <p className="mt-3 text-xs leading-relaxed text-zinc-500">
-              MMR memakai sistem Elo. Setiap pemain mulai dari <span className="text-white">1200</span>. Kalau kamu
-              menang lawan pemain dengan MMR lebih tinggi, kenaikan MMR-mu lebih besar. Kalah dari pemain yang lebih
-              lemah juga lebih menyakitkan.
+              MMR memakai sistem Elo. Setiap pemain mulai dari <span className="text-white">1200</span> (level C1).
+              Kalau kamu menang lawan pemain dengan MMR lebih tinggi, kenaikan MMR-mu lebih besar. Kalah dari pemain
+              yang lebih lemah juga lebih menyakitkan.
             </p>
             <div className="mt-3 rounded-xl border border-white/5 bg-black/20 p-3 font-mono text-[10px] text-zinc-400">
               1 / (1 + 10^((opp − you)/400))
@@ -256,27 +256,54 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
           <div className="surface-soft p-5">
             <div className="flex items-center gap-2">
               <Medal className="size-4 text-amber-300" />
-              <h3 className="text-[11px] font-bold uppercase tracking-[0.16em] text-zinc-300">Tier MMR</h3>
+              <h3 className="text-[11px] font-bold uppercase tracking-[0.16em] text-zinc-300">Pembagian level</h3>
             </div>
-            <div className="mt-3 space-y-1.5">
-              {TIERS.map((tier) => (
-                <div
-                  key={tier.name}
-                  className={cn(
-                    "flex items-center justify-between rounded-lg border px-2.5 py-1.5",
-                    tier.bg,
-                    tier.border,
-                  )}
-                >
-                  <span className={cn("text-xs font-bold", tier.text)}>
-                    {tier.emoji} {tier.name}
-                  </span>
-                  <span className="font-mono text-[10px] text-zinc-500">
-                    {tier.max === Number.POSITIVE_INFINITY ? `${tier.min}+` : `${tier.min}+`}
-                  </span>
-                </div>
-              ))}
+            <p className="mt-2 text-[10px] text-zinc-500">
+              <span className="font-bold text-amber-300">A1</span> tertinggi ·{" "}
+              <span className="font-bold text-stone-300">D2</span> terendah
+            </p>
+            <div className="mt-3 space-y-2">
+              {(["A", "B", "C", "D"] as const).map((key) => {
+                const group = LEVEL_GROUPS[key];
+                const levels = LEVELS.filter((level) => level.group === key).sort((a, b) => b.min - a.min);
+                return (
+                  <div key={key} className={cn("rounded-xl border p-2.5", group.border)}>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className={cn("text-[11px] font-extrabold", group.text)}>
+                        {group.emoji} {group.label}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[9px] leading-relaxed text-zinc-500">{group.description}</p>
+                    <div className="mt-2 flex flex-wrap gap-1">
+                      {levels.map((level) => (
+                        <span
+                          key={level.name}
+                          title={level.description}
+                          className={cn(
+                            "rounded-md border px-1.5 py-0.5 font-mono text-[9px] font-bold",
+                            level.bg,
+                            level.border,
+                            level.text,
+                          )}
+                        >
+                          {level.name}
+                          <span className="ml-1 font-sans font-medium opacity-60">
+                            {level.max === Number.POSITIVE_INFINITY
+                              ? `${level.min}+`
+                              : level.min === 0
+                                ? `<${level.max + 1}`
+                                : `${level.min}–${level.max}`}
+                          </span>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
+            <p className="mt-3 text-[9px] leading-relaxed text-zinc-600">
+              Contoh: 1.840 MMR = A1, 1.770 MMR = A2, 1.450 MMR = B2, 1.200 MMR = C1, 950 MMR = D1.
+            </p>
           </div>
 
           <div className="surface-soft p-5">

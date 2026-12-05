@@ -15,7 +15,7 @@ import {
 import { FramedAvatar, RarityPill, TitleBadge } from "@/components/cosmetics";
 import { PasswordForm } from "@/components/password-form";
 import { ProfileForm } from "@/components/profile-form";
-import { TierBadge } from "@/components/tier-badge";
+import { LevelBadge } from "@/components/level-badge";
 import { Alert, buttonStyles, PageHeader, StatCard } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { equipCosmeticAction } from "@/lib/actions/member";
@@ -28,7 +28,7 @@ import {
   getUserStats,
 } from "@/lib/queries";
 import { KIND_LABELS } from "@/lib/cosmetics";
-import { nextTier } from "@/lib/tiers";
+import { nextLevel } from "@/lib/tiers";
 import { cn, formatPoints, timeAgo } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Profil Saya" };
@@ -43,7 +43,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const pointsHistory = getPointsHistory(user.id, 20);
   const items = getUserItems(user.id);
   const equipped = getEquippedCosmetics(user.id);
-  const next = nextTier(user.mmr);
+  const next = nextLevel(user.mmr);
   const winRate = stats.matches > 0 ? Math.round((stats.wins / stats.matches) * 100) : 0;
 
   return (
@@ -77,7 +77,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             />
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <TierBadge mmr={user.mmr} />
+                <LevelBadge mmr={user.mmr} />
                 <span className="rounded-full bg-white/5 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-zinc-400">
                   Rank #{rank}
                 </span>
@@ -108,7 +108,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       </section>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatCard label="MMR" value={user.mmr} hint={next ? `${next.remaining} ke ${next.next.name}` : "Tier maksimal"} />
+        <StatCard label="MMR" value={user.mmr} hint={next ? `${next.remaining} ke ${next.next.name}` : "Level tertinggi"} />
         <StatCard label="Match" value={stats.matches} hint={`${stats.wins} menang · ${stats.losses} kalah`} />
         <StatCard label="Win rate" value={`${winRate}%`} hint="Dari total match" />
         <StatCard label="Koleksi" value={items.length} hint={`${Object.keys(equipped).length} item terpasang`} />
