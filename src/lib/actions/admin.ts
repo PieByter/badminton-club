@@ -1,0 +1,562 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { requireAdmin } from "@/lib/auth";
+import { db, transaction } from "@/lib/db";
+import { calculateMmr } from "@/lib/mmr";
+import { awardPoints } from "@/lib/points";
+import { isInternalPath } from "@/lib/utils";
+import type { ActionState } from "./types";
+
+/* ------------------------------- members -------------------------------- */
+
+export async function approveUserAction(formData: FormData) {
+  await requireAdmin();
+  const userId = Number(formData.get("userId"));
+  db.prepare("UPDATE users SET status = 'approved', approved_at = datetime('now') WHERE id = ? AND status = 'pending'").run(
+    userId,
+  );
+  revalidatePath("/admin");
+  revalidatePath("/admin/approvals");
+  revalidatePath("/admin/players");
+  revalidatePath("/leaderboard");
+  redirect("/admin/approvals?ok=Anggota+berhasil+di-approve");
+}
+
+export async function rejectUserAction(formData: FormData) {
+  await requireAdmin();
+  const userId = Number(formData.get("userId"));
+  db.prepare("UPDATE users SET status = 'rejected' WHERE id = ? AND status = 'pending'").run(userId);
+  revalidatePath("/admin");
+  revalidatePath("/admin/approvals");
+  redirect("/admin/approvals?ok=Pendaftaran+ditolak");
+}
+
+export async function reactivateUserAction(formData: FormData) {
+  await requireAdmin();
+  const userId = Number(formData.get("userId"));
+  db.prepare("UPDATE users SET status = 'approved', approved_at = COALESCE(approved_at, datetime('now')) WHERE id = ?").run(
+    userId,
+  );
+  revalidatePath("/admin/players");
+  revalidatePath("/admin/approvals");
+  redirect("/admin/approvals?ok=Akun+diaktifkan+kembali");
+}
+
+const adjustSchema = z.object({
+  userId: z.coerce.number().int().positive(),
+  amount: z.coerce.number().int().min(-1000).max(1000).refine((value) => value !== 0, "Jumlah tidak boleh 0"),
+  reason: z.string().trim().min(3, "Alasan minimal 3 karakter").max(120),
+  redirectTo: z.string().optional(),
+});
+
+export async function adjustPointsAction(formData: FormData) {
+  const admin = await requireAdmin();
+  const parsed = adjustSchema.safeParse({
+    userId: formData.get("userId"),
+    amount: formData.get("amount"),
+    reason: formData.get("reason"),
+    redirectTo: formData.get("redirectTo"),
+  });
+
+  if (!parsed.success) {
+    redirect(`/admin/players?error=${encodeURIComponent(parsed.error.issues[0]?.message ?? "Data tidak valid")}`);
+  }
+
+  const user = db.prepare("SELECT id, points, name FROM users WHERE id = ?").get(parsed.data.userId) as
+    | { id: number; points: number; name: string }
+    | undefined;
+  if (!user) redirect("/admin/players?error=Anggota+tidak+ditemukan");
+
+  if (user.points + parsed.data.amount < 0) {
+    redirect("/admin/players?error=Poin+anggota+tidak+cukup+untuk+potongan+ini");
+  }
+
+  awardPoints(user.id, parsed.data.amount, parsed.data.amount > 0 ? "bonus" : "adjustment", parsed.data.reason, {
+    createdBy: admin.id,
+  });
+
+  revalidatePath("/admin/players");
+  revalidatePath("/admin");
+  revalidatePath("/leaderboard");
+  revalidatePath("/profile");
+  revalidatePath(`/players/${user.id}`);
+
+  const target = isInternalPath(parsed.data.redirectTo) ? parsed.data.redirectTo! : "/admin/players";
+  redirect(`${target}?ok=Poin+${encodeURIComponent(user.name)}+berhasil+disesuaikan`);
+}
+
+/* ------------------------------- sessions -------------------------------- */
+
+const sessionSchema = z
+  .object({
+    title: z.string().trim().min(3, "Judul minimal 3 karakter").max(80),
+    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal tidak valid"),
+    startTime: z.string().regex(/^\d{2}:\d{2}$/, "Jam mulai tidak valid"),
+    endTime: z.string().regex(/^\d{2}:\d{2}$/, "Jam selesai tidak valid"),
+    venue: z.string().trim().min(2, "Venue minimal 2 karakter").max(80),
+    court: z.string().trim().max(40).optional(),
+    capacity: z.coerce.number().int().min(2, "Kapasitas minimal 2").max(60, "Kapasitas maksimal 60"),
+    level: z.enum(["all", "beginner", "intermediate", "advanced"]),
+    notes: z.string().trim().max(500).optional(),
+  })
+  .refine((data) => data.startTime < data.endTime, {
+    path: ["endTime"],
+    message: "Jam selesai harus setelah jam mulai",
+  });
+
+export async function createSessionAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const admin = await requireAdmin();
+  const parsed = sessionSchema.safeParse({
+    title: formData.get("title"),
+    date: formData.get("date"),
+    startTime: formData.get("startTime"),
+    endTime: formData.get("endTime"),
+    venue: formData.get("venue"),
+    court: formData.get("court"),
+    capacity: formData.get("capacity"),
+    level: formData.get("level"),
+    notes: formData.get("notes"),
+  });
+
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Data sesi tidak valid" };
+  }
+
+  const data = parsed.data;
+  const result = db
+    .prepare(
+      `INSERT INTO play_sessions (title, date, start_time, end_time, venue, court, capacity, level, notes, created_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .run(
+      data.title,
+      data.date,
+      data.startTime,
+      data.endTime,
+      data.venue,
+      data.court ?? "",
+      data.capacity,
+      data.level,
+      data.notes ?? "",
+      admin.id,
+    );
+
+  revalidatePath("/sessions");
+  revalidatePath("/");
+  revalidatePath("/admin/sessions");
+  redirect(`/admin/sessions/${Number(result.lastInsertRowid)}?ok=Sesi+berhasil+dibuat`);
+}
+
+export async function setSessionStatusAction(formData: FormData) {
+  await requireAdmin();
+  const sessionId = Number(formData.get("sessionId"));
+  const status = String(formData.get("status"));
+  if (!["open", "closed", "completed", "cancelled"].includes(status)) {
+    redirect(`/admin/sessions/${sessionId}?error=Status+tidak+valid`);
+  }
+
+  db.prepare("UPDATE play_sessions SET status = ? WHERE id = ?").run(status, sessionId);
+  revalidatePath("/sessions");
+  revalidatePath(`/sessions/${sessionId}`);
+  revalidatePath(`/admin/sessions/${sessionId}`);
+  revalidatePath("/admin/sessions");
+  revalidatePath("/");
+  redirect(`/admin/sessions/${sessionId}?ok=Status+sesi+diperbarui`);
+}
+
+export async function markAttendanceAction(formData: FormData) {
+  const admin = await requireAdmin();
+  const sessionId = Number(formData.get("sessionId"));
+  const userId = Number(formData.get("userId"));
+
+  const session = db.prepare("SELECT id, title FROM play_sessions WHERE id = ?").get(sessionId) as
+    | { id: number; title: string }
+    | undefined;
+  if (!session) redirect("/admin/sessions?error=Sesi+tidak+ditemukan");
+
+  const existing = db
+    .prepare("SELECT id, status FROM session_players WHERE session_id = ? AND user_id = ?")
+    .get(sessionId, userId) as { id: number; status: string } | undefined;
+
+  const alreadyAwarded = db
+    .prepare(
+      "SELECT id FROM points_ledger WHERE user_id = ? AND session_id = ? AND type = 'attendance' LIMIT 1",
+    )
+    .get(userId, sessionId);
+
+  transaction(() => {
+    if (existing) {
+      db.prepare("UPDATE session_players SET status = 'attended' WHERE id = ?").run(existing.id);
+    } else {
+      db.prepare("INSERT INTO session_players (session_id, user_id, status) VALUES (?, ?, 'attended')").run(
+        sessionId,
+        userId,
+      );
+    }
+    if (!alreadyAwarded) {
+      awardPoints(userId, 10, "attendance", `Hadir sesi: ${session.title}`, {
+        sessionId,
+        createdBy: admin.id,
+      });
+    }
+  });
+
+  revalidatePath(`/admin/sessions/${sessionId}`);
+  revalidatePath(`/sessions/${sessionId}`);
+  revalidatePath("/admin");
+  redirect(`/admin/sessions/${sessionId}?ok=Kehadiran+ditandai`);
+}
+
+const matchSchema = z.object({
+  sessionId: z.coerce.number().int().optional(),
+  tournamentId: z.coerce.number().int().optional(),
+  format: z.enum(["singles", "doubles"]),
+  team1p1: z.coerce.number().int().positive(),
+  team1p2: z.coerce.number().int().positive().optional(),
+  team2p1: z.coerce.number().int().positive(),
+  team2p2: z.coerce.number().int().positive().optional(),
+  score1: z.coerce.number().int().min(0).max(99),
+  score2: z.coerce.number().int().min(0).max(99),
+  note: z.string().trim().max(200).optional(),
+});
+
+export async function recordMatchAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const admin = await requireAdmin();
+  const parsed = matchSchema.safeParse({
+    sessionId: formData.get("sessionId") || undefined,
+    tournamentId: formData.get("tournamentId") || undefined,
+    format: formData.get("format"),
+    team1p1: formData.get("team1p1") || undefined,
+    team1p2: formData.get("team1p2") || undefined,
+    team2p1: formData.get("team2p1") || undefined,
+    team2p2: formData.get("team2p2") || undefined,
+    score1: formData.get("score1"),
+    score2: formData.get("score2"),
+    note: formData.get("note"),
+  });
+
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Data match tidak valid" };
+  }
+
+  const data = parsed.data;
+  const team1 = [data.team1p1, data.team1p2].filter((id): id is number => Boolean(id));
+  const team2 = [data.team2p1, data.team2p2].filter((id): id is number => Boolean(id));
+
+  if (data.format === "singles" && (team1.length !== 1 || team2.length !== 1)) {
+    return { error: "Match singles harus punya 1 pemain per tim" };
+  }
+  if (data.format === "doubles" && (team1.length !== 2 || team2.length !== 2)) {
+    return { error: "Match doubles harus punya 2 pemain per tim" };
+  }
+  if (data.score1 === data.score2) {
+    return { error: "Skor tidak boleh seri" };
+  }
+
+  const allIds = [...team1, ...team2];
+  if (new Set(allIds).size !== allIds.length) {
+    return { error: "Pemain tidak boleh muncul lebih dari sekali" };
+  }
+
+  const placeholders = allIds.map(() => "?").join(",");
+  const players = db
+    .prepare(`SELECT id, name, mmr FROM users WHERE id IN (${placeholders}) AND status = 'approved'`)
+    .all(...allIds) as unknown as { id: number; name: string; mmr: number }[];
+
+  if (players.length !== allIds.length) {
+    return { error: "Ada pemain yang tidak ditemukan atau belum di-approve" };
+  }
+
+  const winnerTeam = data.score1 > data.score2 ? 1 : 2;
+  const byId = new Map(players.map((player) => [player.id, player]));
+  const t1 = team1.map((id) => ({ userId: id, rating: byId.get(id)!.mmr }));
+  const t2 = team2.map((id) => ({ userId: id, rating: byId.get(id)!.mmr }));
+  const mmrResults = calculateMmr(t1, t2, winnerTeam, data.format);
+
+  const matchId = transaction(() => {
+    const result = db
+      .prepare(
+        `INSERT INTO matches (session_id, tournament_id, format, team1_score, team2_score, winner_team, note, created_by)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run(
+        data.sessionId || null,
+        data.tournamentId || null,
+        data.format,
+        data.score1,
+        data.score2,
+        winnerTeam,
+        data.note ?? "",
+        admin.id,
+      );
+    const id = Number(result.lastInsertRowid);
+
+    for (const row of mmrResults) {
+      const team = team1.includes(row.userId) ? 1 : 2;
+      const points = team === winnerTeam ? 25 : 5;
+      db.prepare("UPDATE users SET mmr = ? WHERE id = ?").run(row.after, row.userId);
+      db.prepare(
+        `INSERT INTO match_players (match_id, user_id, team, mmr_before, mmr_after, delta, points_awarded)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      ).run(id, row.userId, team, row.before, row.after, row.delta, points);
+      awardPoints(row.userId, points, team === winnerTeam ? "win" : "loss", "Hasil match", {
+        matchId: id,
+        sessionId: data.sessionId || null,
+        createdBy: admin.id,
+      });
+    }
+    return id;
+  });
+
+  if (data.sessionId) {
+    revalidatePath(`/admin/sessions/${data.sessionId}`);
+    revalidatePath(`/sessions/${data.sessionId}`);
+  }
+  if (data.tournamentId) {
+    revalidatePath(`/admin/tournaments/${data.tournamentId}`);
+    revalidatePath(`/tournaments/${data.tournamentId}`);
+  }
+  revalidatePath("/leaderboard");
+  revalidatePath("/");
+  revalidatePath("/admin");
+
+  const deltas = mmrResults
+    .map((row) => `${byId.get(row.userId)?.name.split(" ")[0]} ${row.delta >= 0 ? "+" : ""}${row.delta}`)
+    .join(", ");
+  return { success: `Match #${matchId} tercatat. MMR: ${deltas}.` };
+}
+
+/* ------------------------------- rewards --------------------------------- */
+
+const rewardSchema = z.object({
+  name: z.string().trim().min(3, "Nama minimal 3 karakter").max(80),
+  description: z.string().trim().max(200).optional(),
+  category: z.enum(["racket", "string", "shuttlecock", "apparel", "profile", "other"]),
+  costPoints: z.coerce.number().int().min(10, "Minimal 10 poin").max(100000),
+  stock: z.coerce.number().int().min(0).max(1000),
+  emoji: z.string().trim().min(1).max(8),
+});
+
+export async function createRewardAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const parsed = rewardSchema.safeParse({
+    name: formData.get("name"),
+    description: formData.get("description"),
+    category: formData.get("category"),
+    costPoints: formData.get("costPoints"),
+    stock: formData.get("stock"),
+    emoji: formData.get("emoji"),
+  });
+
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Data reward tidak valid" };
+  }
+
+  const data = parsed.data;
+  db.prepare(
+    "INSERT INTO rewards (name, description, category, cost_points, stock, emoji) VALUES (?, ?, ?, ?, ?, ?)",
+  ).run(data.name, data.description ?? "", data.category, data.costPoints, data.stock, data.emoji);
+
+  revalidatePath("/admin/rewards");
+  revalidatePath("/rewards");
+  redirect("/admin/rewards?ok=Reward+berhasil+ditambahkan");
+}
+
+export async function toggleRewardAction(formData: FormData) {
+  await requireAdmin();
+  const rewardId = Number(formData.get("rewardId"));
+  db.prepare("UPDATE rewards SET active = CASE active WHEN 1 THEN 0 ELSE 1 END WHERE id = ?").run(rewardId);
+  revalidatePath("/admin/rewards");
+  revalidatePath("/rewards");
+  redirect("/admin/rewards?ok=Status+reward+diperbarui");
+}
+
+export async function restockRewardAction(formData: FormData) {
+  await requireAdmin();
+  const rewardId = Number(formData.get("rewardId"));
+  db.prepare("UPDATE rewards SET stock = stock + 5 WHERE id = ?").run(rewardId);
+  revalidatePath("/admin/rewards");
+  revalidatePath("/rewards");
+  redirect("/admin/rewards?ok=Stok+ditambah+5");
+}
+
+export async function processRedemptionAction(formData: FormData) {
+  const admin = await requireAdmin();
+  const redemptionId = Number(formData.get("redemptionId"));
+  const action = String(formData.get("action"));
+
+  const redemption = db.prepare("SELECT * FROM redemptions WHERE id = ?").get(redemptionId) as
+    | { id: number; user_id: number; reward_id: number; cost_points: number; status: string }
+    | undefined;
+  if (!redemption) redirect("/admin/redemptions?error=Redeem+tidak+ditemukan");
+
+  if (action === "approve") {
+    if (redemption.status !== "pending") redirect("/admin/redemptions?error=Status+tidak+valid");
+    db.prepare("UPDATE redemptions SET status = 'approved', processed_at = datetime('now'), processed_by = ? WHERE id = ?").run(
+      admin.id,
+      redemption.id,
+    );
+  } else if (action === "fulfill") {
+    if (!["pending", "approved"].includes(redemption.status)) {
+      redirect("/admin/redemptions?error=Status+tidak+valid");
+    }
+    db.prepare("UPDATE redemptions SET status = 'fulfilled', processed_at = datetime('now'), processed_by = ? WHERE id = ?").run(
+      admin.id,
+      redemption.id,
+    );
+  } else if (action === "reject") {
+    if (!["pending", "approved"].includes(redemption.status)) {
+      redirect("/admin/redemptions?error=Status+tidak+valid");
+    }
+    transaction(() => {
+      db.prepare("UPDATE redemptions SET status = 'rejected', processed_at = datetime('now'), processed_by = ? WHERE id = ?").run(
+        admin.id,
+        redemption.id,
+      );
+      db.prepare("UPDATE rewards SET stock = stock + 1 WHERE id = ?").run(redemption.reward_id);
+      awardPoints(redemption.user_id, redemption.cost_points, "refund", "Refund redeem ditolak", {
+        redemptionId: redemption.id,
+        createdBy: admin.id,
+      });
+    });
+  } else {
+    redirect("/admin/redemptions?error=Aksi+tidak+valid");
+  }
+
+  revalidatePath("/admin/redemptions");
+  revalidatePath("/admin");
+  revalidatePath("/profile");
+  revalidatePath("/admin/rewards");
+  redirect("/admin/redemptions?ok=Redeem+berhasil+diproses");
+}
+
+/* ------------------------------ tournaments ------------------------------ */
+
+const tournamentSchema = z
+  .object({
+    name: z.string().trim().min(3, "Nama minimal 3 karakter").max(100),
+    description: z.string().trim().max(500).optional(),
+    type: z.enum(["monthly", "annual", "special"]),
+    format: z.enum(["singles", "doubles", "mixed"]),
+    startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal mulai tidak valid"),
+    endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal selesai tidak valid"),
+    venue: z.string().trim().max(100).optional(),
+    maxParticipants: z.coerce.number().int().min(4, "Minimal 4 peserta").max(128),
+    entryPoints: z.coerce.number().int().min(0).max(10000),
+  })
+  .refine((data) => data.endDate >= data.startDate, {
+    path: ["endDate"],
+    message: "Tanggal selesai harus setelah tanggal mulai",
+  });
+
+export async function createTournamentAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const admin = await requireAdmin();
+  const parsed = tournamentSchema.safeParse({
+    name: formData.get("name"),
+    description: formData.get("description"),
+    type: formData.get("type"),
+    format: formData.get("format"),
+    startDate: formData.get("startDate"),
+    endDate: formData.get("endDate"),
+    venue: formData.get("venue"),
+    maxParticipants: formData.get("maxParticipants"),
+    entryPoints: formData.get("entryPoints"),
+  });
+
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Data turnamen tidak valid" };
+  }
+
+  const data = parsed.data;
+  db.prepare(
+    `INSERT INTO tournaments (name, description, type, format, start_date, end_date, venue, status, max_participants, entry_points, created_by)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 'registration', ?, ?, ?)`,
+  ).run(
+    data.name,
+    data.description ?? "",
+    data.type,
+    data.format,
+    data.startDate,
+    data.endDate,
+    data.venue ?? "",
+    data.maxParticipants,
+    data.entryPoints,
+    admin.id,
+  );
+
+  revalidatePath("/tournaments");
+  revalidatePath("/admin/tournaments");
+  revalidatePath("/");
+  redirect("/admin/tournaments?ok=Turnamen+berhasil+dibuat");
+}
+
+export async function setTournamentStatusAction(formData: FormData) {
+  await requireAdmin();
+  const tournamentId = Number(formData.get("tournamentId"));
+  const status = String(formData.get("status"));
+  if (!["draft", "registration", "ongoing", "completed", "cancelled"].includes(status)) {
+    redirect(`/admin/tournaments/${tournamentId}?error=Status+tidak+valid`);
+  }
+  db.prepare("UPDATE tournaments SET status = ? WHERE id = ?").run(status, tournamentId);
+  revalidatePath("/tournaments");
+  revalidatePath(`/tournaments/${tournamentId}`);
+  revalidatePath("/admin/tournaments");
+  revalidatePath(`/admin/tournaments/${tournamentId}`);
+  revalidatePath("/");
+  redirect(`/admin/tournaments/${tournamentId}?ok=Status+turnamen+diperbarui`);
+}
+
+export async function addTournamentParticipantAction(formData: FormData) {
+  await requireAdmin();
+  const tournamentId = Number(formData.get("tournamentId"));
+  const userId = Number(formData.get("userId"));
+
+  const tournament = db.prepare("SELECT max_participants FROM tournaments WHERE id = ?").get(tournamentId) as
+    | { max_participants: number }
+    | undefined;
+  if (!tournament) redirect("/admin/tournaments?error=Turnamen+tidak+ditemukan");
+
+  const count = db
+    .prepare("SELECT COUNT(*) AS count FROM tournament_participants WHERE tournament_id = ?")
+    .get(tournamentId) as { count: number };
+  if (count.count >= tournament.max_participants) {
+    redirect(`/admin/tournaments/${tournamentId}?error=Slot+peserta+penuh`);
+  }
+
+  const user = db.prepare("SELECT id FROM users WHERE id = ? AND status = 'approved'").get(userId);
+  if (!user) redirect(`/admin/tournaments/${tournamentId}?error=Anggota+tidak+valid`);
+
+  db.prepare(
+    "INSERT OR IGNORE INTO tournament_participants (tournament_id, user_id) VALUES (?, ?)",
+  ).run(tournamentId, userId);
+
+  revalidatePath(`/admin/tournaments/${tournamentId}`);
+  revalidatePath(`/tournaments/${tournamentId}`);
+  redirect(`/admin/tournaments/${tournamentId}?ok=Peserta+ditambahkan`);
+}
+
+export async function removeTournamentParticipantAction(formData: FormData) {
+  await requireAdmin();
+  const tournamentId = Number(formData.get("tournamentId"));
+  const userId = Number(formData.get("userId"));
+  db.prepare("DELETE FROM tournament_participants WHERE tournament_id = ? AND user_id = ?").run(
+    tournamentId,
+    userId,
+  );
+  revalidatePath(`/admin/tournaments/${tournamentId}`);
+  revalidatePath(`/tournaments/${tournamentId}`);
+  redirect(`/admin/tournaments/${tournamentId}?ok=Peserta+dihapus`);
+}
+
+export async function setChampionNoteAction(formData: FormData) {
+  await requireAdmin();
+  const tournamentId = Number(formData.get("tournamentId"));
+  const note = String(formData.get("championNote") ?? "").trim().slice(0, 200);
+  db.prepare("UPDATE tournaments SET champion_note = ? WHERE id = ?").run(note, tournamentId);
+  revalidatePath(`/admin/tournaments/${tournamentId}`);
+  revalidatePath(`/tournaments/${tournamentId}`);
+  redirect(`/admin/tournaments/${tournamentId}?ok=Catatan+juara+disimpan`);
+}

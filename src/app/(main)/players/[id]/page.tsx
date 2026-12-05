@@ -1,0 +1,185 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import {
+  ArrowLeft,
+  Award,
+  CalendarDays,
+  Crown,
+  Flame,
+  Gift,
+  ShieldCheck,
+  Swords,
+  Target,
+  TrendingUp,
+  Trophy,
+} from "lucide-react";
+import { Avatar } from "@/components/avatar";
+import { MatchRow } from "@/components/match-card";
+import { TierBadge } from "@/components/tier-badge";
+import { EmptyState, StatCard } from "@/components/ui";
+import { getLeaderboard, getUser, getUserMatches, getUserStats, getMyTournamentCount } from "@/lib/queries";
+import { getTier, nextTier } from "@/lib/tiers";
+import { cn, formatDateShort, formatPoints } from "@/lib/utils";
+
+export const metadata: Metadata = { title: "Profil Pemain" };
+
+export default async function PlayerPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const player = getUser(Number(id));
+  if (!player || player.status !== "approved") notFound();
+
+  const stats = getUserStats(player.id);
+  const matches = getUserMatches(player.id, 12);
+  const leaderboard = getLeaderboard();
+  const rank = leaderboard.findIndex((row) => row.id === player.id) + 1;
+  const tournamentCount = getMyTournamentCount(player.id);
+  const tier = getTier(player.mmr);
+  const next = nextTier(player.mmr);
+  const winRate = stats.matches > 0 ? Math.round((stats.wins / stats.matches) * 100) : 0;
+
+  const achievements = [
+    { icon: Swords, name: "Veteran", desc: "10+ match tercatat", earned: stats.matches >= 10 },
+    { icon: Flame, name: "On Fire", desc: "Win rate minimal 60%", earned: winRate >= 60 && stats.matches >= 5 },
+    { icon: Crown, name: "Podium", desc: "Top 3 leaderboard", earned: rank > 0 && rank <= 3 },
+    { icon: Trophy, name: "Competitor", desc: "Ikut turnamen klub", earned: tournamentCount >= 1 },
+    { icon: Gift, name: "Kolektor", desc: "Kumpulkan 500+ poin", earned: player.points >= 500 },
+    { icon: ShieldCheck, name: "Member", desc: "Anggota resmi Smash Club", earned: true },
+  ];
+
+  return (
+    <div className="space-y-7">
+      <Link href="/leaderboard" className="inline-flex items-center gap-1.5 text-sm text-zinc-500 transition hover:text-white">
+        <ArrowLeft className="size-4" /> Kembali ke ranking
+      </Link>
+
+      <section className={cn("relative overflow-hidden rounded-[2rem] border p-6 sm:p-9", tier.border, "bg-panel/80")}>
+        <div className="court-lines pointer-events-none absolute inset-0 opacity-40" />
+        <div className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-neon/10 blur-[90px]" />
+
+        <div className="relative flex flex-col gap-7 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-5">
+            <div className="relative">
+              <Avatar name={player.name} color={player.avatar_color} size="xl" ring />
+              <span className={cn("absolute -bottom-2 -right-2 grid size-10 place-items-center rounded-full border-4 border-panel bg-black text-sm font-extrabold", rank === 1 ? "text-neon" : "text-zinc-300")}>
+                #{rank}
+              </span>
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <TierBadge mmr={player.mmr} />
+                {player.role === "admin" && (
+                  <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-zinc-400">
+                    Admin
+                  </span>
+                )}
+              </div>
+              <h1 className="display mt-2 text-5xl leading-none text-white sm:text-6xl">{player.name}</h1>
+              <p className="mt-2 max-w-md text-sm italic text-zinc-400">
+                “{player.caption || "No caption, just vibes."}”
+              </p>
+              <p className="mt-2 text-[11px] text-zinc-600">
+                Anggota sejak {formatDateShort(player.created_at.slice(0, 10))}
+              </p>
+            </div>
+          </div>
+
+          <div className="w-full rounded-2xl border border-white/10 bg-black/30 p-4 sm:w-60">
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-zinc-500">MMR Rating</p>
+            <div className="mt-1 flex items-end justify-between">
+              <p className="display text-5xl leading-none text-white">{player.mmr}</p>
+              <span className={cn("text-xs font-bold", tier.text)}>{tier.emoji} {tier.name}</span>
+            </div>
+            {next && (
+              <div className="mt-3">
+                <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
+                  <div className="h-full rounded-full bg-neon" style={{ width: `${next.progress}%` }} />
+                </div>
+                <p className="mt-1.5 text-[10px] text-zinc-500">{next.remaining} MMR ke {next.next.name}</p>
+              </div>
+            )}
+            <p className="mt-3 flex items-center gap-1.5 border-t border-white/5 pt-2 text-[10px] text-amber-300">
+              <Gift className="size-3.5" /> {formatPoints(player.points)} poin reward
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <StatCard label="Match" value={stats.matches} icon={<Swords className="size-4" />} />
+        <StatCard label="Menang" value={stats.wins} icon={<Trophy className="size-4" />} />
+        <StatCard label="Win rate" value={`${winRate}%`} icon={<TrendingUp className="size-4" />} />
+        <StatCard label="Turnamen" value={tournamentCount} icon={<CalendarDays className="size-4" />} />
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-[1.4fr_0.6fr]">
+        <section className="surface p-5">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Target className="size-4 text-neon" />
+              <h2 className="text-sm font-bold uppercase tracking-wider text-white">Riwayat match</h2>
+            </div>
+            <span className="text-xs text-zinc-500">{stats.wins}W · {stats.losses}L</span>
+          </div>
+          {matches.length > 0 ? (
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              {matches.map((match) => (
+                <MatchRow key={match.id} match={match} />
+              ))}
+            </div>
+          ) : (
+            <div className="mt-4">
+              <EmptyState icon={<Swords className="size-5" />} title="Belum ada match" description="Hasil match akan muncul setelah admin mencatatnya." />
+            </div>
+          )}
+        </section>
+
+        <aside className="space-y-4">
+          <div className="surface-soft p-5">
+            <div className="flex items-center gap-2">
+              <Award className="size-4 text-amber-300" />
+              <h2 className="text-[11px] font-bold uppercase tracking-[0.16em] text-zinc-300">Achievements</h2>
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              {achievements.map((achievement) => (
+                <div
+                  key={achievement.name}
+                  className={cn(
+                    "rounded-xl border p-2.5",
+                    achievement.earned
+                      ? "border-neon/20 bg-neon/5"
+                      : "border-white/5 bg-white/[0.02] opacity-40",
+                  )}
+                >
+                  <achievement.icon className={cn("size-4", achievement.earned ? "text-neon" : "text-zinc-500")} />
+                  <p className="mt-1.5 text-[11px] font-bold text-white">{achievement.name}</p>
+                  <p className="text-[9px] leading-tight text-zinc-500">{achievement.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="surface-soft p-5">
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-zinc-500">Statistik singkat</p>
+            <div className="mt-3 space-y-2 text-xs">
+              <p className="flex justify-between text-zinc-400">
+                <span>Total poin</span>
+                <span className="font-bold text-amber-300">{formatPoints(player.points)}</span>
+              </p>
+              <p className="flex justify-between text-zinc-400">
+                <span>Rata-rata poin/match</span>
+                <span className="font-bold text-white">
+                  {stats.matches > 0 ? Math.round(player.points / stats.matches) : 0}
+                </span>
+              </p>
+              <p className="flex justify-between text-zinc-400">
+                <span>Posisi global</span>
+                <span className="font-bold text-white">#{rank} dari {leaderboard.length}</span>
+              </p>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}

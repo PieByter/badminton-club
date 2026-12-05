@@ -1,0 +1,101 @@
+@import url("https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bebas Neue", "Arial Narrow", Impact, sans-serif;
+  --color-ink: #050a07;
+  --color-panel: #0a120d;
+  --color-panel-2: #0e1812;
+  --color-neon: #c9ff4a;
+  --color-court: #1f7a4d;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--color-ink);
+    color: #f4f7f5;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(201, 255, 74, 0.08), transparent 60%),
+      radial-gradient(ellipse 60% 40% at 100% 100%, rgba(16, 185, 129, 0.06), transparent 60%);
+    background-attachment: fixed;
+  }
+
+  ::selection {
+    background: var(--color-neon);
+    color: #07110a;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(201, 255, 74, 0.25) transparent;
+  }
+}
+
+@layer components {
+  .surface {
+    @apply rounded-3xl border border-white/10 bg-panel/80 backdrop-blur-sm;
+  }
+
+  .surface-soft {
+    @apply rounded-2xl border border-white/10 bg-white/[0.03];
+  }
+
+  .field {
+    @apply w-full rounded-xl border border-white/10 bg-black/30 px-4 py-2.5 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-neon/60 focus:ring-2 focus:ring-neon/10;
+  }
+
+  .label {
+    @apply mb-1.5 block text-[11px] font-bold uppercase tracking-[0.14em] text-zinc-400;
+  }
+
+  .display {
+    font-family: var(--font-display);
+    letter-spacing: 0.015em;
+  }
+
+  .court-lines {
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+    background-size: 72px 72px;
+  }
+
+  .glow-neon {
+    box-shadow: 0 0 0 1px rgba(201, 255, 74, 0.25), 0 12px 60px -12px rgba(201, 255, 74, 0.35);
+  }
+}
+
+@keyframes float-slow {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-6deg);
+  }
+  50% {
+    transform: translateY(-14px) rotate(2deg);
+  }
+}
+
+.animate-float {
+  animation: float-slow 7s ease-in-out infinite;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-rise {
+  animation: rise 0.7s ease-out both;
+}

@@ -1,0 +1,293 @@
+"use client";
+
+import { useActionState, useState } from "react";
+import { CalendarPlus, Plus, Save, Trophy } from "lucide-react";
+import { createRewardAction, createSessionAction, createTournamentAction, recordMatchAction } from "@/lib/actions/admin";
+import type { ActionState } from "@/lib/actions/types";
+import { REWARD_CATEGORY_LABELS } from "@/lib/tiers";
+import { Alert } from "../ui";
+import { SubmitButton } from "../submit-button";
+
+export function CreateSessionForm({ defaultDate }: { defaultDate: string }) {
+  const [state, formAction] = useActionState<ActionState, FormData>(createSessionAction, null);
+
+  return (
+    <form action={formAction} className="space-y-4">
+      <div>
+        <label htmlFor="title" className="label">Judul sesi</label>
+        <input id="title" name="title" required placeholder="Open Play — Selasa Malam" className="field" />
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div className="col-span-2">
+          <label htmlFor="date" className="label">Tanggal</label>
+          <input id="date" name="date" type="date" required defaultValue={defaultDate} className="field" />
+        </div>
+        <div>
+          <label htmlFor="startTime" className="label">Mulai</label>
+          <input id="startTime" name="startTime" type="time" required defaultValue="19:00" className="field" />
+        </div>
+        <div>
+          <label htmlFor="endTime" className="label">Selesai</label>
+          <input id="endTime" name="endTime" type="time" required defaultValue="22:00" className="field" />
+        </div>
+      </div>
+
+      <div>
+        <label htmlFor="venue" className="label">Venue</label>
+        <input id="venue" name="venue" required placeholder="GOR Angkasa" className="field" />
+      </div>
+
+      <div>
+        <label htmlFor="court" className="label">Court (opsional)</label>
+        <input id="court" name="court" placeholder="Court 3–4" className="field" />
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label htmlFor="capacity" className="label">Kapasitas</label>
+          <input id="capacity" name="capacity" type="number" min={2} max={60} defaultValue={12} required className="field" />
+        </div>
+        <div>
+          <label htmlFor="level" className="label">Level</label>
+          <select id="level" name="level" defaultValue="all" className="field">
+            <option value="all">Semua level</option>
+            <option value="beginner">Beginner</option>
+            <option value="intermediate">Intermediate</option>
+            <option value="advanced">Advanced</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label htmlFor="notes" className="label">Catatan (opsional)</label>
+        <textarea id="notes" name="notes" rows={2} placeholder="Bawa shuttlecock sendiri, biaya court dibagi rata." className="field resize-none" />
+      </div>
+
+      {state?.error && <Alert tone="error">{state.error}</Alert>}
+
+      <SubmitButton className="w-full" pendingText="Membuat sesi...">
+        <CalendarPlus className="size-4" /> Buat sesi
+      </SubmitButton>
+    </form>
+  );
+}
+
+type PlayerOption = { id: number; name: string; mmr: number };
+
+function PlayerSelect({ name, label, players }: { name: string; label: string; players: PlayerOption[] }) {
+  return (
+    <div>
+      <label className="label">{label}</label>
+      <select name={name} className="field">
+        <option value="">Pilih pemain</option>
+        {players.map((player) => (
+          <option key={player.id} value={player.id}>
+            {player.name} ({player.mmr})
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+export function RecordMatchForm({
+  sessionId,
+  tournamentId,
+  players,
+  title = "Catat hasil match",
+}: {
+  sessionId?: number;
+  tournamentId?: number;
+  players: PlayerOption[];
+  title?: string;
+}) {
+  const [state, formAction] = useActionState<ActionState, FormData>(recordMatchAction, null);
+  const [format, setFormat] = useState<"singles" | "doubles">("doubles");
+
+  return (
+    <form action={formAction} className="space-y-4">
+      {sessionId && <input type="hidden" name="sessionId" value={sessionId} />}
+      {tournamentId && <input type="hidden" name="tournamentId" value={tournamentId} />}
+
+      <div className="flex items-center justify-between">
+        <p className="text-sm font-bold text-white">{title}</p>
+        <div className="inline-flex rounded-full border border-white/10 bg-black/20 p-0.5">
+          {(["singles", "doubles"] as const).map((item) => (
+            <button
+              key={item}
+              type="button"
+              onClick={() => setFormat(item)}
+              className={`rounded-full px-3 py-1 text-[11px] font-bold capitalize transition ${
+                format === item ? "bg-neon text-[#07110a]" : "text-zinc-400 hover:text-white"
+              }`}
+            >
+              {item}
+            </button>
+          ))}
+        </div>
+      </div>
+      <input type="hidden" name="format" value={format} />
+
+      {players.length < (format === "singles" ? 2 : 4) ? (
+        <Alert tone="info">
+          Butuh minimal {format === "singles" ? 2 : 4} pemain untuk format {format}. Tambah peserta dulu.
+        </Alert>
+      ) : null}
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-3 rounded-xl border border-white/10 bg-white/[0.02] p-3">
+          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-neon">Tim 1</p>
+          <PlayerSelect name="team1p1" label="Pemain 1" players={players} />
+          {format === "doubles" && <PlayerSelect name="team1p2" label="Pemain 2" players={players} />}
+          <div>
+            <label className="label">Skor</label>
+            <input name="score1" type="number" min={0} max={99} required defaultValue={21} className="field" />
+          </div>
+        </div>
+
+        <div className="space-y-3 rounded-xl border border-white/10 bg-white/[0.02] p-3">
+          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-zinc-400">Tim 2</p>
+          <PlayerSelect name="team2p1" label="Pemain 1" players={players} />
+          {format === "doubles" && <PlayerSelect name="team2p2" label="Pemain 2" players={players} />}
+          <div>
+            <label className="label">Skor</label>
+            <input name="score2" type="number" min={0} max={99} required defaultValue={18} className="field" />
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <label htmlFor="note" className="label">Catatan (opsional)</label>
+        <input id="note" name="note" placeholder="Match seru, rubber set!" className="field" />
+      </div>
+
+      {state?.error && <Alert tone="error">{state.error}</Alert>}
+      {state?.success && <Alert tone="success">{state.success}</Alert>}
+
+      <SubmitButton className="w-full" pendingText="Menyimpan match...">
+        <Save className="size-4" /> Simpan hasil match
+      </SubmitButton>
+      <p className="text-[10px] leading-relaxed text-zinc-600">
+        MMR dihitung otomatis (Elo). Menang +25 poin, kalah +5 poin. Hadir sesi +10 poin.
+      </p>
+    </form>
+  );
+}
+
+export function CreateTournamentForm() {
+  const [state, formAction] = useActionState<ActionState, FormData>(createTournamentAction, null);
+
+  return (
+    <form action={formAction} className="space-y-4">
+      <div>
+        <label htmlFor="t-name" className="label">Nama turnamen</label>
+        <input id="t-name" name="name" required placeholder="Monthly Smash #13" className="field" />
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label htmlFor="t-type" className="label">Tipe</label>
+          <select id="t-type" name="type" defaultValue="monthly" className="field">
+            <option value="monthly">Bulanan</option>
+            <option value="annual">Tahunan</option>
+            <option value="special">Spesial</option>
+          </select>
+        </div>
+        <div>
+          <label htmlFor="t-format" className="label">Format</label>
+          <select id="t-format" name="format" defaultValue="doubles" className="field">
+            <option value="doubles">Doubles</option>
+            <option value="singles">Singles</option>
+            <option value="mixed">Mixed doubles</option>
+          </select>
+        </div>
+        <div>
+          <label htmlFor="t-start" className="label">Mulai</label>
+          <input id="t-start" name="startDate" type="date" required className="field" />
+        </div>
+        <div>
+          <label htmlFor="t-end" className="label">Selesai</label>
+          <input id="t-end" name="endDate" type="date" required className="field" />
+        </div>
+        <div>
+          <label htmlFor="t-max" className="label">Maks peserta</label>
+          <input id="t-max" name="maxParticipants" type="number" min={4} max={128} defaultValue={16} className="field" />
+        </div>
+        <div>
+          <label htmlFor="t-fee" className="label">Entry fee (poin)</label>
+          <input id="t-fee" name="entryPoints" type="number" min={0} defaultValue={0} className="field" />
+        </div>
+      </div>
+
+      <div>
+        <label htmlFor="t-venue" className="label">Venue</label>
+        <input id="t-venue" name="venue" placeholder="GOR Angkasa" className="field" />
+      </div>
+
+      <div>
+        <label htmlFor="t-desc" className="label">Deskripsi</label>
+        <textarea id="t-desc" name="description" rows={3} placeholder="Format, hadiah, dan aturan turnamen..." className="field resize-none" />
+      </div>
+
+      {state?.error && <Alert tone="error">{state.error}</Alert>}
+
+      <SubmitButton className="w-full" pendingText="Membuat turnamen...">
+        <Trophy className="size-4" /> Buat turnamen
+      </SubmitButton>
+    </form>
+  );
+}
+
+export function CreateRewardForm() {
+  const [state, formAction] = useActionState<ActionState, FormData>(createRewardAction, null);
+
+  return (
+    <form action={formAction} className="space-y-4">
+      <div className="grid grid-cols-[5rem_1fr] gap-3">
+        <div>
+          <label htmlFor="r-emoji" className="label">Emoji</label>
+          <input id="r-emoji" name="emoji" required defaultValue="🎁" maxLength={8} className="field text-center text-xl" />
+        </div>
+        <div>
+          <label htmlFor="r-name" className="label">Nama reward</label>
+          <input id="r-name" name="name" required placeholder="Senar Yonex BG65" className="field" />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label htmlFor="r-category" className="label">Kategori</label>
+          <select id="r-category" name="category" defaultValue="string" className="field">
+            {Object.entries(REWARD_CATEGORY_LABELS).map(([value, label]) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="r-cost" className="label">Harga (poin)</label>
+          <input id="r-cost" name="costPoints" type="number" min={10} defaultValue={300} className="field" />
+        </div>
+        <div>
+          <label htmlFor="r-stock" className="label">Stok</label>
+          <input id="r-stock" name="stock" type="number" min={0} defaultValue={5} className="field" />
+        </div>
+        <div>
+          <label htmlFor="r-cat-display" className="label">Status</label>
+          <div className="field flex items-center text-xs text-zinc-400">Aktif setelah dibuat</div>
+        </div>
+      </div>
+
+      <div>
+        <label htmlFor="r-desc" className="label">Deskripsi</label>
+        <textarea id="r-desc" name="description" rows={2} placeholder="Detail ukuran, warna, atau cara klaim..." className="field resize-none" />
+      </div>
+
+      {state?.error && <Alert tone="error">{state.error}</Alert>}
+
+      <SubmitButton className="w-full" pendingText="Menambahkan...">
+        <Plus className="size-4" /> Tambah reward
+      </SubmitButton>
+    </form>
+  );
+}

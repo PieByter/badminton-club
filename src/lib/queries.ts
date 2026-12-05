@@ -1,0 +1,513 @@
+import "server-only";
+import { db } from "./db";
+
+export type PublicUser = {
+  id: number;
+  name: string;
+  email: string;
+  role: "admin" | "member";
+  status: "pending" | "approved" | "rejected" | "suspended";
+  caption: string;
+  avatar_color: string;
+  points: number;
+  mmr: number;
+  created_at: string;
+  approved_at: string | null;
+};
+
+export type PlayerPreview = {
+  id: number;
+  name: string;
+  avatar_color: string;
+  caption: string;
+  mmr: number;
+  status?: string;
+  joined_at?: string;
+};
+
+export type PlaySession = {
+  id: number;
+  title: string;
+  date: string;
+  start_time: string;
+  end_time: string;
+  venue: string;
+  court: string;
+  capacity: number;
+  level: "all" | "beginner" | "intermediate" | "advanced";
+  notes: string;
+  status: "open" | "closed" | "completed" | "cancelled";
+  created_by: number | null;
+  created_at: string;
+};
+
+export type SessionWithPlayers = PlaySession & {
+  players: PlayerPreview[];
+  joinedCount: number;
+  waitlistCount: number;
+};
+
+export type LeaderboardRow = {
+  id: number;
+  name: string;
+  caption: string;
+  avatar_color: string;
+  mmr: number;
+  points: number;
+  role: string;
+  matches: number;
+  wins: number;
+};
+
+export type MatchCard = {
+  id: number;
+  session_id: number | null;
+  tournament_id: number | null;
+  format: "singles" | "doubles";
+  team1_score: number;
+  team2_score: number;
+  winner_team: 1 | 2;
+  note: string;
+  played_at: string;
+  team1_names: string;
+  team2_names: string;
+  my_team?: number;
+  my_delta?: number;
+  my_points?: number;
+};
+
+export type Tournament = {
+  id: number;
+  name: string;
+  description: string;
+  type: "monthly" | "annual" | "special";
+  format: "singles" | "doubles" | "mixed";
+  start_date: string;
+  end_date: string;
+  venue: string;
+  status: "draft" | "registration" | "ongoing" | "completed" | "cancelled";
+  max_participants: number;
+  entry_points: number;
+  champion_note: string;
+  created_by: number | null;
+  created_at: string;
+  participant_count: number;
+};
+
+export type Reward = {
+  id: number;
+  name: string;
+  description: string;
+  category: string;
+  cost_points: number;
+  stock: number;
+  emoji: string;
+  active: number;
+  created_at: string;
+};
+
+export type Redemption = {
+  id: number;
+  user_id: number;
+  reward_id: number;
+  cost_points: number;
+  status: "pending" | "approved" | "fulfilled" | "rejected" | "cancelled";
+  note: string;
+  created_at: string;
+  processed_at: string | null;
+  processed_by: number | null;
+  reward_name: string;
+  reward_emoji: string;
+  user_name: string;
+};
+
+export type Standing = {
+  userId: number;
+  name: string;
+  avatar_color: string;
+  mmr: number;
+  played: number;
+  wins: number;
+  losses: number;
+  pointsFor: number;
+  pointsAgainst: number;
+  diff: number;
+};
+
+const PLAYER_FIELDS = "u.id, u.name, u.avatar_color, u.caption, u.mmr";
+
+function attachPlayers<T extends PlaySession>(sessions: T[]): (T & SessionWithPlayers)[] {
+  if (sessions.length === 0) return [];
+  const ids = sessions.map((session) => session.id);
+  const placeholders = ids.map(() => "?").join(",");
+  const players = db
+    .prepare(
+      `SELECT sp.session_id, ${PLAYER_FIELDS}, sp.status, sp.joined_at
+       FROM session_players sp
+       JOIN users u ON u.id = sp.user_id
+       WHERE sp.session_id IN (${placeholders})
+         AND sp.status IN ('joined', 'waitlist', 'attended', 'absent')
+       ORDER BY CASE sp.status WHEN 'joined' THEN 1 WHEN 'attended' THEN 2 WHEN 'absent' THEN 3 ELSE 4 END, sp.joined_at`,
+    )
+    .all(...ids) as unknown as (PlayerPreview & { session_id: number })[];
+
+  const bySession = new Map<number, PlayerPreview[]>();
+  for (const player of players) {
+    const list = bySession.get(player.session_id) ?? [];
+    list.push(player);
+    bySession.set(player.session_id, list);
+  }
+
+  return sessions.map((session) => {
+    const sessionPlayers = bySession.get(session.id) ?? [];
+    return {
+      ...session,
+      players: sessionPlayers,
+      joinedCount: sessionPlayers.filter((p) => p.status === "joined" || p.status === "attended").length,
+      waitlistCount: sessionPlayers.filter((p) => p.status === "waitlist").length,
+    };
+  });
+}
+
+export function getLandingStats() {
+  return db
+    .prepare(
+      `SELECT
+        (SELECT COUNT(*) FROM users WHERE status = 'approved') AS members,
+        (SELECT COUNT(*) FROM play_sessions WHERE date >= date('now') AND status IN ('open', 'closed')) AS upcoming_sessions,
+        (SELECT COUNT(*) FROM matches) AS matches,
+        (SELECT COUNT(*) FROM tournaments WHERE status IN ('registration', 'ongoing')) AS tournaments,
+        (SELECT COUNT(*) FROM matches WHERE played_at >= date('now', 'start of month')) AS matches_this_month`,
+    )
+    .get() as { members: number; upcoming_sessions: number; matches: number; tournaments: number; matches_this_month: number };
+}
+
+export function getUpcomingSessions(limit = 4): SessionWithPlayers[] {
+  const rows = db
+    .prepare(
+      `SELECT * FROM play_sessions
+       WHERE date >= date('now') AND status IN ('open', 'closed')
+       ORDER BY date ASC, start_time ASC
+       LIMIT ?`,
+    )
+    .all(limit) as unknown as PlaySession[];
+  return attachPlayers(rows);
+}
+
+export function getSessions(limit = 30): SessionWithPlayers[] {
+  const rows = db
+    .prepare("SELECT * FROM play_sessions ORDER BY date DESC, start_time DESC LIMIT ?")
+    .all(limit) as unknown as PlaySession[];
+  return attachPlayers(rows);
+}
+
+export function getSession(id: number): SessionWithPlayers | null {
+  const row = db.prepare("SELECT * FROM play_sessions WHERE id = ?").get(id) as unknown as PlaySession | undefined;
+  if (!row) return null;
+  return attachPlayers([row])[0] ?? null;
+}
+
+export function getUserSessions(userId: number): SessionWithPlayers[] {
+  const rows = db
+    .prepare(
+      `SELECT ps.* FROM play_sessions ps
+       JOIN session_players sp ON sp.session_id = ps.id
+       WHERE sp.user_id = ? AND sp.status IN ('joined', 'waitlist', 'attended')
+       ORDER BY ps.date DESC, ps.start_time DESC LIMIT 20`,
+    )
+    .all(userId) as unknown as PlaySession[];
+  return attachPlayers(rows);
+}
+
+export function getLeaderboard(limit?: number): LeaderboardRow[] {
+  const limitSql = limit ? "LIMIT ?" : "";
+  const statement = db.prepare(
+    `SELECT u.id, u.name, u.caption, u.avatar_color, u.mmr, u.points, u.role,
+            COUNT(mp.id) AS matches,
+            COALESCE(SUM(CASE WHEN m.winner_team = mp.team THEN 1 ELSE 0 END), 0) AS wins
+     FROM users u
+     LEFT JOIN match_players mp ON mp.user_id = u.id
+     LEFT JOIN matches m ON m.id = mp.match_id
+     WHERE u.status = 'approved'
+     GROUP BY u.id
+     ORDER BY u.mmr DESC, wins DESC, u.points DESC
+     ${limitSql}`,
+  );
+  return (limit ? statement.all(limit) : statement.all()) as unknown as LeaderboardRow[];
+}
+
+export function getUser(id: number): PublicUser | null {
+  const row = db.prepare("SELECT * FROM users WHERE id = ?").get(id) as unknown as PublicUser | undefined;
+  return row ? { ...row } : null;
+}
+
+export function getUserStats(userId: number) {
+  const row = db
+    .prepare(
+      `SELECT COUNT(*) AS matches,
+              COALESCE(SUM(CASE WHEN m.winner_team = mp.team THEN 1 ELSE 0 END), 0) AS wins,
+              COALESCE(SUM(CASE WHEN m.winner_team != mp.team THEN 1 ELSE 0 END), 0) AS losses,
+              COALESCE(SUM(CASE WHEN m.winner_team = mp.team THEN 1 ELSE 0 END) * 100.0 / NULLIF(COUNT(*), 0), 0) AS win_rate
+       FROM match_players mp
+       JOIN matches m ON m.id = mp.match_id
+       WHERE mp.user_id = ?`,
+    )
+    .get(userId) as { matches: number; wins: number; losses: number; win_rate: number };
+  return {
+    matches: row.matches,
+    wins: row.wins,
+    losses: row.losses,
+    winRate: Math.round(row.win_rate),
+  };
+}
+
+export function getUserMatches(userId: number, limit = 10): MatchCard[] {
+  return db
+    .prepare(
+      `SELECT m.id, m.session_id, m.tournament_id, m.format, m.team1_score, m.team2_score,
+              m.winner_team, m.note, m.played_at,
+              (SELECT group_concat(u2.name, ' & ') FROM match_players mp2 JOIN users u2 ON u2.id = mp2.user_id
+               WHERE mp2.match_id = m.id AND mp2.team = 1) AS team1_names,
+              (SELECT group_concat(u2.name, ' & ') FROM match_players mp2 JOIN users u2 ON u2.id = mp2.user_id
+               WHERE mp2.match_id = m.id AND mp2.team = 2) AS team2_names,
+              mp.team AS my_team, mp.delta AS my_delta, mp.points_awarded AS my_points
+       FROM matches m
+       JOIN match_players mp ON mp.match_id = m.id AND mp.user_id = ?
+       ORDER BY m.played_at DESC, m.id DESC
+       LIMIT ?`,
+    )
+    .all(userId, limit) as unknown as MatchCard[];
+}
+
+export function getSessionMatches(sessionId: number): MatchCard[] {
+  return db
+    .prepare(
+      `SELECT m.id, m.session_id, m.tournament_id, m.format, m.team1_score, m.team2_score,
+              m.winner_team, m.note, m.played_at,
+              (SELECT group_concat(u2.name, ' & ') FROM match_players mp2 JOIN users u2 ON u2.id = mp2.user_id
+               WHERE mp2.match_id = m.id AND mp2.team = 1) AS team1_names,
+              (SELECT group_concat(u2.name, ' & ') FROM match_players mp2 JOIN users u2 ON u2.id = mp2.user_id
+               WHERE mp2.match_id = m.id AND mp2.team = 2) AS team2_names
+       FROM matches m
+       WHERE m.session_id = ?
+       ORDER BY m.played_at DESC, m.id DESC`,
+    )
+    .all(sessionId) as unknown as MatchCard[];
+}
+
+export function getRecentMatches(limit = 6): MatchCard[] {
+  return db
+    .prepare(
+      `SELECT m.id, m.session_id, m.tournament_id, m.format, m.team1_score, m.team2_score,
+              m.winner_team, m.note, m.played_at,
+              (SELECT group_concat(u2.name, ' & ') FROM match_players mp2 JOIN users u2 ON u2.id = mp2.user_id
+               WHERE mp2.match_id = m.id AND mp2.team = 1) AS team1_names,
+              (SELECT group_concat(u2.name, ' & ') FROM match_players mp2 JOIN users u2 ON u2.id = mp2.user_id
+               WHERE mp2.match_id = m.id AND mp2.team = 2) AS team2_names
+       FROM matches m
+       ORDER BY m.played_at DESC, m.id DESC
+       LIMIT ?`,
+    )
+    .all(limit) as unknown as MatchCard[];
+}
+
+export function getPointsHistory(userId: number, limit = 25) {
+  return db
+    .prepare("SELECT * FROM points_ledger WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT ?")
+    .all(userId, limit) as unknown as {
+    id: number;
+    user_id: number;
+    amount: number;
+    type: string;
+    description: string;
+    created_at: string;
+  }[];
+}
+
+export function getRewards(includeInactive = false): Reward[] {
+  return db
+    .prepare(`SELECT * FROM rewards ${includeInactive ? "" : "WHERE active = 1"} ORDER BY cost_points ASC`)
+    .all() as unknown as Reward[];
+}
+
+export function getReward(id: number): Reward | null {
+  return (db.prepare("SELECT * FROM rewards WHERE id = ?").get(id) as unknown as Reward) ?? null;
+}
+
+export function getUserRedemptions(userId: number): Redemption[] {
+  return db
+    .prepare(
+      `SELECT r.*, rw.name AS reward_name, rw.emoji AS reward_emoji, u.name AS user_name
+       FROM redemptions r
+       JOIN rewards rw ON rw.id = r.reward_id
+       JOIN users u ON u.id = r.user_id
+       WHERE r.user_id = ?
+       ORDER BY r.created_at DESC, r.id DESC`,
+    )
+    .all(userId) as unknown as Redemption[];
+}
+
+export function getAllRedemptions(): Redemption[] {
+  return db
+    .prepare(
+      `SELECT r.*, rw.name AS reward_name, rw.emoji AS reward_emoji, u.name AS user_name
+       FROM redemptions r
+       JOIN rewards rw ON rw.id = r.reward_id
+       JOIN users u ON u.id = r.user_id
+       ORDER BY CASE r.status WHEN 'pending' THEN 1 WHEN 'approved' THEN 2 ELSE 3 END, r.created_at DESC`,
+    )
+    .all() as unknown as Redemption[];
+}
+
+export function getTournaments(type?: string): Tournament[] {
+  const where = type && ["monthly", "annual", "special"].includes(type) ? "WHERE t.type = ?" : "";
+  const statement = db.prepare(
+    `SELECT t.*, (SELECT COUNT(*) FROM tournament_participants p WHERE p.tournament_id = t.id) AS participant_count
+     FROM tournaments t
+     ${where}
+     ORDER BY CASE t.status WHEN 'ongoing' THEN 1 WHEN 'registration' THEN 2 WHEN 'completed' THEN 3 ELSE 4 END,
+              t.start_date ASC`,
+  );
+  return (type && where ? statement.all(type) : statement.all()) as unknown as Tournament[];
+}
+
+export function getTournament(id: number): Tournament | null {
+  return (
+    (db
+      .prepare(
+        `SELECT t.*, (SELECT COUNT(*) FROM tournament_participants p WHERE p.tournament_id = t.id) AS participant_count
+         FROM tournaments t WHERE t.id = ?`,
+      )
+      .get(id) as unknown as Tournament) ?? null
+  );
+}
+
+export function getTournamentParticipants(tournamentId: number) {
+  return db
+    .prepare(
+      `SELECT ${PLAYER_FIELDS}, tp.seed, tp.registered_at
+       FROM tournament_participants tp
+       JOIN users u ON u.id = tp.user_id
+       WHERE tp.tournament_id = ?
+       ORDER BY COALESCE(tp.seed, 999) ASC, tp.registered_at ASC`,
+    )
+    .all(tournamentId) as unknown as (PlayerPreview & { seed: number | null; registered_at: string })[];
+}
+
+export function getTournamentMatches(tournamentId: number): MatchCard[] {
+  return db
+    .prepare(
+      `SELECT m.id, m.session_id, m.tournament_id, m.format, m.team1_score, m.team2_score,
+              m.winner_team, m.note, m.played_at,
+              (SELECT group_concat(u2.name, ' & ') FROM match_players mp2 JOIN users u2 ON u2.id = mp2.user_id
+               WHERE mp2.match_id = m.id AND mp2.team = 1) AS team1_names,
+              (SELECT group_concat(u2.name, ' & ') FROM match_players mp2 JOIN users u2 ON u2.id = mp2.user_id
+               WHERE mp2.match_id = m.id AND mp2.team = 2) AS team2_names
+       FROM matches m
+       WHERE m.tournament_id = ?
+       ORDER BY m.played_at ASC, m.id ASC`,
+    )
+    .all(tournamentId) as unknown as MatchCard[];
+}
+
+export function getTournamentStandings(tournamentId: number): Standing[] {
+  const participants = getTournamentParticipants(tournamentId);
+  const matches = db
+    .prepare(
+      `SELECT m.id, m.winner_team, m.team1_score, m.team2_score, mp.user_id, mp.team
+       FROM matches m
+       JOIN match_players mp ON mp.match_id = m.id
+       WHERE m.tournament_id = ?`,
+    )
+    .all(tournamentId) as unknown as {
+    id: number;
+    winner_team: 1 | 2;
+    team1_score: number;
+    team2_score: number;
+    user_id: number;
+    team: 1 | 2;
+  }[];
+
+  const map = new Map<number, Standing>();
+  for (const p of participants) {
+    map.set(p.id, {
+      userId: p.id,
+      name: p.name,
+      avatar_color: p.avatar_color,
+      mmr: p.mmr,
+      played: 0,
+      wins: 0,
+      losses: 0,
+      pointsFor: 0,
+      pointsAgainst: 0,
+      diff: 0,
+    });
+  }
+
+  for (const row of matches) {
+    const standing = map.get(row.user_id);
+    if (!standing) continue;
+    const won = row.winner_team === row.team;
+    standing.played += 1;
+    standing.wins += won ? 1 : 0;
+    standing.losses += won ? 0 : 1;
+    standing.pointsFor += row.team === 1 ? row.team1_score : row.team2_score;
+    standing.pointsAgainst += row.team === 1 ? row.team2_score : row.team1_score;
+    standing.diff = standing.pointsFor - standing.pointsAgainst;
+  }
+
+  return [...map.values()].sort(
+    (a, b) => b.wins - a.wins || b.diff - a.diff || b.pointsFor - a.pointsFor || b.mmr - a.mmr,
+  );
+}
+
+export function getPendingUsers(): PublicUser[] {
+  return db
+    .prepare("SELECT * FROM users WHERE status = 'pending' ORDER BY created_at ASC")
+    .all() as unknown as PublicUser[];
+}
+
+export function getAllUsers(): PublicUser[] {
+  return db
+    .prepare(
+      `SELECT * FROM users
+       ORDER BY CASE status WHEN 'pending' THEN 1 WHEN 'approved' THEN 2 ELSE 3 END, name ASC`,
+    )
+    .all() as unknown as PublicUser[];
+}
+
+export function getAdminOverview() {
+  return db
+    .prepare(
+      `SELECT
+        (SELECT COUNT(*) FROM users WHERE status = 'pending') AS pending_users,
+        (SELECT COUNT(*) FROM users WHERE status = 'approved') AS members,
+        (SELECT COUNT(*) FROM play_sessions WHERE date >= date('now') AND status = 'open') AS upcoming_sessions,
+        (SELECT COUNT(*) FROM matches WHERE played_at >= date('now', 'start of month')) AS matches_this_month,
+        (SELECT COUNT(*) FROM redemptions WHERE status = 'pending') AS pending_redemptions,
+        (SELECT COUNT(*) FROM tournaments WHERE status IN ('registration', 'ongoing')) AS active_tournaments`,
+    )
+    .get() as {
+    pending_users: number;
+    members: number;
+    upcoming_sessions: number;
+    matches_this_month: number;
+    pending_redemptions: number;
+    active_tournaments: number;
+  };
+}
+
+export function getApprovedUsers(): Pick<PublicUser, "id" | "name" | "mmr" | "avatar_color">[] {
+  const rows = db
+    .prepare("SELECT id, name, mmr, avatar_color FROM users WHERE status = 'approved' ORDER BY name ASC")
+    .all() as unknown as Pick<PublicUser, "id" | "name" | "mmr" | "avatar_color">[];
+  return rows.map((row) => ({ ...row }));
+}
+
+export function getMyTournamentCount(userId: number) {
+  return (
+    db.prepare("SELECT COUNT(*) AS count FROM tournament_participants WHERE user_id = ?").get(userId) as {
+      count: number;
+    }
+  ).count;
+}

@@ -1,0 +1,270 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import {
+  ArrowLeft,
+  CalendarDays,
+  Check,
+  Clock,
+  MapPin,
+  PlayCircle,
+  Settings2,
+  ShieldCheck,
+  Swords,
+  UserPlus,
+  Users,
+  XCircle,
+} from "lucide-react";
+import { Avatar } from "@/components/avatar";
+import { RecordMatchForm } from "@/components/admin/forms";
+import { ConfirmSubmit } from "@/components/confirm-submit";
+import { MatchRow } from "@/components/match-card";
+import { Alert, buttonStyles } from "@/components/ui";
+import { markAttendanceAction, setSessionStatusAction } from "@/lib/actions/admin";
+import { getApprovedUsers, getSession, getSessionMatches } from "@/lib/queries";
+import { LEVEL_LABELS, SESSION_STATUS_LABELS } from "@/lib/tiers";
+import { cn, formatDate, formatTime } from "@/lib/utils";
+
+export const metadata: Metadata = { title: "Kelola Sesi" };
+
+const STATUS_STYLES: Record<string, string> = {
+  open: "bg-neon/15 text-neon border-neon/30",
+  closed: "bg-amber-500/15 text-amber-300 border-amber-400/30",
+  completed: "bg-white/5 text-zinc-400 border-white/10",
+  cancelled: "bg-rose-500/15 text-rose-300 border-rose-400/30",
+};
+
+export default async function AdminSessionDetailPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ ok?: string; error?: string }>;
+}) {
+  const { id } = await params;
+  const { ok, error } = await searchParams;
+  const session = getSession(Number(id));
+  if (!session) notFound();
+
+  const matches = getSessionMatches(session.id);
+  const allUsers = getApprovedUsers();
+  const joined = session.players.filter((player) => player.status === "joined" || player.status === "attended");
+  const attendedCount = session.players.filter((player) => player.status === "attended").length;
+  const matchPlayers = joined.map((player) => ({ id: player.id, name: player.name, mmr: player.mmr }));
+  const presentIds = new Set(session.players.map((player) => player.id));
+  const addable = allUsers.filter((user) => !presentIds.has(user.id));
+
+  return (
+    <div className="space-y-7">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link href="/admin/sessions" className="inline-flex items-center gap-1.5 text-sm text-zinc-500 transition hover:text-white">
+          <ArrowLeft className="size-4" /> Semua sesi
+        </Link>
+        <Link href={`/sessions/${session.id}`} className="text-xs font-semibold text-zinc-400 hover:text-neon">
+          Lihat halaman publik →
+        </Link>
+      </div>
+
+      {ok && <Alert tone="success">{ok}</Alert>}
+      {error && <Alert tone="error">{error}</Alert>}
+
+      <section className="surface p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className={cn("rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider", STATUS_STYLES[session.status])}>
+                {SESSION_STATUS_LABELS[session.status]}
+              </span>
+              <span className="rounded-full bg-white/5 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+                {LEVEL_LABELS[session.level]}
+              </span>
+            </div>
+            <h1 className="display mt-3 text-4xl leading-none text-white sm:text-5xl">{session.title}</h1>
+            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs text-zinc-400">
+              <span className="inline-flex items-center gap-1.5">
+                <CalendarDays className="size-3.5 text-neon" /> {formatDate(session.date)}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Clock className="size-3.5 text-neon" /> {formatTime(session.start_time)}–{formatTime(session.end_time)}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <MapPin className="size-3.5 text-neon" /> {session.venue} {session.court && `· ${session.court}`}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Users className="size-3.5 text-neon" /> {session.joinedCount}/{session.capacity} · {attendedCount} hadir
+              </span>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {session.status !== "open" && (
+              <form action={setSessionStatusAction}>
+                <input type="hidden" name="sessionId" value={session.id} />
+                <input type="hidden" name="status" value="open" />
+                <button type="submit" className={buttonStyles.outline}>Buka pendaftaran</button>
+              </form>
+            )}
+            {session.status === "open" && (
+              <form action={setSessionStatusAction}>
+                <input type="hidden" name="sessionId" value={session.id} />
+                <input type="hidden" name="status" value="closed" />
+                <button type="submit" className={buttonStyles.dark}>Tutup pendaftaran</button>
+              </form>
+            )}
+            <form action={setSessionStatusAction}>
+              <input type="hidden" name="sessionId" value={session.id} />
+              <input type="hidden" name="status" value="completed" />
+              <ConfirmSubmit message="Tandai sesi ini selesai?" className={cn(buttonStyles.primary, "px-4 py-2 text-xs")}>
+                <Check className="size-3.5" /> Selesai
+              </ConfirmSubmit>
+            </form>
+            <form action={setSessionStatusAction}>
+              <input type="hidden" name="sessionId" value={session.id} />
+              <input type="hidden" name="status" value="cancelled" />
+              <ConfirmSubmit message="Batalkan sesi ini? Peserta tidak otomatis mendapat notifikasi." className={cn(buttonStyles.danger, "px-4 py-2 text-xs")}>
+                <XCircle className="size-3.5" /> Batalkan
+              </ConfirmSubmit>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
+        <div className="space-y-6">
+          <section className="surface p-5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Users className="size-4 text-neon" />
+                <h2 className="text-sm font-bold uppercase tracking-wider text-white">Peserta & kehadiran</h2>
+              </div>
+              <span className="text-xs text-zinc-500">{session.players.length} terdaftar</span>
+            </div>
+
+            {session.players.length > 0 ? (
+              <div className="mt-4 space-y-1.5">
+                {session.players.map((player) => (
+                  <div
+                    key={player.id}
+                    className="flex items-center gap-3 rounded-xl border border-white/5 bg-white/[0.03] px-3 py-2"
+                  >
+                    <Avatar name={player.name} color={player.avatar_color} size="xs" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-xs font-semibold text-white">{player.name}</p>
+                      <p className="text-[10px] text-zinc-500">
+                        {player.mmr} MMR ·{" "}
+                        <span
+                          className={cn(
+                            player.status === "attended"
+                              ? "text-emerald-400"
+                              : player.status === "waitlist"
+                                ? "text-amber-400"
+                                : "text-zinc-500",
+                          )}
+                        >
+                          {player.status}
+                        </span>
+                      </p>
+                    </div>
+                    {player.status === "attended" ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[9px] font-bold uppercase text-emerald-300">
+                        <Check className="size-3" /> Hadir
+                      </span>
+                    ) : (
+                      <form action={markAttendanceAction}>
+                        <input type="hidden" name="sessionId" value={session.id} />
+                        <input type="hidden" name="userId" value={player.id} />
+                        <button type="submit" className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[10px] font-semibold text-zinc-300 transition hover:border-emerald-400/30 hover:text-emerald-300">
+                          Hadir +10
+                        </button>
+                      </form>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-4 rounded-xl border border-dashed border-white/10 py-8 text-center text-xs text-zinc-600">
+                Belum ada peserta.
+              </p>
+            )}
+
+            {addable.length > 0 && (
+              <form action={markAttendanceAction} className="mt-4 flex flex-wrap items-end gap-2 rounded-xl border border-white/5 bg-black/20 p-3">
+                <input type="hidden" name="sessionId" value={session.id} />
+                <div className="min-w-0 flex-1">
+                  <label htmlFor="walkin" className="label">Tambah walk-in / tandai kehadiran</label>
+                  <select id="walkin" name="userId" className="field text-xs" required>
+                    <option value="">Pilih anggota...</option>
+                    {addable.map((user) => (
+                      <option key={user.id} value={user.id}>{user.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <button type="submit" className={buttonStyles.dark}>
+                  <UserPlus className="size-3.5" /> Hadirkan
+                </button>
+              </form>
+            )}
+          </section>
+
+          <section className="surface p-5">
+            <div className="flex items-center gap-2">
+              <Swords className="size-4 text-neon" />
+              <h2 className="text-sm font-bold uppercase tracking-wider text-white">Hasil match</h2>
+              <span className="text-xs text-zinc-500">({matches.length})</span>
+            </div>
+            {matches.length > 0 ? (
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                {matches.map((match) => (
+                  <MatchRow key={match.id} match={match} />
+                ))}
+              </div>
+            ) : (
+              <p className="mt-4 rounded-xl border border-dashed border-white/10 py-8 text-center text-xs text-zinc-600">
+                Belum ada match tercatat untuk sesi ini.
+              </p>
+            )}
+          </section>
+        </div>
+
+        <div className="space-y-6">
+          <section className="surface p-5">
+            <div className="mb-4 flex items-center gap-2">
+              <PlayCircle className="size-4 text-neon" />
+              <h2 className="text-sm font-bold uppercase tracking-wider text-white">Catat match</h2>
+            </div>
+            <RecordMatchForm sessionId={session.id} players={matchPlayers} />
+          </section>
+
+          <section className="surface-soft p-5">
+            <div className="flex items-center gap-2">
+              <Settings2 className="size-4 text-zinc-400" />
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-zinc-400">Info admin</p>
+            </div>
+            <div className="mt-3 space-y-2 text-xs">
+              <p className="flex justify-between text-zinc-500">
+                <span>Kapasitas</span><span className="text-white">{session.capacity} pemain</span>
+              </p>
+              <p className="flex justify-between text-zinc-500">
+                <span>Waitlist</span><span className="text-white">{session.waitlistCount}</span>
+              </p>
+              <p className="flex justify-between text-zinc-500">
+                <span>Hadir</span><span className="text-white">{attendedCount}</span>
+              </p>
+              <p className="flex justify-between text-zinc-500">
+                <span>Match</span><span className="text-white">{matches.length}</span>
+              </p>
+            </div>
+            {session.notes && (
+              <p className="mt-3 rounded-lg border border-white/5 bg-black/20 p-2.5 text-[11px] italic text-zinc-500">
+                “{session.notes}”
+              </p>
+            )}
+            <p className="mt-3 flex items-start gap-1.5 text-[10px] leading-relaxed text-zinc-600">
+              <ShieldCheck className="mt-0.5 size-3.5 shrink-0" /> Menandai hadir memberi +10 poin sekali per sesi.
+            </p>
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+}
