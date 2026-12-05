@@ -6,50 +6,43 @@ import {
   Gift,
   History,
   KeyRound,
+  Palette,
   Settings2,
   ShieldCheck,
-  Ticket,
+  Sparkles,
   Trophy,
-  XCircle,
 } from "lucide-react";
-import { Avatar } from "@/components/avatar";
+import { FramedAvatar, RarityPill, TitleBadge } from "@/components/cosmetics";
 import { PasswordForm } from "@/components/password-form";
 import { ProfileForm } from "@/components/profile-form";
 import { TierBadge } from "@/components/tier-badge";
 import { Alert, buttonStyles, PageHeader, StatCard } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
-import { cancelRedemptionAction } from "@/lib/actions/member";
+import { equipCosmeticAction } from "@/lib/actions/member";
 import {
+  getEquippedCosmetics,
   getLeaderboard,
-  getMyTournamentCount,
   getPointsHistory,
   getUser,
-  getUserRedemptions,
+  getUserItems,
   getUserStats,
 } from "@/lib/queries";
+import { KIND_LABELS } from "@/lib/cosmetics";
 import { nextTier } from "@/lib/tiers";
 import { cn, formatPoints, timeAgo } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Profil Saya" };
-
-const REDEMPTION_STATUS: Record<string, { label: string; className: string }> = {
-  pending: { label: "Menunggu", className: "bg-amber-500/15 text-amber-300" },
-  approved: { label: "Disetujui", className: "bg-sky-500/15 text-sky-300" },
-  fulfilled: { label: "Selesai", className: "bg-emerald-500/15 text-emerald-300" },
-  rejected: { label: "Ditolak", className: "bg-rose-500/15 text-rose-300" },
-  cancelled: { label: "Dibatalkan", className: "bg-white/5 text-zinc-400" },
-};
 
 export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const sessionUser = await requireUser();
   const { ok, error } = await searchParams;
   const user = getUser(sessionUser.id)!;
   const stats = getUserStats(user.id);
-  const matches = getLeaderboard();
-  const rank = matches.findIndex((row) => row.id === user.id) + 1;
-  const tournamentCount = getMyTournamentCount(user.id);
-  const redemptions = getUserRedemptions(user.id);
+  const leaderboard = getLeaderboard();
+  const rank = leaderboard.findIndex((row) => row.id === user.id) + 1;
   const pointsHistory = getPointsHistory(user.id, 20);
+  const items = getUserItems(user.id);
+  const equipped = getEquippedCosmetics(user.id);
   const next = nextTier(user.mmr);
   const winRate = stats.matches > 0 ? Math.round((stats.wins / stats.matches) * 100) : 0;
 
@@ -58,7 +51,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       <PageHeader
         eyebrow="Akun kamu"
         title="Profil Saya"
-        description="Atur identitas, caption, dan pantau poin serta reward yang sudah kamu tukar."
+        description="Atur identitas, caption, kosmetik yang dipakai, dan pantau poinmu."
         action={
           <Link href={`/players/${user.id}`} className={buttonStyles.dark}>
             Lihat profil publik <ArrowUpRight className="size-4" />
@@ -71,9 +64,17 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
 
       <section className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-gradient-to-br from-panel to-[#07100b] p-6">
         <div className="court-lines pointer-events-none absolute inset-0 opacity-30" />
+        <div className="pointer-events-none absolute -right-20 -top-20 size-64 rounded-full bg-neon/10 blur-3xl" />
         <div className="relative flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
           <div className="flex items-center gap-4">
-            <Avatar name={user.name} color={user.avatar_color} size="lg" ring />
+            <FramedAvatar
+              name={user.name}
+              color={user.avatar_color}
+              size="lg"
+              frameKey={equipped.frame?.payload}
+              petEmoji={equipped.pet?.payload}
+              petName={equipped.pet?.name}
+            />
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <TierBadge mmr={user.mmr} />
@@ -87,6 +88,9 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                 )}
               </div>
               <h1 className="display mt-1 text-4xl leading-none text-white">{user.name}</h1>
+              {equipped.title && (
+                <TitleBadge title={equipped.title.payload} rarity={equipped.title.rarity} className="mt-2" />
+              )}
               <p className="mt-1 text-sm italic text-zinc-400">“{user.caption || "Belum ada caption."}”</p>
             </div>
           </div>
@@ -97,7 +101,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
               <p className="display text-4xl leading-none text-amber-300">{formatPoints(user.points)}</p>
             </div>
             <Link href="/rewards" className={buttonStyles.primary}>
-              <Gift className="size-4" /> Tukar
+              <Sparkles className="size-4" /> Toko item
             </Link>
           </div>
         </div>
@@ -107,7 +111,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         <StatCard label="MMR" value={user.mmr} hint={next ? `${next.remaining} ke ${next.next.name}` : "Tier maksimal"} />
         <StatCard label="Match" value={stats.matches} hint={`${stats.wins} menang · ${stats.losses} kalah`} />
         <StatCard label="Win rate" value={`${winRate}%`} hint="Dari total match" />
-        <StatCard label="Turnamen" value={tournamentCount} hint="Total diikuti" />
+        <StatCard label="Koleksi" value={items.length} hint={`${Object.keys(equipped).length} item terpasang`} />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr]">
@@ -138,55 +142,86 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           <section className="surface p-5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Ticket className="size-4 text-amber-300" />
-                <h2 className="text-sm font-bold uppercase tracking-wider text-white">Redeem saya</h2>
+                <Palette className="size-4 text-neon" />
+                <h2 className="text-sm font-bold uppercase tracking-wider text-white">Koleksi cosmetics</h2>
               </div>
               <Link href="/rewards" className="text-[11px] font-bold text-neon hover:underline">
-                Katalog reward
+                Toko item
               </Link>
             </div>
 
-            {redemptions.length > 0 ? (
-              <div className="mt-4 space-y-2">
-                {redemptions.map((redemption) => {
-                  const status = REDEMPTION_STATUS[redemption.status] ?? REDEMPTION_STATUS.pending;
-                  return (
-                    <div
-                      key={redemption.id}
-                      className="flex flex-wrap items-center gap-3 rounded-xl border border-white/5 bg-white/[0.03] p-3"
-                    >
-                      <span className="grid size-10 place-items-center rounded-xl bg-white/5 text-xl">
-                        {redemption.reward_emoji}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-bold text-white">{redemption.reward_name}</p>
-                        <p className="text-[10px] text-zinc-500">
-                          {formatPoints(redemption.cost_points)} poin · {timeAgo(redemption.created_at)}
-                        </p>
-                      </div>
-                      <span className={cn("rounded-full px-2 py-1 text-[10px] font-bold uppercase", status.className)}>
-                        {status.label}
-                      </span>
-                      {redemption.status === "pending" && (
-                        <form action={cancelRedemptionAction}>
-                          <input type="hidden" name="redemptionId" value={redemption.id} />
-                          <button
-                            type="submit"
-                            className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-semibold text-zinc-400 transition hover:bg-rose-500/10 hover:text-rose-300"
-                            title="Batalkan redeem"
-                          >
-                            <XCircle className="size-3.5" /> Batalkan
-                          </button>
-                        </form>
+            <div className="mt-4 grid grid-cols-3 gap-2">
+              {(["frame", "title", "pet"] as const).map((kind) => {
+                const item = equipped[kind];
+                return (
+                  <div key={kind} className="rounded-xl border border-white/5 bg-white/[0.03] p-3">
+                    <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-zinc-500">
+                      {KIND_LABELS[kind]}
+                    </p>
+                    {item ? (
+                      <>
+                        <p className="mt-1.5 truncate text-[11px] font-bold text-white">{item.name}</p>
+                        <div className="mt-1">
+                          <RarityPill rarity={item.rarity} />
+                        </div>
+                      </>
+                    ) : (
+                      <p className="mt-1.5 text-[10px] leading-tight text-zinc-600">Belum dipasang</p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {items.length > 0 ? (
+              <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                {items.map((item) => (
+                  <div
+                    key={item.id}
+                    className={cn(
+                      "flex items-center gap-2.5 rounded-xl border p-2.5",
+                      item.equipped ? "border-neon/25 bg-neon/[0.04]" : "border-white/5 bg-white/[0.03]",
+                    )}
+                  >
+                    <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-black/30">
+                      {item.kind === "frame" ? (
+                        <FramedAvatar name={user.name} color={user.avatar_color} size="xs" frameKey={item.payload} />
+                      ) : item.kind === "title" ? (
+                        <span className="text-sm">✨</span>
+                      ) : (
+                        <span className="text-base">{item.payload}</span>
                       )}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[11px] font-bold text-white">{item.name}</p>
+                      <p className="text-[9px] text-zinc-500">{KIND_LABELS[item.kind]}</p>
                     </div>
-                  );
-                })}
+                    <form action={equipCosmeticAction}>
+                      <input type="hidden" name="itemId" value={item.id} />
+                      <input type="hidden" name="redirectTo" value="/profile" />
+                      <input type="hidden" name="equip" value={item.equipped ? "0" : "1"} />
+                      <button
+                        type="submit"
+                        className={cn(
+                          "rounded-full px-2.5 py-1 text-[9px] font-bold uppercase tracking-wide transition",
+                          item.equipped
+                            ? "bg-white/5 text-zinc-400 hover:bg-white/10"
+                            : "bg-neon/10 text-neon ring-1 ring-neon/20 hover:bg-neon/15",
+                        )}
+                      >
+                        {item.equipped ? "Lepas" : "Pakai"}
+                      </button>
+                    </form>
+                  </div>
+                ))}
               </div>
             ) : (
-              <p className="mt-4 rounded-xl border border-dashed border-white/10 py-8 text-center text-xs text-zinc-600">
-                Belum ada redeem. Kumpulkan poin dan tukar dengan gear di katalog.
-              </p>
+              <div className="mt-4 rounded-xl border border-dashed border-white/10 p-6 text-center">
+                <p className="text-xs text-zinc-500">Koleksi masih kosong.</p>
+                <Link href="/rewards" className={cn(buttonStyles.outline, "mt-3 text-xs")}>
+                  <Sparkles className="size-3.5" /> Cari item pertama
+                </Link>
+              </div>
             )}
           </section>
 

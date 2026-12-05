@@ -1,4 +1,5 @@
 import "server-only";
+import type { CosmeticKind, CosmeticRarity, EquippedCosmetics, EquippedItem } from "./cosmetics";
 import { db } from "./db";
 
 export type PublicUser = {
@@ -57,6 +58,7 @@ export type LeaderboardRow = {
   role: string;
   matches: number;
   wins: number;
+  cosmetics?: EquippedCosmetics;
 };
 
 export type MatchCard = {
@@ -98,12 +100,26 @@ export type Reward = {
   id: number;
   name: string;
   description: string;
-  category: string;
+  kind: CosmeticKind;
+  payload: string;
+  rarity: CosmeticRarity;
   cost_points: number;
-  stock: number;
-  emoji: string;
   active: number;
   created_at: string;
+};
+
+export type UserItem = {
+  id: number;
+  user_id: number;
+  reward_id: number;
+  equipped: number;
+  acquired_at: string;
+  name: string;
+  description: string;
+  kind: CosmeticKind;
+  payload: string;
+  rarity: CosmeticRarity;
+  cost_points: number;
 };
 
 export type Redemption = {
@@ -117,7 +133,9 @@ export type Redemption = {
   processed_at: string | null;
   processed_by: number | null;
   reward_name: string;
-  reward_emoji: string;
+  reward_kind: CosmeticKind;
+  reward_payload: string;
+  reward_rarity: CosmeticRarity;
   user_name: string;
 };
 
@@ -219,6 +237,45 @@ export function getUserSessions(userId: number): SessionWithPlayers[] {
   return attachPlayers(rows);
 }
 
+export function getEquippedCosmeticsForUsers(userIds: number[]): Map<number, EquippedCosmetics> {
+  const map = new Map<number, EquippedCosmetics>();
+  if (userIds.length === 0) return map;
+
+  const placeholders = userIds.map(() => "?").join(",");
+  const rows = db
+    .prepare(
+      `SELECT ui.user_id, r.id, r.name, r.kind, r.payload, r.rarity
+       FROM user_items ui
+       JOIN rewards r ON r.id = ui.reward_id
+       WHERE ui.equipped = 1 AND ui.user_id IN (${placeholders})`,
+    )
+    .all(...userIds) as unknown as {
+    user_id: number;
+    id: number;
+    name: string;
+    kind: CosmeticKind;
+    payload: string;
+    rarity: CosmeticRarity;
+  }[];
+
+  for (const row of rows) {
+    const current = map.get(row.user_id) ?? {};
+    const item: EquippedItem = {
+      id: row.id,
+      name: row.name,
+      payload: row.payload,
+      rarity: row.rarity,
+    };
+    current[row.kind] = item;
+    map.set(row.user_id, current);
+  }
+  return map;
+}
+
+export function getEquippedCosmetics(userId: number): EquippedCosmetics {
+  return getEquippedCosmeticsForUsers([userId]).get(userId) ?? {};
+}
+
 export function getLeaderboard(limit?: number): LeaderboardRow[] {
   const limitSql = limit ? "LIMIT ?" : "";
   const statement = db.prepare(
@@ -233,7 +290,9 @@ export function getLeaderboard(limit?: number): LeaderboardRow[] {
      ORDER BY u.mmr DESC, wins DESC, u.points DESC
      ${limitSql}`,
   );
-  return (limit ? statement.all(limit) : statement.all()) as unknown as LeaderboardRow[];
+  const rows = (limit ? statement.all(limit) : statement.all()) as unknown as LeaderboardRow[];
+  const cosmetics = getEquippedCosmeticsForUsers(rows.map((row) => row.id));
+  return rows.map((row) => ({ ...row, cosmetics: cosmetics.get(row.id) ?? {} }));
 }
 
 export function getUser(id: number): PublicUser | null {
@@ -326,7 +385,10 @@ export function getPointsHistory(userId: number, limit = 25) {
 
 export function getRewards(includeInactive = false): Reward[] {
   return db
-    .prepare(`SELECT * FROM rewards ${includeInactive ? "" : "WHERE active = 1"} ORDER BY cost_points ASC`)
+    .prepare(
+      `SELECT * FROM rewards ${includeInactive ? "" : "WHERE active = 1"}
+       ORDER BY CASE kind WHEN 'frame' THEN 1 WHEN 'title' THEN 2 ELSE 3 END, cost_points ASC`,
+    )
     .all() as unknown as Reward[];
 }
 
@@ -337,7 +399,8 @@ export function getReward(id: number): Reward | null {
 export function getUserRedemptions(userId: number): Redemption[] {
   return db
     .prepare(
-      `SELECT r.*, rw.name AS reward_name, rw.emoji AS reward_emoji, u.name AS user_name
+      `SELECT r.*, rw.name AS reward_name, rw.kind AS reward_kind, rw.payload AS reward_payload,
+              rw.rarity AS reward_rarity, u.name AS user_name
        FROM redemptions r
        JOIN rewards rw ON rw.id = r.reward_id
        JOIN users u ON u.id = r.user_id
@@ -350,13 +413,28 @@ export function getUserRedemptions(userId: number): Redemption[] {
 export function getAllRedemptions(): Redemption[] {
   return db
     .prepare(
-      `SELECT r.*, rw.name AS reward_name, rw.emoji AS reward_emoji, u.name AS user_name
+      `SELECT r.*, rw.name AS reward_name, rw.kind AS reward_kind, rw.payload AS reward_payload,
+              rw.rarity AS reward_rarity, u.name AS user_name
        FROM redemptions r
        JOIN rewards rw ON rw.id = r.reward_id
        JOIN users u ON u.id = r.user_id
-       ORDER BY CASE r.status WHEN 'pending' THEN 1 WHEN 'approved' THEN 2 ELSE 3 END, r.created_at DESC`,
+       ORDER BY r.created_at DESC, r.id DESC`,
     )
     .all() as unknown as Redemption[];
+}
+
+export function getUserItems(userId: number): UserItem[] {
+  return db
+    .prepare(
+      `SELECT ui.id, ui.user_id, ui.reward_id, ui.equipped, ui.acquired_at,
+              r.name, r.description, r.kind, r.payload, r.rarity, r.cost_points
+       FROM user_items ui
+       JOIN rewards r ON r.id = ui.reward_id
+       WHERE ui.user_id = ?
+       ORDER BY CASE r.kind WHEN 'frame' THEN 1 WHEN 'title' THEN 2 ELSE 3 END,
+                ui.equipped DESC, r.cost_points ASC`,
+    )
+    .all(userId) as unknown as UserItem[];
 }
 
 export function getTournaments(type?: string): Tournament[] {
@@ -484,7 +562,8 @@ export function getAdminOverview() {
         (SELECT COUNT(*) FROM users WHERE status = 'approved') AS members,
         (SELECT COUNT(*) FROM play_sessions WHERE date >= date('now') AND status = 'open') AS upcoming_sessions,
         (SELECT COUNT(*) FROM matches WHERE played_at >= date('now', 'start of month')) AS matches_this_month,
-        (SELECT COUNT(*) FROM redemptions WHERE status = 'pending') AS pending_redemptions,
+        (SELECT COUNT(*) FROM redemptions WHERE status = 'fulfilled') AS purchases_total,
+        (SELECT COUNT(*) FROM redemptions WHERE status = 'fulfilled' AND created_at >= date('now', 'start of month')) AS purchases_this_month,
         (SELECT COUNT(*) FROM tournaments WHERE status IN ('registration', 'ongoing')) AS active_tournaments`,
     )
     .get() as {
@@ -492,7 +571,8 @@ export function getAdminOverview() {
     members: number;
     upcoming_sessions: number;
     matches_this_month: number;
-    pending_redemptions: number;
+    purchases_total: number;
+    purchases_this_month: number;
     active_tournaments: number;
   };
 }

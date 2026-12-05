@@ -1,9 +1,11 @@
 import { getCurrentUser } from "@/lib/auth";
+import { getEquippedCosmetics } from "@/lib/queries";
 import { HeaderNav } from "./header-nav";
 import { Logo } from "./logo";
 
 export async function SiteHeader() {
   const sessionUser = await getCurrentUser();
+  const equipped = sessionUser ? getEquippedCosmetics(sessionUser.id) : {};
   const user = sessionUser
     ? {
         id: sessionUser.id,
@@ -11,6 +13,9 @@ export async function SiteHeader() {
         role: sessionUser.role,
         avatar_color: sessionUser.avatar_color,
         points: sessionUser.points,
+        frame: equipped.frame?.payload,
+        pet: equipped.pet?.payload,
+        petName: equipped.pet?.name,
       }
     : null;
 

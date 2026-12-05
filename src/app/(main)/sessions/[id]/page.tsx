@@ -311,7 +311,7 @@ export default async function SessionDetailPage({
               <span className="font-bold text-amber-300">+5</span>
             </p>
             <Link href="/rewards" className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-neon hover:underline">
-              Tukar poin jadi gear <CalendarDays className="size-3" />
+              Tukar poin jadi item <CalendarDays className="size-3" />
             </Link>
           </div>
         </aside>

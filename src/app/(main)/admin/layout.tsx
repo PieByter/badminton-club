@@ -19,7 +19,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               <p className="text-xs font-semibold text-white">{admin.name}</p>
             </div>
           </div>
-          <AdminNav pending={overview.pending_users} redemptions={overview.pending_redemptions} />
+          <AdminNav pending={overview.pending_users} />
         </div>
         <Link
           href="/"

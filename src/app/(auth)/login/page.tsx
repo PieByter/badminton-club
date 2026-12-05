@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Masuk" };
 const HIGHLIGHTS = [
   { icon: Users, text: "Booking sesi main & lihat siapa aja yang ikut" },
   { icon: Trophy, text: "Ranking MMR, tier, dan statistik performa" },
-  { icon: Sparkles, text: "Kumpulkan poin, tukar dengan gear badminton" },
+  { icon: Sparkles, text: "Kumpulkan poin, tukar dengan frame, title, dan pet" },
 ];
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
@@ -28,7 +28,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             CALLING.
           </h1>
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-zinc-400">
-            Masuk ke markas Smash Club. Atur jadwal main, pantau ranking, dan rebut poin untuk gear impianmu.
+            Masuk ke markas Smash Club. Atur jadwal main, pantau ranking, dan kumpulkan poin untuk item profil keren.
           </p>
         </div>
 

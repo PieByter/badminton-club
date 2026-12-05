@@ -7,7 +7,7 @@ export const metadata: Metadata = {
     template: "%s · Smash Club",
   },
   description:
-    "Sistem komunitas badminton: booking sesi main, approval anggota, ranking MMR, poin reward, dan turnamen bulanan/tahunan.",
+    "Sistem komunitas badminton: booking sesi main, approval anggota, ranking MMR, poin & cosmetics, dan turnamen bulanan/tahunan.",
   applicationName: "Smash Club",
   keywords: ["badminton", "komunitas badminton", "booking lapangan", "turnamen", "MMR"],
 };

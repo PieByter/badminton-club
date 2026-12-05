@@ -15,16 +15,20 @@ import {
 } from "lucide-react";
 import type { SessionUser } from "@/lib/auth";
 
-type HeaderUser = Pick<SessionUser, "id" | "name" | "role" | "avatar_color" | "points">;
+type HeaderUser = Pick<SessionUser, "id" | "name" | "role" | "avatar_color" | "points"> & {
+  frame?: string;
+  pet?: string;
+  petName?: string;
+};
 import { logoutAction } from "@/lib/actions/auth";
 import { cn, formatPoints } from "@/lib/utils";
-import { Avatar } from "./avatar";
+import { FramedAvatar } from "./cosmetics";
 
 const NAV_ITEMS = [
   { href: "/sessions", label: "Jadwal Main", icon: CalendarDays },
   { href: "/leaderboard", label: "Ranking", icon: Users },
   { href: "/tournaments", label: "Turnamen", icon: Trophy },
-  { href: "/rewards", label: "Rewards", icon: Gift },
+  { href: "/rewards", label: "Cosmetics", icon: Gift },
 ];
 
 function isActive(pathname: string, href: string) {
@@ -77,7 +81,14 @@ export function HeaderNav({ user }: { user: HeaderUser | null }) {
               href="/profile"
               className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] py-1 pl-1 pr-3 transition hover:border-white/20"
             >
-              <Avatar name={user.name} color={user.avatar_color} size="sm" />
+              <FramedAvatar
+                name={user.name}
+                color={user.avatar_color}
+                size="sm"
+                frameKey={user.frame}
+                petEmoji={user.pet}
+                petName={user.petName}
+              />
               <span className="max-w-28 truncate text-sm font-semibold text-white">{user.name.split(" ")[0]}</span>
             </Link>
             <form action={logoutAction}>
@@ -129,7 +140,14 @@ export function HeaderNav({ user }: { user: HeaderUser | null }) {
           {user ? (
             <>
               <Link href="/profile" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-zinc-300 hover:bg-white/5">
-                <Avatar name={user.name} color={user.avatar_color} size="xs" />
+                <FramedAvatar
+                  name={user.name}
+                  color={user.avatar_color}
+                  size="xs"
+                  frameKey={user.frame}
+                  petEmoji={user.pet}
+                  petName={user.petName}
+                />
                 <span className="min-w-0 flex-1 truncate">{user.name}</span>
                 <span className="text-xs font-bold text-amber-300">{formatPoints(user.points)} poin</span>
               </Link>

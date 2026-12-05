@@ -611,59 +611,217 @@ recordMatch({
 });
 
 const insertReward = db.prepare(
-  "INSERT INTO rewards (name, description, category, cost_points, stock, emoji, active, created_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?)",
+  `INSERT INTO rewards (name, description, kind, payload, rarity, cost_points, active, created_at)
+   VALUES (?, ?, ?, ?, ?, ?, 1, ?)`,
 );
 
 const rewards = [
-  ["Yonex Astrox 88D Pro", "Raket attack-oriented untuk pemain offensive. 4U, grip G5.", "racket", 2000, 1, "🏸", -25],
-  ["Yonex Nanoray 10F", "Raket ringan dan ramah pemula, cocok untuk main santai.", "racket", 900, 2, "🏸", -25],
-  ["Yonex BG65 String", "Senar durable favorit semua orang. Include jasa pasang.", "string", 300, 8, "🧵", -24],
-  ["Shuttlecock AS-30 (tube)", "Satu tube isi 12 shuttlecock bulu asli.", "shuttlecock", 350, 6, "🪶", -22],
-  ["Grip Tourna Tacky", "Grip tacky anti-slip, satu pack isi 3.", "other", 120, 12, "🧤", -20],
-  ["Jersey SMASH Club 2026", "Jersey resmi klub, dry-fit, ukuran M–XL.", "apparel", 750, 5, "👕", -18],
-  ["Gold Ace Profile Frame", "Frame emas eksklusif untuk avatar profil dan kartu pemain.", "profile", 500, 10, "🖼️", -16],
-  ["Handuk Sport Smash", "Handuk microfiber ukuran 40×80 cm.", "other", 200, 4, "🧺", -15],
-  ["Voucher Stringing", "Voucher pasang senar gratis di partner stringer klub.", "string", 400, 3, "🎟️", -12],
+  {
+    name: "Neon Circuit",
+    description: "Frame avatar bergaris neon hijau dengan glow tipis. Cocok untuk yang suka tampil beda.",
+    kind: "frame",
+    payload: "neon",
+    rarity: "common",
+    cost: 150,
+    created: -24,
+  },
+  {
+    name: "Golden Ace",
+    description: "Frame emas untuk pemain yang sudah naik level. Kilauannya bikin avatar langsung standout.",
+    kind: "frame",
+    payload: "gold",
+    rarity: "rare",
+    cost: 400,
+    created: -22,
+  },
+  {
+    name: "Frost Diamond",
+    description: "Frame es biru dengan gradasi dingin. Tenang di luar, mematikan di lapangan.",
+    kind: "frame",
+    payload: "frost",
+    rarity: "rare",
+    cost: 350,
+    created: -20,
+  },
+  {
+    name: "Shadow Court",
+    description: "Frame gelap dengan aksen metalik. Untuk pemain yang tidak banyak bicara tapi banyak menang.",
+    kind: "frame",
+    payload: "shadow",
+    rarity: "epic",
+    cost: 600,
+    created: -18,
+  },
+  {
+    name: "Inferno Smash",
+    description: "Frame api merah-oranye dengan glow hangat. Setiap smash terasa lebih panas.",
+    kind: "frame",
+    payload: "inferno",
+    rarity: "epic",
+    cost: 750,
+    created: -16,
+  },
+  {
+    name: "Galaxy Legend",
+    description: "Frame legendaris dengan gradasi galaxy. Hanya untuk yang serius mengoleksi cosmetic.",
+    kind: "frame",
+    payload: "galaxy",
+    rarity: "legendary",
+    cost: 1200,
+    created: -14,
+  },
+  {
+    name: "Net Ninja",
+    description: "Title untuk spesialis depan net. Cepat, senyap, dan sering bikin lawan salah posisi.",
+    kind: "title",
+    payload: "Net Ninja",
+    rarity: "rare",
+    cost: 100,
+    created: -13,
+  },
+  {
+    name: "The Wall",
+    description: "Title untuk pemain bertahan yang susah ditembus. Lawan boleh smash, bola tetap balik.",
+    kind: "title",
+    payload: "The Wall",
+    rarity: "rare",
+    cost: 150,
+    created: -12,
+  },
+  {
+    name: "Court Wizard",
+    description: "Title untuk yang jago mengatur tempo dan placement. Sihirnya ada di wrist.",
+    kind: "title",
+    payload: "Court Wizard",
+    rarity: "epic",
+    cost: 250,
+    created: -11,
+  },
+  {
+    name: "Rally Master",
+    description: "Title untuk pemain yang betah rally panjang dan tidak gampang mati sendiri.",
+    kind: "title",
+    payload: "Rally Master",
+    rarity: "epic",
+    cost: 350,
+    created: -10,
+  },
+  {
+    name: "Smash King",
+    description: "Title tertinggi untuk raja lapangan. Dipakai oleh yang berani mengambil semua bola.",
+    kind: "title",
+    payload: "Smash King",
+    rarity: "legendary",
+    cost: 800,
+    created: -9,
+  },
+  {
+    name: "Shuttle Chick",
+    description: "Pet anak shuttlecock yang lucu. Ikut menemani avatar ke mana pun kamu main.",
+    kind: "pet",
+    payload: "🐥",
+    rarity: "common",
+    cost: 200,
+    created: -8,
+  },
+  {
+    name: "Court Cat",
+    description: "Kucing lapangan yang santai tapi cepat. Suka duduk di pinggir court sambil mengawasi.",
+    kind: "pet",
+    payload: "🐱",
+    rarity: "rare",
+    cost: 350,
+    created: -7,
+  },
+  {
+    name: "Feather Fox",
+    description: "Rubah bulu halus dengan insting kompetitif. Teman main yang bikin profil makin hidup.",
+    kind: "pet",
+    payload: "🦊",
+    rarity: "epic",
+    cost: 600,
+    created: -6,
+  },
+  {
+    name: "Smash Dragon",
+    description: "Pet legendaris berbentuk naga kecil. Konon muncul saat kamu menang rubber set.",
+    kind: "pet",
+    payload: "🐉",
+    rarity: "legendary",
+    cost: 1500,
+    created: -5,
+  },
 ];
 
-const rewardIds = [];
-for (const [name, description, category, cost, stock, emoji, created] of rewards) {
-  rewardIds.push(
-    Number(
-      insertReward.run(name, description, category, cost, stock, emoji, stamp(dateOffset(created), "10:00:00"))
-        .lastInsertRowid,
-    ),
+const rewardIds = new Map();
+for (const reward of rewards) {
+  const id = Number(
+    insertReward.run(
+      reward.name,
+      reward.description,
+      reward.kind,
+      reward.payload,
+      reward.rarity,
+      reward.cost,
+      stamp(dateOffset(reward.created), "10:00:00"),
+    ).lastInsertRowid,
   );
+  rewardIds.set(reward.name, id);
 }
 
-function redeem(handle, rewardIndex, status, daysAgo) {
-  const [name, , , cost] = rewards[rewardIndex];
-  const rewardId = rewardIds[rewardIndex];
+function seedPurchase(handle, itemName, daysAgo = -2) {
+  const reward = rewards.find((item) => item.name === itemName);
+  if (!reward) return;
   const userId = ids[handle];
-  db.prepare("UPDATE rewards SET stock = stock - 1 WHERE id = ?").run(rewardId);
+  const fresh = db.prepare("SELECT points FROM users WHERE id = ?").get(userId);
+  if (fresh.points < reward.cost) {
+    console.warn(`⚠️  ${handle} tidak cukup poin untuk ${itemName}, dilewati.`);
+    return;
+  }
+
+  const acquiredAt = stamp(dateOffset(daysAgo), "15:00:00");
+  db.prepare(
+    `UPDATE user_items SET equipped = 0
+     WHERE user_id = ? AND reward_id IN (SELECT id FROM rewards WHERE kind = ?)`,
+  ).run(userId, reward.kind);
+
+  db.prepare("INSERT INTO user_items (user_id, reward_id, equipped, acquired_at) VALUES (?, ?, 1, ?)").run(
+    userId,
+    rewardIds.get(itemName),
+    acquiredAt,
+  );
+
   const redemptionId = Number(
     db
       .prepare(
-        "INSERT INTO redemptions (user_id, reward_id, cost_points, status, created_at, processed_at, processed_by) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        `INSERT INTO redemptions (user_id, reward_id, cost_points, status, note, created_at, processed_at, processed_by)
+         VALUES (?, ?, ?, 'fulfilled', 'Pembelian cosmetics', ?, ?, ?)`,
       )
       .run(
         userId,
-        rewardId,
-        cost,
-        status,
-        stamp(dateOffset(daysAgo), "14:00:00"),
-        status === "pending" ? null : stamp(dateOffset(daysAgo), "16:00:00"),
-        status === "pending" ? null : adminId,
+        rewardIds.get(itemName),
+        reward.cost,
+        acquiredAt,
+        acquiredAt,
+        adminId,
       ).lastInsertRowid,
   );
-  award(userId, -cost, "redemption", `Redeem: ${name}`, {
+
+  award(userId, -reward.cost, "redemption", `Beli: ${reward.name}`, {
     redemptionId,
-    createdAt: stamp(dateOffset(daysAgo), "14:00:00"),
+    createdAt: acquiredAt,
   });
 }
 
-redeem("budi", 6, "pending", -1);
-redeem("siti", 4, "fulfilled", -6);
+seedPurchase("budi", "Neon Circuit", -4);
+seedPurchase("budi", "Net Ninja", -4);
+seedPurchase("budi", "Shuttle Chick", -3);
+seedPurchase("rizky", "Golden Ace", -3);
+seedPurchase("andi", "Court Wizard", -2);
+seedPurchase("rian", "The Wall", -2);
+seedPurchase("kevin", "Frost Diamond", -1);
+seedPurchase("siti", "Net Ninja", -1);
+seedPurchase("yoga", "Net Ninja", -1);
 
 const counts = db
   .prepare(

@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import { CalendarPlus, Plus, Save, Trophy } from "lucide-react";
 import { createRewardAction, createSessionAction, createTournamentAction, recordMatchAction } from "@/lib/actions/admin";
 import type { ActionState } from "@/lib/actions/types";
-import { REWARD_CATEGORY_LABELS } from "@/lib/tiers";
+import { FRAME_KEYS, FRAME_STYLES, RARITY_LABELS } from "@/lib/cosmetics";
 import { Alert } from "../ui";
 import { SubmitButton } from "../submit-button";
 
@@ -241,52 +241,95 @@ export function CreateTournamentForm() {
 
 export function CreateRewardForm() {
   const [state, formAction] = useActionState<ActionState, FormData>(createRewardAction, null);
+  const [kind, setKind] = useState<"frame" | "title" | "pet">("title");
 
   return (
     <form action={formAction} className="space-y-4">
-      <div className="grid grid-cols-[5rem_1fr] gap-3">
-        <div>
-          <label htmlFor="r-emoji" className="label">Emoji</label>
-          <input id="r-emoji" name="emoji" required defaultValue="🎁" maxLength={8} className="field text-center text-xl" />
-        </div>
-        <div>
-          <label htmlFor="r-name" className="label">Nama reward</label>
-          <input id="r-name" name="name" required placeholder="Senar Yonex BG65" className="field" />
-        </div>
+      <div>
+        <label htmlFor="r-name" className="label">Nama item</label>
+        <input id="r-name" name="name" required placeholder="Golden Ace / Net Ninja / Court Cat" className="field" />
       </div>
 
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label htmlFor="r-category" className="label">Kategori</label>
-          <select id="r-category" name="category" defaultValue="string" className="field">
-            {Object.entries(REWARD_CATEGORY_LABELS).map(([value, label]) => (
+          <label htmlFor="r-kind" className="label">Tipe item</label>
+          <select
+            id="r-kind"
+            name="kind"
+            value={kind}
+            onChange={(event) => setKind(event.target.value as "frame" | "title" | "pet")}
+            className="field"
+          >
+            <option value="frame">Frame avatar</option>
+            <option value="title">Special title</option>
+            <option value="pet">Pet</option>
+          </select>
+        </div>
+        <div>
+          <label htmlFor="r-rarity" className="label">Rarity</label>
+          <select id="r-rarity" name="rarity" defaultValue="common" className="field">
+            {Object.entries(RARITY_LABELS).map(([value, label]) => (
               <option key={value} value={value}>{label}</option>
             ))}
           </select>
         </div>
-        <div>
-          <label htmlFor="r-cost" className="label">Harga (poin)</label>
-          <input id="r-cost" name="costPoints" type="number" min={10} defaultValue={300} className="field" />
-        </div>
-        <div>
-          <label htmlFor="r-stock" className="label">Stok</label>
-          <input id="r-stock" name="stock" type="number" min={0} defaultValue={5} className="field" />
-        </div>
-        <div>
-          <label htmlFor="r-cat-display" className="label">Status</label>
-          <div className="field flex items-center text-xs text-zinc-400">Aktif setelah dibuat</div>
-        </div>
+      </div>
+
+      <div>
+        <label htmlFor="r-payload" className="label">
+          {kind === "frame" ? "Style frame" : kind === "title" ? "Teks title" : "Emoji pet"}
+        </label>
+        {kind === "frame" ? (
+          <select id="r-payload" name="payload" className="field">
+            {FRAME_KEYS.map((key) => (
+              <option key={key} value={key}>{FRAME_STYLES[key].label}</option>
+            ))}
+          </select>
+        ) : kind === "title" ? (
+          <input
+            id="r-payload"
+            name="payload"
+            required
+            maxLength={24}
+            placeholder="Contoh: Net Ninja"
+            className="field"
+          />
+        ) : (
+          <div className="grid grid-cols-[5rem_1fr] gap-3">
+            <input
+              id="r-payload"
+              name="payload"
+              required
+              maxLength={8}
+              defaultValue="🐥"
+              className="field text-center text-xl"
+            />
+            <p className="flex items-center text-[11px] leading-relaxed text-zinc-500">
+              Emoji ini tampil sebagai pet di dekat avatar.
+            </p>
+          </div>
+        )}
+        {kind === "frame" && (
+          <p className="mt-1.5 text-[10px] text-zinc-600">
+            Preview frame: {FRAME_STYLES.neon.label} dan lainnya tersedia otomatis di toko.
+          </p>
+        )}
+      </div>
+
+      <div>
+        <label htmlFor="r-cost" className="label">Harga (poin)</label>
+        <input id="r-cost" name="costPoints" type="number" min={10} defaultValue={150} className="field" />
       </div>
 
       <div>
         <label htmlFor="r-desc" className="label">Deskripsi</label>
-        <textarea id="r-desc" name="description" rows={2} placeholder="Detail ukuran, warna, atau cara klaim..." className="field resize-none" />
+        <textarea id="r-desc" name="description" rows={2} placeholder="Ceritakan tampilan item ini..." className="field resize-none" />
       </div>
 
       {state?.error && <Alert tone="error">{state.error}</Alert>}
 
       <SubmitButton className="w-full" pendingText="Menambahkan...">
-        <Plus className="size-4" /> Tambah reward
+        <Plus className="size-4" /> Tambah item
       </SubmitButton>
     </form>
   );

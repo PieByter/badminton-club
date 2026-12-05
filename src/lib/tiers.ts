@@ -147,11 +147,4 @@ export const TOURNAMENT_FORMAT_LABELS: Record<string, string> = {
   mixed: "Mixed doubles",
 };
 
-export const REWARD_CATEGORY_LABELS: Record<string, string> = {
-  racket: "Raket",
-  string: "Senar",
-  shuttlecock: "Shuttlecock",
-  apparel: "Apparel",
-  profile: "Profil",
-  other: "Lainnya",
-};
+

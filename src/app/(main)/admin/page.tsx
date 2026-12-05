@@ -4,10 +4,10 @@ import {
   CalendarPlus,
   Check,
   ChevronRight,
-  Gift,
   LayoutDashboard,
   ShieldCheck,
-  Ticket,
+  ShoppingBag,
+  Sparkles,
   Trophy,
   UserCheck,
   Users,
@@ -34,7 +34,7 @@ export default async function AdminDashboardPage() {
   const pending = getPendingUsers();
   const sessions = getUpcomingSessions(4);
   const recentMatches = getRecentMatches(4);
-  const redemptions = getAllRedemptions().filter((redemption) => redemption.status === "pending").slice(0, 4);
+  const purchases = getAllRedemptions().slice(0, 4);
   const tournaments = getTournaments().filter((tournament) => tournament.status !== "completed");
 
   return (
@@ -55,7 +55,7 @@ export default async function AdminDashboardPage() {
         <StatCard label="Anggota" value={overview.members} icon={<Users className="size-4" />} />
         <StatCard label="Sesi aktif" value={overview.upcoming_sessions} icon={<CalendarPlus className="size-4" />} />
         <StatCard label="Match bulan ini" value={overview.matches_this_month} icon={<LayoutDashboard className="size-4" />} />
-        <StatCard label="Redeem pending" value={overview.pending_redemptions} icon={<Ticket className="size-4" />} />
+        <StatCard label="Pembelian bulan ini" value={overview.purchases_this_month} icon={<ShoppingBag className="size-4" />} />
         <StatCard label="Turnamen aktif" value={overview.active_tournaments} icon={<Trophy className="size-4" />} />
       </div>
 
@@ -113,27 +113,29 @@ export default async function AdminDashboardPage() {
         <section className="surface p-5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Gift className="size-4 text-amber-300" />
-              <h2 className="text-sm font-bold uppercase tracking-wider text-white">Antrian redeem</h2>
+              <ShoppingBag className="size-4 text-amber-300" />
+              <h2 className="text-sm font-bold uppercase tracking-wider text-white">Pembelian terbaru</h2>
             </div>
             <Link href="/admin/redemptions" className="text-[11px] font-bold text-neon hover:underline">
-              Proses
+              Lihat semua
             </Link>
           </div>
 
-          {redemptions.length > 0 ? (
+          {purchases.length > 0 ? (
             <div className="mt-4 space-y-2">
-              {redemptions.map((redemption) => (
+              {purchases.map((purchase) => (
                 <Link
-                  key={redemption.id}
+                  key={purchase.id}
                   href="/admin/redemptions"
                   className="flex items-center gap-3 rounded-xl border border-white/5 bg-white/[0.03] p-3 transition hover:border-amber-400/20"
                 >
-                  <span className="grid size-9 place-items-center rounded-lg bg-white/5 text-lg">{redemption.reward_emoji}</span>
+                  <span className="grid size-9 place-items-center rounded-lg bg-white/5 text-lg">
+                    {purchase.reward_kind === "pet" ? purchase.reward_payload : purchase.reward_kind === "title" ? "✨" : "🖼️"}
+                  </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-bold text-white">{redemption.reward_name}</p>
+                    <p className="truncate text-xs font-bold text-white">{purchase.reward_name}</p>
                     <p className="text-[10px] text-zinc-500">
-                      {redemption.user_name} · {redemption.cost_points} poin
+                      {purchase.user_name} · {purchase.cost_points} poin
                     </p>
                   </div>
                   <ChevronRight className="size-4 text-zinc-600" />
@@ -142,7 +144,7 @@ export default async function AdminDashboardPage() {
             </div>
           ) : (
             <div className="mt-4 flex items-center gap-2 rounded-xl border border-dashed border-white/10 p-6 text-xs text-zinc-500">
-              <Check className="size-4 text-emerald-400" /> Tidak ada redeem yang menunggu.
+              <Check className="size-4 text-emerald-400" /> Belum ada pembelian item.
             </div>
           )}
 
@@ -151,7 +153,7 @@ export default async function AdminDashboardPage() {
               <Trophy className="size-3.5" /> Turnamen
             </Link>
             <Link href="/admin/rewards" className={buttonStyles.dark}>
-              <Gift className="size-3.5" /> Rewards
+              <Sparkles className="size-3.5" /> Cosmetics
             </Link>
           </div>
         </section>

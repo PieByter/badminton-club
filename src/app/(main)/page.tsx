@@ -9,12 +9,13 @@ import {
   Medal,
   ShieldCheck,
   Sparkles,
+  Star,
   Swords,
   Trophy,
   Users,
   Zap,
 } from "lucide-react";
-import { Avatar } from "@/components/avatar";
+import { FramedAvatar, TitleBadge } from "@/components/cosmetics";
 import { MatchRow } from "@/components/match-card";
 import { SessionCard } from "@/components/session-card";
 import { TierBadge } from "@/components/tier-badge";
@@ -37,7 +38,10 @@ export default function HomePage() {
   const leaderboard = getLeaderboard(5);
   const allLeaderboard = getLeaderboard();
   const tournaments = getTournaments().filter((t) => t.status === "registration" || t.status === "ongoing");
-  const rewards = getRewards().slice(0, 4);
+  const allRewards = getRewards();
+  const rewards = ["Neon Circuit", "Net Ninja", "Shuttle Chick", "Golden Ace"]
+    .map((name) => allRewards.find((reward) => reward.name === name))
+    .filter((reward): reward is (typeof allRewards)[number] => Boolean(reward));
   const recentMatches = getRecentMatches(3);
   const leader = leaderboard[0];
 
@@ -110,11 +114,26 @@ export default function HomePage() {
                 <>
                   <div className="mt-5 flex items-end justify-between">
                     <div className="flex items-center gap-4">
-                      <Avatar name={leader.name} color={leader.avatar_color} size="lg" ring />
+                      <FramedAvatar
+                        name={leader.name}
+                        color={leader.avatar_color}
+                        size="lg"
+                        frameKey={leader.cosmetics?.frame?.payload}
+                        petEmoji={leader.cosmetics?.pet?.payload}
+                        petName={leader.cosmetics?.pet?.name}
+                      />
                       <div>
                         <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Top rank</p>
                         <p className="display text-3xl leading-none text-white">{leader.name}</p>
-                        <TierBadge mmr={leader.mmr} className="mt-2" />
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                          <TierBadge mmr={leader.mmr} />
+                          {leader.cosmetics?.title && (
+                            <TitleBadge
+                              title={leader.cosmetics.title.payload}
+                              rarity={leader.cosmetics.title.rarity}
+                            />
+                          )}
+                        </div>
                       </div>
                     </div>
                     <span className="display text-5xl leading-none text-white/10">#1</span>
@@ -262,7 +281,14 @@ export default function HomePage() {
                     >
                       {index + 1}
                     </span>
-                    <Avatar name={player.name} color={player.avatar_color} size="sm" />
+                    <FramedAvatar
+                      name={player.name}
+                      color={player.avatar_color}
+                      size="sm"
+                      frameKey={player.cosmetics?.frame?.payload}
+                      petEmoji={player.cosmetics?.pet?.payload}
+                      petName={player.cosmetics?.pet?.name}
+                    />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-bold text-white transition group-hover:text-neon">
                         {player.name}
@@ -342,9 +368,9 @@ export default function HomePage() {
       <section>
         <SectionHeading
           index="04"
-          eyebrow="Rewards"
-          title="Poin jadi gear"
-          description="Kumpulkan poin dari tiap sesi dan match, tukar dengan raket, senar, shuttlecock, dan lainnya."
+          eyebrow="Cosmetic shop"
+          title="Poin jadi identitas"
+          description="Kumpulkan poin dari tiap sesi dan match, tukar dengan frame avatar, special title, dan pet."
           href="/rewards"
         />
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -355,11 +381,17 @@ export default function HomePage() {
               className="surface group p-4 transition hover:border-neon/30 hover:bg-panel-2"
             >
               <div className="flex items-start justify-between">
-                <span className="grid size-12 place-items-center rounded-2xl bg-white/5 text-2xl transition group-hover:scale-110">
-                  {reward.emoji}
+                <span className="grid size-12 place-items-center rounded-2xl bg-white/5 transition group-hover:scale-110">
+                  {reward.kind === "frame" ? (
+                    <FramedAvatar name="SC" size="sm" frameKey={reward.payload} />
+                  ) : reward.kind === "title" ? (
+                    <Star className="size-5 text-neon" />
+                  ) : (
+                    <span className="text-2xl">{reward.payload}</span>
+                  )}
                 </span>
                 <span className="rounded-full bg-white/5 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-zinc-500">
-                  Stok {reward.stock}
+                  {reward.kind === "frame" ? "Frame" : reward.kind === "title" ? "Title" : "Pet"}
                 </span>
               </div>
               <p className="mt-3 line-clamp-2 text-sm font-bold leading-snug text-white">{reward.name}</p>

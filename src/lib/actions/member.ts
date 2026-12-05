@@ -7,6 +7,7 @@ import { hashPassword, invalidateOtherSessions, requireUser, verifyPassword } fr
 import { db, transaction } from "@/lib/db";
 import { awardPoints } from "@/lib/points";
 import { AVATAR_COLOR_KEYS } from "@/lib/tiers";
+import { isInternalPath } from "@/lib/utils";
 import type { ActionState } from "./types";
 
 export async function joinSessionAction(formData: FormData) {
@@ -164,65 +165,100 @@ export async function changePasswordAction(_prev: ActionState, formData: FormDat
   return { success: "Password berhasil diganti. Gunakan password baru saat login berikutnya." };
 }
 
-export async function redeemRewardAction(formData: FormData) {
+function revalidateCosmetics(userId: number) {
+  revalidatePath("/rewards");
+  revalidatePath("/profile");
+  revalidatePath("/leaderboard");
+  revalidatePath(`/players/${userId}`);
+  revalidatePath("/");
+  revalidatePath("/", "layout");
+}
+
+export async function purchaseCosmeticAction(formData: FormData) {
   const user = await requireUser();
   const rewardId = Number(formData.get("rewardId"));
 
-  const reward = db.prepare("SELECT * FROM rewards WHERE id = ? AND active = 1").get(rewardId) as
-    | { id: number; name: string; cost_points: number; stock: number }
+  const reward = db
+    .prepare("SELECT id, name, kind, cost_points FROM rewards WHERE id = ? AND active = 1")
+    .get(rewardId) as
+    | { id: number; name: string; kind: "frame" | "title" | "pet"; cost_points: number }
     | undefined;
 
-  if (!reward) redirect("/rewards?error=Reward+tidak+tersedia");
-  if (reward.stock <= 0) redirect("/rewards?error=Stok+reward+habis");
+  if (!reward) redirect("/rewards?error=Item+tidak+tersedia");
+
+  const owned = db
+    .prepare("SELECT id FROM user_items WHERE user_id = ? AND reward_id = ?")
+    .get(user.id, reward.id);
+  if (owned) redirect("/rewards?error=Kamu+sudah+memiliki+item+ini");
 
   const fresh = db.prepare("SELECT points FROM users WHERE id = ?").get(user.id) as { points: number };
   if (fresh.points < reward.cost_points) {
-    redirect("/rewards?error=Poin+kamu+belum+cukup+untuk+reward+ini");
+    redirect("/rewards?error=Poin+kamu+belum+cukup+untuk+item+ini");
   }
 
-  const redemptionId = transaction(() => {
-    db.prepare("UPDATE rewards SET stock = stock - 1 WHERE id = ? AND stock > 0").run(reward.id);
-    const result = db
-      .prepare("INSERT INTO redemptions (user_id, reward_id, cost_points, status) VALUES (?, ?, ?, 'pending')")
-      .run(user.id, reward.id, reward.cost_points);
-    const id = Number(result.lastInsertRowid);
-    awardPoints(user.id, -reward.cost_points, "redemption", `Redeem: ${reward.name}`, {
-      redemptionId: id,
+  transaction(() => {
+    // Satu item aktif per kategori: frame, title, atau pet.
+    db.prepare(
+      `UPDATE user_items SET equipped = 0
+       WHERE user_id = ?
+         AND reward_id IN (SELECT id FROM rewards WHERE kind = ?)`,
+    ).run(user.id, reward.kind);
+
+    db.prepare("INSERT INTO user_items (user_id, reward_id, equipped) VALUES (?, ?, 1)").run(
+      user.id,
+      reward.id,
+    );
+
+    const redemption = db
+      .prepare(
+        "INSERT INTO redemptions (user_id, reward_id, cost_points, status, note, processed_at) VALUES (?, ?, ?, 'fulfilled', ?, datetime('now'))",
+      )
+      .run(user.id, reward.id, reward.cost_points, "Pembelian cosmetics");
+
+    awardPoints(user.id, -reward.cost_points, "redemption", `Beli: ${reward.name}`, {
+      redemptionId: Number(redemption.lastInsertRowid),
     });
-    return id;
   });
 
-  revalidatePath("/rewards");
-  revalidatePath("/profile");
-  revalidatePath("/admin/redemptions");
-  redirect(`/rewards?ok=Permintaan+redeem+${encodeURIComponent(reward.name)}+terkirim!+Tunggu+approval+admin.+%23${redemptionId}`);
+  revalidateCosmetics(user.id);
+  redirect(`/rewards?ok=${encodeURIComponent(`${reward.name} dibeli & langsung dipasang!`)}`);
 }
 
-export async function cancelRedemptionAction(formData: FormData) {
+export async function equipCosmeticAction(formData: FormData) {
   const user = await requireUser();
-  const redemptionId = Number(formData.get("redemptionId"));
+  const itemId = Number(formData.get("itemId"));
+  const equip = String(formData.get("equip")) === "1";
+  const redirectToRaw = String(formData.get("redirectTo") ?? "/profile");
+  const redirectTo = isInternalPath(redirectToRaw) ? redirectToRaw : "/profile";
 
-  const redemption = db
-    .prepare("SELECT * FROM redemptions WHERE id = ? AND user_id = ? AND status = 'pending'")
-    .get(redemptionId, user.id) as
-    | { id: number; reward_id: number; cost_points: number }
-    | undefined;
+  const item = db
+    .prepare(
+      `SELECT ui.id, r.kind, r.name
+       FROM user_items ui
+       JOIN rewards r ON r.id = ui.reward_id
+       WHERE ui.id = ? AND ui.user_id = ?`,
+    )
+    .get(itemId, user.id) as { id: number; kind: "frame" | "title" | "pet"; name: string } | undefined;
 
-  if (!redemption) redirect("/profile?error=Redeem+tidak+ditemukan+atau+sudah+diproses");
+  if (!item) redirect(`${redirectTo}?error=Item+tidak+ditemukan`);
 
   transaction(() => {
-    db.prepare("UPDATE redemptions SET status = 'cancelled', processed_at = datetime('now') WHERE id = ?").run(
-      redemption.id,
-    );
-    db.prepare("UPDATE rewards SET stock = stock + 1 WHERE id = ?").run(redemption.reward_id);
-    awardPoints(user.id, redemption.cost_points, "refund", "Refund redeem dibatalkan", {
-      redemptionId: redemption.id,
-    });
+    if (equip) {
+      db.prepare(
+        `UPDATE user_items SET equipped = 0
+         WHERE user_id = ?
+           AND reward_id IN (SELECT id FROM rewards WHERE kind = ?)`,
+      ).run(user.id, item.kind);
+      db.prepare("UPDATE user_items SET equipped = 1 WHERE id = ? AND user_id = ?").run(item.id, user.id);
+    } else {
+      db.prepare("UPDATE user_items SET equipped = 0 WHERE id = ? AND user_id = ?").run(item.id, user.id);
+    }
   });
 
-  revalidatePath("/profile");
-  revalidatePath("/rewards");
-  redirect("/profile?ok=Redeem+dibatalkan+dan+poin+dikembalikan");
+  revalidateCosmetics(user.id);
+  redirect(
+    `${redirectTo}?ok=${encodeURIComponent(equip ? `${item.name} dipasang.` : `${item.name} dilepas.`)}`,
+  );
 }
 
 export async function registerTournamentAction(formData: FormData) {

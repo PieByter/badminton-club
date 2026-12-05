@@ -14,11 +14,19 @@ import {
   TrendingUp,
   Trophy,
 } from "lucide-react";
-import { Avatar } from "@/components/avatar";
+import { FramedAvatar, TitleBadge } from "@/components/cosmetics";
 import { MatchRow } from "@/components/match-card";
 import { TierBadge } from "@/components/tier-badge";
 import { EmptyState, StatCard } from "@/components/ui";
-import { getLeaderboard, getUser, getUserMatches, getUserStats, getMyTournamentCount } from "@/lib/queries";
+import {
+  getEquippedCosmetics,
+  getLeaderboard,
+  getMyTournamentCount,
+  getUser,
+  getUserItems,
+  getUserMatches,
+  getUserStats,
+} from "@/lib/queries";
 import { getTier, nextTier } from "@/lib/tiers";
 import { cn, formatDateShort, formatPoints } from "@/lib/utils";
 
@@ -34,6 +42,8 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
   const leaderboard = getLeaderboard();
   const rank = leaderboard.findIndex((row) => row.id === player.id) + 1;
   const tournamentCount = getMyTournamentCount(player.id);
+  const equipped = getEquippedCosmetics(player.id);
+  const collectionCount = getUserItems(player.id).length;
   const tier = getTier(player.mmr);
   const next = nextTier(player.mmr);
   const winRate = stats.matches > 0 ? Math.round((stats.wins / stats.matches) * 100) : 0;
@@ -43,7 +53,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
     { icon: Flame, name: "On Fire", desc: "Win rate minimal 60%", earned: winRate >= 60 && stats.matches >= 5 },
     { icon: Crown, name: "Podium", desc: "Top 3 leaderboard", earned: rank > 0 && rank <= 3 },
     { icon: Trophy, name: "Competitor", desc: "Ikut turnamen klub", earned: tournamentCount >= 1 },
-    { icon: Gift, name: "Kolektor", desc: "Kumpulkan 500+ poin", earned: player.points >= 500 },
+    { icon: Gift, name: "Kolektor", desc: "Punya 3+ item kosmetik", earned: collectionCount >= 3 },
     { icon: ShieldCheck, name: "Member", desc: "Anggota resmi Smash Club", earned: true },
   ];
 
@@ -60,8 +70,15 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
         <div className="relative flex flex-col gap-7 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-5">
             <div className="relative">
-              <Avatar name={player.name} color={player.avatar_color} size="xl" ring />
-              <span className={cn("absolute -bottom-2 -right-2 grid size-10 place-items-center rounded-full border-4 border-panel bg-black text-sm font-extrabold", rank === 1 ? "text-neon" : "text-zinc-300")}>
+              <FramedAvatar
+                name={player.name}
+                color={player.avatar_color}
+                size="xl"
+                frameKey={equipped.frame?.payload}
+                petEmoji={equipped.pet?.payload}
+                petName={equipped.pet?.name}
+              />
+              <span className={cn("absolute -bottom-2 -right-2 z-10 grid size-10 place-items-center rounded-full border-4 border-panel bg-black text-sm font-extrabold", rank === 1 ? "text-neon" : "text-zinc-300")}>
                 #{rank}
               </span>
             </div>
@@ -75,6 +92,13 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
                 )}
               </div>
               <h1 className="display mt-2 text-5xl leading-none text-white sm:text-6xl">{player.name}</h1>
+              {equipped.title && (
+                <TitleBadge
+                  title={equipped.title.payload}
+                  rarity={equipped.title.rarity}
+                  className="mt-2"
+                />
+              )}
               <p className="mt-2 max-w-md text-sm italic text-zinc-400">
                 “{player.caption || "No caption, just vibes."}”
               </p>

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Crown, Flame, Info, Medal, Search, Sparkles, Swords, TrendingUp, Trophy } from "lucide-react";
-import { Avatar } from "@/components/avatar";
+import { FramedAvatar, TitleBadge } from "@/components/cosmetics";
 import { TierBadge } from "@/components/tier-badge";
 import { PageHeader } from "@/components/ui";
 import { getLeaderboard } from "@/lib/queries";
@@ -68,10 +68,17 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
                 )}
                 <div className="relative flex items-center gap-4">
                   <div className="relative">
-                    <Avatar name={player.name} color={player.avatar_color} size="lg" ring />
+                    <FramedAvatar
+                      name={player.name}
+                      color={player.avatar_color}
+                      size="lg"
+                      frameKey={player.cosmetics?.frame?.payload}
+                      petEmoji={player.cosmetics?.pet?.payload}
+                      petName={player.cosmetics?.pet?.name}
+                    />
                     <span
                       className={cn(
-                        "absolute -bottom-2 -right-2 grid size-7 place-items-center rounded-full border-2 border-panel bg-black text-xs font-extrabold",
+                        "absolute -bottom-2 -right-2 z-10 grid size-7 place-items-center rounded-full border-2 border-panel bg-black text-xs font-extrabold",
                         style.rank,
                       )}
                     >
@@ -83,7 +90,15 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
                     <p className="display truncate text-3xl leading-none text-white group-hover:text-neon">
                       {player.name}
                     </p>
-                    <TierBadge mmr={player.mmr} className="mt-2" />
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                      <TierBadge mmr={player.mmr} />
+                      {player.cosmetics?.title && (
+                        <TitleBadge
+                          title={player.cosmetics.title.payload}
+                          rarity={player.cosmetics.title.rarity}
+                        />
+                      )}
+                    </div>
                   </div>
                 </div>
 
@@ -172,9 +187,25 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
                         {rank}
                       </span>
                       <div className="flex min-w-0 items-center gap-3">
-                        <Avatar name={player.name} color={player.avatar_color} size="sm" />
+                        <FramedAvatar
+                          name={player.name}
+                          color={player.avatar_color}
+                          size="sm"
+                          frameKey={player.cosmetics?.frame?.payload}
+                          petEmoji={player.cosmetics?.pet?.payload}
+                          petName={player.cosmetics?.pet?.name}
+                        />
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-bold text-white group-hover:text-neon">{player.name}</p>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <p className="truncate text-sm font-bold text-white group-hover:text-neon">{player.name}</p>
+                            {player.cosmetics?.title && (
+                              <TitleBadge
+                                title={player.cosmetics.title.payload}
+                                rarity={player.cosmetics.title.rarity}
+                                className="hidden md:inline-flex"
+                              />
+                            )}
+                          </div>
                           <p className="truncate text-[11px] text-zinc-500">
                             {player.caption || "Member Smash Club"}
                           </p>
@@ -251,7 +282,7 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
           <div className="surface-soft p-5">
             <div className="flex items-center gap-2">
               <Swords className="size-4 text-neon" />
-              <h3 className="text-[11px] font-bold uppercase tracking-[0.16em] text-zinc-300">Poin reward</h3>
+              <h3 className="text-[11px] font-bold uppercase tracking-[0.16em] text-zinc-300">Poin cosmetics</h3>
             </div>
             <div className="mt-3 space-y-2 text-xs">
               <p className="flex justify-between text-zinc-400">

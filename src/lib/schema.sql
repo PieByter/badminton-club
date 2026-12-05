@@ -115,12 +115,21 @@ CREATE TABLE IF NOT EXISTS rewards (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL,
   description TEXT NOT NULL DEFAULT '',
-  category TEXT NOT NULL DEFAULT 'gear',
+  kind TEXT NOT NULL DEFAULT 'title' CHECK (kind IN ('frame', 'title', 'pet')),
+  payload TEXT NOT NULL DEFAULT '',
+  rarity TEXT NOT NULL DEFAULT 'common' CHECK (rarity IN ('common', 'rare', 'epic', 'legendary')),
   cost_points INTEGER NOT NULL,
-  stock INTEGER NOT NULL DEFAULT 1,
-  emoji TEXT NOT NULL DEFAULT '🎁',
   active INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS user_items (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  reward_id INTEGER NOT NULL REFERENCES rewards(id) ON DELETE CASCADE,
+  equipped INTEGER NOT NULL DEFAULT 0,
+  acquired_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (user_id, reward_id)
 );
 
 CREATE TABLE IF NOT EXISTS redemptions (
@@ -142,4 +151,6 @@ CREATE INDEX IF NOT EXISTS idx_match_players_user ON match_players(user_id);
 CREATE INDEX IF NOT EXISTS idx_points_ledger_user ON points_ledger(user_id);
 CREATE INDEX IF NOT EXISTS idx_tournament_participants_tournament ON tournament_participants(tournament_id);
 CREATE INDEX IF NOT EXISTS idx_redemptions_user ON redemptions(user_id);
+CREATE INDEX IF NOT EXISTS idx_user_items_user ON user_items(user_id);
+CREATE INDEX IF NOT EXISTS idx_user_items_reward ON user_items(reward_id);
 CREATE INDEX IF NOT EXISTS idx_auth_sessions_user ON auth_sessions(user_id);

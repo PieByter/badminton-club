@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
 import { db, transaction } from "@/lib/db";
+import { FRAME_KEYS } from "@/lib/cosmetics";
 import { calculateMmr } from "@/lib/mmr";
 import { awardPoints } from "@/lib/points";
 import { isInternalPath } from "@/lib/utils";
@@ -334,10 +335,10 @@ export async function recordMatchAction(_prev: ActionState, formData: FormData):
 const rewardSchema = z.object({
   name: z.string().trim().min(3, "Nama minimal 3 karakter").max(80),
   description: z.string().trim().max(200).optional(),
-  category: z.enum(["racket", "string", "shuttlecock", "apparel", "profile", "other"]),
+  kind: z.enum(["frame", "title", "pet"]),
+  payload: z.string().trim().min(1, "Preview item wajib diisi").max(40),
+  rarity: z.enum(["common", "rare", "epic", "legendary"]),
   costPoints: z.coerce.number().int().min(10, "Minimal 10 poin").max(100000),
-  stock: z.coerce.number().int().min(0).max(1000),
-  emoji: z.string().trim().min(1).max(8),
 });
 
 export async function createRewardAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -345,24 +346,31 @@ export async function createRewardAction(_prev: ActionState, formData: FormData)
   const parsed = rewardSchema.safeParse({
     name: formData.get("name"),
     description: formData.get("description"),
-    category: formData.get("category"),
+    kind: formData.get("kind"),
+    payload: formData.get("payload"),
+    rarity: formData.get("rarity"),
     costPoints: formData.get("costPoints"),
-    stock: formData.get("stock"),
-    emoji: formData.get("emoji"),
   });
 
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Data reward tidak valid" };
+    return { error: parsed.error.issues[0]?.message ?? "Data item tidak valid" };
   }
 
   const data = parsed.data;
+  if (data.kind === "frame" && !FRAME_KEYS.includes(data.payload)) {
+    return { error: "Pilih frame yang valid" };
+  }
+  if (data.kind === "title" && (data.payload.length < 2 || data.payload.length > 24)) {
+    return { error: "Title harus 2–24 karakter" };
+  }
+
   db.prepare(
-    "INSERT INTO rewards (name, description, category, cost_points, stock, emoji) VALUES (?, ?, ?, ?, ?, ?)",
-  ).run(data.name, data.description ?? "", data.category, data.costPoints, data.stock, data.emoji);
+    "INSERT INTO rewards (name, description, kind, payload, rarity, cost_points) VALUES (?, ?, ?, ?, ?, ?)",
+  ).run(data.name, data.description ?? "", data.kind, data.payload, data.rarity, data.costPoints);
 
   revalidatePath("/admin/rewards");
   revalidatePath("/rewards");
-  redirect("/admin/rewards?ok=Reward+berhasil+ditambahkan");
+  redirect("/admin/rewards?ok=Item+kosmetik+berhasil+ditambahkan");
 }
 
 export async function toggleRewardAction(formData: FormData) {
@@ -371,66 +379,7 @@ export async function toggleRewardAction(formData: FormData) {
   db.prepare("UPDATE rewards SET active = CASE active WHEN 1 THEN 0 ELSE 1 END WHERE id = ?").run(rewardId);
   revalidatePath("/admin/rewards");
   revalidatePath("/rewards");
-  redirect("/admin/rewards?ok=Status+reward+diperbarui");
-}
-
-export async function restockRewardAction(formData: FormData) {
-  await requireAdmin();
-  const rewardId = Number(formData.get("rewardId"));
-  db.prepare("UPDATE rewards SET stock = stock + 5 WHERE id = ?").run(rewardId);
-  revalidatePath("/admin/rewards");
-  revalidatePath("/rewards");
-  redirect("/admin/rewards?ok=Stok+ditambah+5");
-}
-
-export async function processRedemptionAction(formData: FormData) {
-  const admin = await requireAdmin();
-  const redemptionId = Number(formData.get("redemptionId"));
-  const action = String(formData.get("action"));
-
-  const redemption = db.prepare("SELECT * FROM redemptions WHERE id = ?").get(redemptionId) as
-    | { id: number; user_id: number; reward_id: number; cost_points: number; status: string }
-    | undefined;
-  if (!redemption) redirect("/admin/redemptions?error=Redeem+tidak+ditemukan");
-
-  if (action === "approve") {
-    if (redemption.status !== "pending") redirect("/admin/redemptions?error=Status+tidak+valid");
-    db.prepare("UPDATE redemptions SET status = 'approved', processed_at = datetime('now'), processed_by = ? WHERE id = ?").run(
-      admin.id,
-      redemption.id,
-    );
-  } else if (action === "fulfill") {
-    if (!["pending", "approved"].includes(redemption.status)) {
-      redirect("/admin/redemptions?error=Status+tidak+valid");
-    }
-    db.prepare("UPDATE redemptions SET status = 'fulfilled', processed_at = datetime('now'), processed_by = ? WHERE id = ?").run(
-      admin.id,
-      redemption.id,
-    );
-  } else if (action === "reject") {
-    if (!["pending", "approved"].includes(redemption.status)) {
-      redirect("/admin/redemptions?error=Status+tidak+valid");
-    }
-    transaction(() => {
-      db.prepare("UPDATE redemptions SET status = 'rejected', processed_at = datetime('now'), processed_by = ? WHERE id = ?").run(
-        admin.id,
-        redemption.id,
-      );
-      db.prepare("UPDATE rewards SET stock = stock + 1 WHERE id = ?").run(redemption.reward_id);
-      awardPoints(redemption.user_id, redemption.cost_points, "refund", "Refund redeem ditolak", {
-        redemptionId: redemption.id,
-        createdBy: admin.id,
-      });
-    });
-  } else {
-    redirect("/admin/redemptions?error=Aksi+tidak+valid");
-  }
-
-  revalidatePath("/admin/redemptions");
-  revalidatePath("/admin");
-  revalidatePath("/profile");
-  revalidatePath("/admin/rewards");
-  redirect("/admin/redemptions?ok=Redeem+berhasil+diproses");
+  redirect("/admin/rewards?ok=Status+item+diperbarui");
 }
 
 /* ------------------------------ tournaments ------------------------------ */

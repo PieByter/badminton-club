@@ -1,6 +1,6 @@
 # Smash Club — Badminton Community System
 
-Sistem komunitas badminton all-in-one: booking sesi main, approval anggota, ranking MMR (Elo), poin & reward, serta turnamen bulanan/tahunan.
+Sistem komunitas badminton all-in-one: booking sesi main, approval anggota, ranking MMR (Elo), poin & kosmetik digital, serta turnamen bulanan/tahunan.
 
 Dibangun dengan **Next.js 16 (App Router) · TypeScript · Tailwind CSS v4 · SQLite (`node:sqlite`)** — tanpa layanan eksternal, langsung jalan secara lokal.
 
@@ -29,7 +29,7 @@ Semua member demo memakai password `member123`. Ganti password dari halaman Prof
 - **Jadwal main** — lihat sesi terdekat, list pemain yang sudah join, sisa slot, dan waitlist.
 - **Join / leave sesi** — otomatis masuk waitlist saat penuh; slot waitlist naik saat ada yang keluar.
 - **Ranking & MMR** — leaderboard dengan tier (Rookie → Legend), statistik match, win rate.
-- **Poin & rewards** — kumpulkan poin dari kehadiran/match, tukar dengan raket, senar, shuttlecock, jersey, frame profil, dll.
+- **Poin & cosmetics** — kumpulkan poin, beli **frame avatar**, **special title**, dan **pet**. Item langsung masuk koleksi, otomatis terpasang, dan tampil di header, profil, serta leaderboard.
 - **Turnamen** — tab bulanan/tahunan/spesial, pendaftaran, klasemen, hasil match.
 
 ### Admin
@@ -38,7 +38,8 @@ Semua member demo memakai password `member123`. Ganti password dari halaman Prof
 - **Kehadiran** — tandai hadir (+10 poin sekali per sesi), tambah walk-in.
 - **Catat match** — singles/doubles, hitung MMR Elo dan poin otomatis, riwayat hasil.
 - **Kelola turnamen** — buat turnamen, atur status, tambah/hapus peserta, catat hasil, catatan juara.
-- **Rewards & redeem** — CRUD katalog, stok, aktif/nonaktif, approve/fulfill/reject redeem (poin refund otomatis saat ditolak).
+- **Cosmetics** — CRUD item digital dengan tipe (frame/title/pet), rarity, style/teks/emoji, harga poin, dan aktif/nonaktif.
+- **Riwayat pembelian** — semua transaksi kosmetik tercatat otomatis; tidak perlu approval atau pengiriman.
 - **Kelola anggota** — adjustment poin dengan alasan (tercatat di ledger), lihat MMR/poin/rank.
 
 ## Sistem poin & MMR
@@ -49,6 +50,16 @@ Semua member demo memakai password `member123`. Ganti password dari halaman Prof
 | Menang match | +25 |
 | Kalah match | +5 |
 | Bonus / adjustment admin | manual |
+
+### Cosmetic system
+
+| Slot | Contoh | Efek tampilan |
+| --- | --- | --- |
+| Frame avatar | Neon Circuit, Golden Ace, Galaxy Legend | Border gradien + glow di avatar |
+| Special title | Net Ninja, Court Wizard, Smash King | Badge title di kartu pemain & ranking |
+| Pet | 🐥 Shuttle Chick, 🦊 Feather Fox, 🐉 Smash Dragon | Bubble pet di samping avatar |
+
+Setiap pemain hanya bisa memakai satu item per slot. Pembelian langsung memotong poin, menambahkan item ke koleksi, dan memasangnya otomatis. Item bisa dilepas/dipasang ulang kapan saja dari halaman Profil.
 
 MMR memakai **Elo rating** (mulai 1200):
 - K-factor 32 untuk singles, 24 untuk doubles.
@@ -77,11 +88,11 @@ src/
   app/
     (auth)/            # login, register
     (main)/            # halaman publik + admin
-      admin/           # dashboard, approvals, sessions, tournaments, rewards, redemptions, players
+      admin/           # dashboard, approvals, sessions, tournaments, cosmetics, purchases, players
       sessions/        # jadwal & detail + join
       tournaments/     # tab bulanan/tahunan + detail
       leaderboard/     # ranking MMR
-      rewards/         # katalog & redeem
+      rewards/         # cosmetic shop + equip
       players/[id]/    # profil publik
       profile/         # profil sendiri
   components/
@@ -91,6 +102,7 @@ src/
     actions/           # server actions (auth, member, admin)
     auth.ts            # scrypt hash + cookie session
     db.ts              # SQLite + schema bootstrap
+    cosmetics.ts       # style frame, title, rarity
     mmr.ts             # kalkulasi Elo
     points.ts          # ledger poin
     queries.ts         # query + tipe data
@@ -112,6 +124,7 @@ Sebelum dipakai publik:
 ## Roadmap
 
 - Bracket turnamen otomatis (single/double elimination).
+- Cosmetic musiman / limited edition dan efek nama berwarna.
 - Notifikasi WhatsApp/email untuk approval & sesi.
 - Statistik head-to-head dan grafik MMR per bulan.
 - PWA + offline check-in di venue.

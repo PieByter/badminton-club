@@ -6,7 +6,7 @@ const LINKS = [
   { href: "/sessions", label: "Jadwal Main" },
   { href: "/leaderboard", label: "Ranking" },
   { href: "/tournaments", label: "Turnamen" },
-  { href: "/rewards", label: "Rewards" },
+  { href: "/rewards", label: "Cosmetics" },
 ];
 
 export function SiteFooter() {
