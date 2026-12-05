@@ -1,20 +1,46 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { DatabaseSync } from "node:sqlite";
+import Database from "libsql";
 
 const root = process.cwd();
+const remoteUrl = process.env.TURSO_DATABASE_URL;
 const dataDir = path.join(root, "data");
-fs.mkdirSync(dataDir, { recursive: true });
-
 const dbPath = path.join(dataDir, "badminton.db");
-for (const suffix of ["", "-wal", "-shm"]) {
-  fs.rmSync(`${dbPath}${suffix}`, { force: true });
+
+if (!remoteUrl) {
+  fs.mkdirSync(dataDir, { recursive: true });
+  for (const suffix of ["", "-wal", "-shm"]) {
+    fs.rmSync(`${dbPath}${suffix}`, { force: true });
+  }
 }
 
-const db = new DatabaseSync(dbPath);
+const db = remoteUrl
+  ? new Database(remoteUrl, { authToken: process.env.TURSO_AUTH_TOKEN })
+  : new Database(dbPath);
+
+if (!remoteUrl) db.exec("PRAGMA journal_mode = WAL;");
 db.exec("PRAGMA foreign_keys = ON;");
 db.exec(fs.readFileSync(path.join(root, "src", "lib", "schema.sql"), "utf8"));
+
+// Seeding selalu mengembalikan database ke kondisi demo yang bersih.
+db.exec("PRAGMA foreign_keys = OFF;");
+const existingTables = db
+  .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
+  .all();
+for (const table of existingTables) {
+  db.exec(`DELETE FROM "${table.name}";`);
+}
+try {
+  db.exec("DELETE FROM sqlite_sequence;");
+} catch {
+  // sqlite_sequence belum ada jika database benar-benar baru.
+}
+db.exec("PRAGMA foreign_keys = ON;");
+
+if (remoteUrl) {
+  console.log("🌐 Seed dijalankan ke database Turso/libSQL remote.");
+}
 
 function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString("hex");

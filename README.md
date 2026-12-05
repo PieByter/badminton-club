@@ -2,7 +2,7 @@
 
 Sistem komunitas badminton all-in-one: booking sesi main, approval anggota, ranking MMR (Elo), poin & kosmetik digital, turnamen, membership & pembayaran, katalog raket/news, achievement + session streak, dan pencatatan biaya/shuttlecock.
 
-Dibangun dengan **Next.js 16 (App Router) · TypeScript · Tailwind CSS v4 · SQLite (`node:sqlite`)** — tanpa layanan eksternal, langsung jalan secara lokal.
+Dibangun dengan **Next.js 16 (App Router) · TypeScript · Tailwind CSS v4 · libSQL/SQLite** — tanpa layanan eksternal untuk mode lokal, dan siap deploy ke **Vercel + Turso**.
 
 ## Demo
 
@@ -20,6 +20,52 @@ Buka [http://localhost:3000](http://localhost:3000).
 | Member | `budi@smashclub.id` | `member123` |
 
 Semua member demo memakai password `member123`. Ganti password dari halaman Profil sebelum dipakai lebih lanjut.
+
+## Deploy ke Vercel
+
+SQLite lokal tidak persisten di Vercel. Template ini sudah mendukung **Turso (libSQL remote)** dengan API sinkron, jadi kode aplikasi tidak perlu diubah.
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FPieByter%2Fbadminton-club&env=TURSO_DATABASE_URL,TURSO_AUTH_TOKEN&envDescription=Isi%20URL%20database%20Turso%20dan%20auth%20token-nya&project-name=badminton-club&repository-name=badminton-club)
+
+### 1. Buat database Turso
+
+```bash
+turso auth login
+turso db create badminton-club
+turso db show badminton-club --url
+turso db tokens create badminton-club
+```
+
+### 2. Isi environment lokal
+
+```bash
+cp .env.example .env.local
+```
+
+```env
+TURSO_DATABASE_URL=libsql://...
+TURSO_AUTH_TOKEN=...
+```
+
+### 3. Seed database remote
+
+```bash
+npm run db:seed
+```
+
+Perintah ini otomatis memakai Turso jika `TURSO_DATABASE_URL` terisi. Tanpa env tersebut, seed tetap memakai SQLite lokal di `data/badminton.db`.
+
+### 4. Deploy
+
+Klik tombol **Deploy with Vercel** di atas, atau:
+
+```bash
+npx vercel
+```
+
+Isi `TURSO_DATABASE_URL` dan `TURSO_AUTH_TOKEN` di Vercel Project Settings → Environment Variables. `vercel.json` sudah mengatur region `sin1` (Singapore).
+
+> Catatan: schema database dibuat otomatis saat aplikasi start. Seed hanya perlu dijalankan sekali ke database Turso agar data demo (admin, member, sesi, turnamen) tersedia.
 
 ## Fitur
 
@@ -162,7 +208,7 @@ src/
     actions/           # server actions (auth, member, admin)
     achievements.ts    # progress + definisi achievement
     auth.ts            # scrypt hash + cookie session
-    db.ts              # SQLite + schema bootstrap
+    db.ts              # SQLite lokal / Turso libSQL + schema bootstrap
     cosmetics.ts       # style frame, title, rarity
     streak.ts          # milestone & label streak (client-safe)
     mmr.ts             # kalkulasi Elo
@@ -174,14 +220,14 @@ scripts/seed.mjs       # data demo
 
 ## Catatan untuk produksi
 
-Project ini dioptimalkan untuk demo lokal/VPS karena memakai file SQLite. Untuk deploy serverless (Vercel), pindahkan database ke **Turso/libSQL** atau Postgres (Supabase/Neon) dan sesuaikan `lib/db.ts`.
+Mode lokal memakai file SQLite (`data/badminton.db`). Untuk Vercel/serverless, gunakan **Turso** seperti panduan di atas — `src/lib/db.ts` otomatis memilih remote libSQL jika `TURSO_DATABASE_URL` tersedia.
 
 Sebelum dipakai publik:
 1. Hapus akun demo / ganti password admin.
 2. Tambahkan rate limiting pada login & register.
 3. Tambahkan verifikasi email (opsional) dan audit log admin.
 4. Gunakan secret acak untuk session (saat ini token disimpan di DB).
-5. Backup database secara rutin.
+5. Backup database secara rutin (Turso menyediakan backup/point-in-time).
 
 ## Roadmap
 

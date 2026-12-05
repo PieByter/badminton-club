@@ -58,6 +58,13 @@ export default function HomePage() {
 
   return (
     <div className="space-y-16 sm:space-y-20">
+      {stats.members === 0 && (
+        <div className="rounded-2xl border border-amber-400/25 bg-amber-400/5 p-4 text-sm text-amber-100/80">
+          Database masih kosong. Jalankan <code className="rounded bg-black/30 px-1.5 py-0.5 text-amber-300">npm run db:seed</code>{" "}
+          (dengan env Turso untuk Vercel) agar akun admin, sesi, dan data demo tersedia.
+        </div>
+      )}
+
       {/* HERO */}
       <section className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-gradient-to-br from-panel via-[#07100b] to-[#040906] sm:rounded-[2.5rem]">
         <div className="court-lines pointer-events-none absolute inset-0 opacity-60" />
