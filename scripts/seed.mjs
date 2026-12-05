@@ -1346,8 +1346,12 @@ seedPurchase("budi", "Grass Shadow", -3);
 seedPurchase("budi", "The Wall", -2);
 seedPurchase("rizky", "Golden Ace", -3);
 seedPurchase("andi", "Court Wizard", -2);
+seedPurchase("andi", "Shuttle Chick", -1);
 seedPurchase("rian", "The Wall", -2);
 seedPurchase("kevin", "Frost Diamond", -1);
+seedPurchase("dimas", "Court Cat", -2);
+seedPurchase("fajar", "Shuttle Chick", -1);
+seedPurchase("michael", "Shuttle Chick", -1);
 seedPurchase("siti", "Net Ninja", -1);
 seedPurchase("yoga", "Net Ninja", -1);
 

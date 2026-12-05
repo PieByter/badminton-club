@@ -19,10 +19,11 @@ import {
 } from "lucide-react";
 import { Avatar } from "@/components/avatar";
 import { MatchRow } from "@/components/match-card";
+import { PetJungle } from "@/components/pet-jungle";
 import { Alert, buttonStyles } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
 import { joinSessionAction, leaveSessionAction } from "@/lib/actions/member";
-import { getSession, getSessionExpenses, getSessionMatches } from "@/lib/queries";
+import { getEquippedCosmeticsForUsers, getSession, getSessionExpenses, getSessionMatches } from "@/lib/queries";
 import { LEVEL_LABELS, SESSION_STATUS_LABELS } from "@/lib/tiers";
 import { cn, dateParts, formatDate, formatRupiah, formatTime, relativeDay } from "@/lib/utils";
 
@@ -50,6 +51,15 @@ export default async function SessionDetailPage({
   const costPerPlayer = Math.ceil(totalExpense / Math.max(1, session.joinedCount));
   const parts = dateParts(session.date);
   const joinedPlayers = session.players.filter((p) => p.status === "joined" || p.status === "attended");
+  const petCosmetics = getEquippedCosmeticsForUsers(joinedPlayers.map((player) => player.id));
+  const petRacers = joinedPlayers.map((player) => ({
+    id: player.id,
+    name: player.name,
+    avatarColor: player.avatar_color,
+    pet: petCosmetics.get(player.id)?.pet?.payload ?? null,
+    petName: petCosmetics.get(player.id)?.pet?.name ?? null,
+    isMe: player.id === user?.id,
+  }));
   const waitlist = session.players.filter((p) => p.status === "waitlist");
   const myEntry = user ? session.players.find((p) => p.id === user.id) : undefined;
   const isFull = session.joinedCount >= session.capacity;
@@ -127,6 +137,8 @@ export default async function SessionDetailPage({
           </p>
         )}
       </section>
+
+      <PetJungle racers={petRacers} sessionTitle={session.title} />
 
       <div className="grid gap-6 lg:grid-cols-[1.4fr_0.6fr]">
         <div className="space-y-6">

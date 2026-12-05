@@ -518,3 +518,221 @@ html[data-theme="ember"] {
     animation: none !important;
   }
 }
+
+/* ----------------------------- pet jungle -------------------------------- */
+
+.pet-jungle {
+  background:
+    radial-gradient(ellipse at 50% -20%, rgba(74, 222, 128, 0.22), transparent 55%),
+    radial-gradient(ellipse at 90% 20%, rgba(16, 185, 129, 0.13), transparent 45%),
+    linear-gradient(180deg, #031009 0%, #06180e 38%, #0a2415 70%, #0c2a18 100%);
+}
+
+.pet-jungle-sky {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(190, 242, 100, 0.05), transparent 42%),
+    radial-gradient(circle at 80% 10%, rgba(45, 212, 191, 0.06), transparent 30%);
+}
+
+.pet-jungle-rays {
+  position: absolute;
+  inset: -20%;
+  background: repeating-linear-gradient(
+    112deg,
+    transparent 0 28px,
+    rgba(190, 242, 100, 0.035) 29px 34px,
+    transparent 35px 70px
+  );
+  filter: blur(8px);
+  opacity: 0.75;
+  animation: jungle-rays 12s ease-in-out infinite alternate;
+}
+
+@keyframes jungle-rays {
+  from {
+    transform: translateX(-2%) skewX(-2deg);
+    opacity: 0.45;
+  }
+  to {
+    transform: translateX(3%) skewX(2deg);
+    opacity: 0.8;
+  }
+}
+
+.pet-jungle-leaf {
+  position: absolute;
+  width: 76px;
+  height: 27px;
+  border-radius: 100% 0 100% 0;
+  background: linear-gradient(135deg, #15803d, #052e16 82%);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+  opacity: 0.9;
+}
+
+.pet-jungle-vine {
+  position: absolute;
+  top: -2%;
+  width: 2px;
+  border-radius: 999px;
+  background: linear-gradient(to bottom, #14532d, rgba(34, 197, 94, 0.06));
+  transform-origin: top center;
+  animation: jungle-vine-sway 5.5s ease-in-out infinite alternate;
+}
+
+.pet-jungle-vine::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: -5px;
+  width: 12px;
+  height: 18px;
+  border-radius: 100% 0 100% 0;
+  background: #166534;
+  transform: rotate(-20deg);
+}
+
+@keyframes jungle-vine-sway {
+  from {
+    transform: rotate(-2deg);
+  }
+  to {
+    transform: rotate(3deg);
+  }
+}
+
+.pet-jungle-firefly {
+  position: absolute;
+  border-radius: 999px;
+  background: #d9f99d;
+  box-shadow:
+    0 0 8px #a3e635,
+    0 0 18px rgba(163, 230, 53, 0.45);
+  animation: jungle-firefly 4s ease-in-out infinite alternate;
+}
+
+@keyframes jungle-firefly {
+  0% {
+    opacity: 0.15;
+    transform: translate3d(0, 4px, 0) scale(0.8);
+  }
+  55% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0.3;
+    transform: translate3d(8px, -10px, 0) scale(1.1);
+  }
+}
+
+.pet-jungle-ground {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 40%;
+  background: linear-gradient(to top, rgba(4, 18, 10, 0.96), rgba(8, 35, 20, 0.35) 58%, transparent);
+}
+
+.pet-jungle-ground::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 100%, rgba(74, 222, 128, 0.17), transparent 62%);
+}
+
+.pet-jungle-bush {
+  position: absolute;
+  z-index: 2;
+  border-radius: 50% 50% 0 0;
+  background: radial-gradient(circle at 50% 18%, rgba(34, 197, 94, 0.28), rgba(4, 24, 12, 0.98) 68%);
+  filter: blur(1px);
+  opacity: 0.82;
+  animation: jungle-bush-breathe 6s ease-in-out infinite alternate;
+}
+
+@keyframes jungle-bush-breathe {
+  from {
+    transform: scale(0.98);
+  }
+  to {
+    transform: scale(1.03);
+  }
+}
+
+.pet-jungle-lane {
+  position: absolute;
+  left: 2%;
+  right: 2%;
+  height: 1px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.08);
+}
+
+.pet-jungle-start-line {
+  position: absolute;
+  top: 8%;
+  bottom: 8%;
+  left: 1.2%;
+  width: 1px;
+  border-left: 1px dashed rgba(201, 255, 74, 0.28);
+}
+
+.pet-jungle-finish-line {
+  position: absolute;
+  top: 8%;
+  bottom: 8%;
+  right: 2.2%;
+  width: 6px;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(255, 255, 255, 0.6) 0 6px,
+    rgba(0, 0, 0, 0.5) 6px 12px
+  );
+  opacity: 0.35;
+}
+
+.pet-racer {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.pet-racer-running {
+  animation: pet-racer-bounce 0.36s ease-in-out infinite alternate;
+}
+
+@keyframes pet-racer-bounce {
+  from {
+    transform: translateY(0) rotate(-2deg);
+  }
+  to {
+    transform: translateY(-5px) rotate(2deg);
+  }
+}
+
+.pet-racer-winner {
+  animation: pet-racer-winner 1.4s ease-in-out infinite;
+}
+
+@keyframes pet-racer-winner {
+  0%,
+  100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.35));
+  }
+  50% {
+    transform: scale(1.14);
+    filter: drop-shadow(0 0 18px rgba(251, 191, 36, 0.8));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pet-jungle-rays,
+  .pet-jungle-vine,
+  .pet-jungle-firefly,
+  .pet-jungle-bush,
+  .pet-racer-running,
+  .pet-racer-winner {
+    animation: none !important;
+  }
+}

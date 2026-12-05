@@ -78,6 +78,7 @@ Isi `TURSO_DATABASE_URL` dan `TURSO_AUTH_TOKEN` di Vercel Project Settings → E
 - **Poin & cosmetics** — kumpulkan poin, beli **frame avatar**, **special title**, **pet animasi**, dan **banner profil**. Item langsung masuk koleksi, otomatis terpasang, dan tampil di header, profil, serta leaderboard.
 - **Banner profil** — seperti banner LinkedIn tapi lebih playful: upload foto sendiri, atur posisi vertikal, lalu timpa dengan animasi **Grass Shadow**, **Black Hole 2D**, **Aurora Drift**, **Sakura Breeze**, **Star Dust**, atau **Retro Grid**.
 - **Pet interaktif** — SVG beranimasi (idle blink/wag/flap); klik pet untuk memicu animasi spesial + speech bubble. Ada 4 pet: Shuttle Chick, Court Cat, Feather Fox, Smash Dragon.
+- **Pet Jungle Sprint** — di detail sesi, semua pet peserta kumpul di scene hutan, lengkap dengan nama pemain. Bisa mulai lomba lari, reroll pemenang, dan klik pet untuk lihat aksi spesialnya.
 - **Tema website** — 5 pilihan: Court Green, Midnight Blue, Sakura, Cyber Violet, Ember. Ganti lewat ikon palet di header; tersimpan di cookie + profil.
 - **Achievements & session streak** — 27 achievement otomatis dari kehadiran, streak, match, upset, partner unik, dan progress MMR. Api streak membesar tiap milestone 5/10/20/30/50 minggu.
 - **Membership** — Basic gratis, Club, dan Pro. Benefit aktif setelah pembayaran diverifikasi admin; masa aktif dihitung otomatis.
@@ -132,6 +133,19 @@ Banner adalah cosmetic yang bisa di-redeem dengan poin. Setelah membeli salah sa
 - menghapus foto jika ingin memakai gradient tema saja.
 
 Foto disimpan sebagai data URL terkompresi di tabel `user_banners`, bukan di tabel `users`, supaya query leaderboard/admin tidak ikut memuat gambar besar. Overlay partikel memakai **tsParticles** (`@tsparticles/engine` + `@tsparticles/slim`); efek grass, black hole, aurora, dan grid dibuat dengan CSS/SVG agar tetap ringan. Banner tampil di halaman **Profil Saya** dan **profil publik pemain**.
+
+#### Pet Jungle Sprint
+
+Detail setiap sesi punya scene **Jungle Sprint**:
+
+- Mengumpulkan pet dari semua peserta sesi (joined/attended) beserta nama pemain.
+- Peserta yang belum punya pet ikut sebagai **Shuttle Rookie** 🏸.
+- Tombol **Mulai lomba** membuat semua pet berlari dari start ke finish dengan kecepatan acak.
+- Pemenang ditampilkan dengan crown, medali 🥇🥈🥉, dan banner juara.
+- **Lomba lagi** mengacak ulang kecepatan dan pemenang.
+- Pet tetap interaktif: klik untuk memicu animasi spesial + speech bubble.
+
+Scene dibuat dengan CSS (canopy, vines, fireflies, bushes, lane lines) dan `PetSprite` yang sudah ada. Tidak ada data hasil lomba yang disimpan—ini murni animasi sosial per sesi.
 
 ### Tema
 
@@ -266,6 +280,7 @@ src/
     banner-backdrop.tsx # banner foto + efek tema
     banner-particles.tsx # partikel tsParticles
     banner-studio.tsx  # upload & atur banner
+    pet-jungle.tsx     # scene kumpul pet + lomba lari per sesi
     streak.tsx         # flame, pill, streak panel
   lib/
     actions/           # server actions (auth, member, admin)
