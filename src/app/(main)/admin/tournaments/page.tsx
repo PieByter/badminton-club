@@ -31,6 +31,7 @@ export default async function AdminTournamentsPage({
     teamSize: template.team_size,
     bestOf: template.best_of,
     pointsToWin: template.points_to_win,
+    teamFormat: template.team_format,
   }));
 
   return (

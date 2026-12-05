@@ -16,6 +16,7 @@ const registerSchema = z
     email: z.string().trim().toLowerCase().email("Format email tidak valid"),
     password: z.string().min(8, "Password minimal 8 karakter").max(100, "Password terlalu panjang"),
     confirm: z.string(),
+    gender: z.enum(["male", "female"], { message: "Pilih jenis kelamin" }),
   })
   .refine((data) => data.password === data.confirm, {
     path: ["confirm"],
@@ -28,13 +29,14 @@ export async function registerAction(_prev: AuthState, formData: FormData): Prom
     email: formData.get("email"),
     password: formData.get("password"),
     confirm: formData.get("confirm"),
+    gender: formData.get("gender"),
   });
 
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Data tidak valid" };
   }
 
-  const { name, email, password } = parsed.data;
+  const { name, email, password, gender } = parsed.data;
   const existing = db.prepare("SELECT id, status FROM users WHERE email = ?").get(email) as
     | { id: number; status: string }
     | undefined;
@@ -48,9 +50,9 @@ export async function registerAction(_prev: AuthState, formData: FormData): Prom
 
   const color = AVATAR_COLOR_KEYS[Math.floor(Math.random() * AVATAR_COLOR_KEYS.length)];
   db.prepare(
-    `INSERT INTO users (name, email, password_hash, role, status, caption, avatar_color)
-     VALUES (?, ?, ?, 'member', 'pending', ?, ?)`,
-  ).run(name, email, hashPassword(password), "Anggota baru Smash Club.", color);
+    `INSERT INTO users (name, email, password_hash, role, status, caption, avatar_color, gender)
+     VALUES (?, ?, ?, 'member', 'pending', ?, ?, ?)`,
+  ).run(name, email, hashPassword(password), "Anggota baru Smash Club.", color, gender);
 
   revalidatePath("/admin/approvals");
   return {

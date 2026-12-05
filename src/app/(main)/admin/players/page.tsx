@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowUpRight, Coins, Search, ShieldCheck, UserCheck, Users } from "lucide-react";
+import { ArrowUpRight, Coins, Save, Search, ShieldCheck, UserCheck, Users } from "lucide-react";
 import { Avatar } from "@/components/avatar";
 import { LevelBadge } from "@/components/level-badge";
 import { Alert, buttonStyles, PageHeader } from "@/components/ui";
-import { adjustPointsAction } from "@/lib/actions/admin";
+import { adjustPointsAction, updateUserGenderAction } from "@/lib/actions/admin";
 import { getAllUsers, getLeaderboard } from "@/lib/queries";
+import { GENDER_LABELS } from "@/lib/team-format";
 import { cn, formatDateShort, formatPoints, timeAgo } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Kelola Anggota" };
@@ -113,9 +114,10 @@ export default async function AdminPlayersPage({
           </div>
 
           <div className="surface overflow-hidden">
-            <div className="hidden grid-cols-[minmax(0,1fr)_6rem_5rem_5rem_5rem] gap-3 border-b border-white/10 bg-white/[0.02] px-4 py-2.5 text-[9px] font-bold uppercase tracking-wider text-zinc-500 sm:grid">
+            <div className="hidden grid-cols-[minmax(0,1fr)_6rem_7.5rem_5rem_5rem_4rem] gap-3 border-b border-white/10 bg-white/[0.02] px-4 py-2.5 text-[9px] font-bold uppercase tracking-wider text-zinc-500 sm:grid">
               <span>Anggota</span>
               <span>Status</span>
+              <span>Gender</span>
               <span className="text-right">MMR</span>
               <span className="text-right">Poin</span>
               <span className="text-right">Rank</span>
@@ -124,7 +126,7 @@ export default async function AdminPlayersPage({
             {filtered.length > 0 ? (
               <div className="divide-y divide-white/5">
                 {filtered.map((user) => (
-                  <div key={user.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_6rem_5rem_5rem_5rem]">
+                  <div key={user.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_6rem_7.5rem_5rem_5rem_4rem]">
                     <div className="flex min-w-0 items-center gap-2.5">
                       <Avatar name={user.name} color={user.avatar_color} size="sm" />
                       <div className="min-w-0">
@@ -141,6 +143,27 @@ export default async function AdminPlayersPage({
                     <span className={cn("hidden w-fit rounded-full px-2 py-0.5 text-[9px] font-bold uppercase sm:block", STATUS_STYLES[user.status])}>
                       {user.status}
                     </span>
+                    <form action={updateUserGenderAction} className="hidden items-center gap-1 sm:flex">
+                      <input type="hidden" name="userId" value={user.id} />
+                      <select
+                        name="gender"
+                        defaultValue={user.gender}
+                        aria-label={`Gender ${user.name}`}
+                        title={`Gender ${user.name}: ${GENDER_LABELS[user.gender] ?? user.gender}`}
+                        className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/30 px-1.5 py-1 text-[10px] text-zinc-300 outline-none transition focus:border-neon/40"
+                      >
+                        <option value="male">Putra</option>
+                        <option value="female">Putri</option>
+                        <option value="unknown">—</option>
+                      </select>
+                      <button
+                        type="submit"
+                        title="Simpan gender"
+                        className="grid size-6 shrink-0 place-items-center rounded-md bg-white/5 text-zinc-400 transition hover:bg-neon/10 hover:text-neon"
+                      >
+                        <Save className="size-3" />
+                      </button>
+                    </form>
                     <div className="text-right">
                       <p className="font-mono text-xs font-bold text-white">{user.mmr}</p>
                       <div className="mt-0.5 hidden justify-end sm:flex">
@@ -163,6 +186,9 @@ export default async function AdminPlayersPage({
 
           <p className="mt-3 flex items-center gap-1.5 text-[11px] text-zinc-600">
             <ShieldCheck className="size-3.5" /> Poin dan MMR diperbarui otomatis oleh sistem saat match dicatat.
+          </p>
+          <p className="mt-1.5 text-[11px] leading-relaxed text-zinc-600">
+            Atur gender putra/putri agar fitur randomize tim bisa menghitung kuota ganda putra, ganda putri, dan ganda campuran.
           </p>
         </section>
       </div>

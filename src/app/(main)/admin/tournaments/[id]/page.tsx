@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import {
   ArrowLeft,
   Crown,
+  Dices,
   Medal,
   Settings2,
   ShieldCheck,
@@ -16,6 +17,7 @@ import {
 } from "lucide-react";
 import { Avatar } from "@/components/avatar";
 import { RecordMatchForm } from "@/components/admin/forms";
+import { TeamRandomizer } from "@/components/admin/team-randomizer";
 import { ConfirmSubmit } from "@/components/confirm-submit";
 import { MatchRow } from "@/components/match-card";
 import { Alert, buttonStyles } from "@/components/ui";
@@ -42,6 +44,7 @@ import {
   getTournamentTeams,
 } from "@/lib/queries";
 import { TeamMatchRow } from "@/components/team-match-row";
+import { parseTeamFormat } from "@/lib/team-format";
 import { TOURNAMENT_FORMAT_LABELS, TOURNAMENT_STATUS_LABELS, TOURNAMENT_TYPE_LABELS } from "@/lib/tiers";
 import { cn, formatDateRange } from "@/lib/utils";
 
@@ -75,6 +78,7 @@ export default async function AdminTournamentDetailPage({
   const teamMembers = isTeam ? getTournamentTeamMembers(tournament.id) : [];
   const teamMatches = isTeam ? getTeamMatches(tournament.id) : [];
   const teamStandings = isTeam ? getTeamStandings(tournament.id) : [];
+  const teamFormatSlots = isTeam ? parseTeamFormat(tournament.team_format) : [];
   const allUsers = getApprovedUsers();
   const participantIds = new Set(participants.map((player) => player.id));
   const addable = allUsers.filter((user) => !participantIds.has(user.id));
@@ -151,14 +155,36 @@ export default async function AdminTournamentDetailPage({
       <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
         <div className="space-y-6">
           {isTeam ? (
-            <section className="surface p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Users className="size-4 text-neon" />
-                  <h2 className="text-sm font-bold uppercase tracking-wider text-white">Tim & anggota</h2>
+            <>
+              <section className="surface p-5">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Dices className="size-4 text-neon" />
+                    <h2 className="text-sm font-bold uppercase tracking-wider text-white">Randomize tim</h2>
+                  </div>
+                  <span className="rounded-full bg-neon/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-neon">
+                    Auto balancing MMR
+                  </span>
                 </div>
-                <span className="text-xs text-zinc-500">{teams.length} tim · {tournament.team_size} pemain/tim</span>
-              </div>
+                <TeamRandomizer
+                  tournamentId={tournament.id}
+                  teamSize={tournament.team_size}
+                  initialFormat={teamFormatSlots}
+                  players={allUsers}
+                  currentTeams={teams.length}
+                  maxTeams={tournament.max_participants}
+                  teamMatchCount={teamMatches.length}
+                />
+              </section>
+
+              <section className="surface p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Users className="size-4 text-neon" />
+                    <h2 className="text-sm font-bold uppercase tracking-wider text-white">Tim & anggota</h2>
+                  </div>
+                  <span className="text-xs text-zinc-500">{teams.length} tim · {tournament.team_size} pemain/tim</span>
+                </div>
 
               {teams.length > 0 ? (
                 <div className="mt-4 space-y-3">
@@ -247,7 +273,8 @@ export default async function AdminTournamentDetailPage({
                   <UserPlus className="size-3.5" /> Buat tim
                 </button>
               </form>
-            </section>
+              </section>
+            </>
           ) : (
             <section className="surface p-5">
               <div className="flex items-center justify-between">

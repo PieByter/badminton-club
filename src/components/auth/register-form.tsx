@@ -74,6 +74,22 @@ export function RegisterForm() {
         </div>
       </div>
 
+      <div>
+        <label htmlFor="gender" className="label">
+          Jenis kelamin
+        </label>
+        <select id="gender" name="gender" required defaultValue="" className="field">
+          <option value="" disabled>
+            Pilih jenis kelamin
+          </option>
+          <option value="male">Pria</option>
+          <option value="female">Wanita</option>
+        </select>
+        <p className="mt-1.5 text-[11px] text-zinc-600">
+          Dipakai untuk pembagian tim dan format ganda campuran.
+        </p>
+      </div>
+
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="password" className="label">

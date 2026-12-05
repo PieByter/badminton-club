@@ -179,13 +179,230 @@ const userRows = [
     color: "emerald",
     caption: "Baru gabung, siap belajar dari senior.",
     since: -20,
+    gender: "female",
+  },
+  {
+    handle: "aditya",
+    name: "Aditya Nugraha",
+    email: "aditya@smashclub.id",
+    mmr: 1740,
+    color: "amber",
+    caption: "Suka permainan cepat dan smash lurus.",
+    since: -320,
+    gender: "male",
+  },
+  {
+    handle: "bagas",
+    name: "Bagas Prakoso",
+    email: "bagas@smashclub.id",
+    mmr: 1595,
+    color: "cyan",
+    caption: "Pekerja keras di lapangan, jarang skip latihan.",
+    since: -310,
+    gender: "male",
+  },
+  {
+    handle: "candra",
+    name: "Candra Setiawan",
+    email: "candra@smashclub.id",
+    mmr: 1490,
+    color: "sky",
+    caption: "Andalkan netting dan penempatan bola.",
+    since: -300,
+    gender: "male",
+  },
+  {
+    handle: "daffa",
+    name: "Daffa Ramadhan",
+    email: "daffa@smashclub.id",
+    mmr: 1420,
+    color: "violet",
+    caption: "Main ganda, suka rotasi cepat.",
+    since: -290,
+    gender: "male",
+  },
+  {
+    handle: "eko",
+    name: "Eko Saputra",
+    email: "eko@smashclub.id",
+    mmr: 1350,
+    color: "emerald",
+    caption: "Defender sabar dengan dropshot halus.",
+    since: -280,
+    gender: "male",
+  },
+  {
+    handle: "farhan",
+    name: "Farhan Maulana",
+    email: "farhan@smashclub.id",
+    mmr: 1280,
+    color: "rose",
+    caption: "Sedang mengejar konsistensi servis.",
+    since: -270,
+    gender: "male",
+  },
+  {
+    handle: "gilang",
+    name: "Gilang Pratama",
+    email: "gilang@smashclub.id",
+    mmr: 1210,
+    color: "lime",
+    caption: "Atletik dan cepat menutup depan.",
+    since: -260,
+    gender: "male",
+  },
+  {
+    handle: "hendra",
+    name: "Hendra Gunawan",
+    email: "hendra@smashclub.id",
+    mmr: 1160,
+    color: "amber",
+    caption: "Lebih suka rally panjang daripada smash.",
+    since: -250,
+    gender: "male",
+  },
+  {
+    handle: "ilham",
+    name: "Ilham Akbar",
+    email: "ilham@smashclub.id",
+    mmr: 1100,
+    color: "cyan",
+    caption: "Belajar taktik ganda dari senior.",
+    since: -240,
+    gender: "male",
+  },
+  {
+    handle: "joko",
+    name: "Joko Susilo",
+    email: "joko@smashclub.id",
+    mmr: 1050,
+    color: "sky",
+    caption: "Rajin datang, fokus footwork.",
+    since: -230,
+    gender: "male",
+  },
+  {
+    handle: "reza",
+    name: "Reza Fahlevi",
+    email: "reza@smashclub.id",
+    mmr: 1680,
+    color: "violet",
+    caption: "Pemain serba bisa, nyaman di depan maupun belakang.",
+    since: -220,
+    gender: "male",
+  },
+  {
+    handle: "taufik",
+    name: "Taufik Hidayat",
+    email: "taufik@smashclub.id",
+    mmr: 1540,
+    color: "emerald",
+    caption: "Mengandalkan cover court dan smash silang.",
+    since: -210,
+    gender: "male",
+  },
+  {
+    handle: "ayu",
+    name: "Ayu Lestari",
+    email: "ayu@smashclub.id",
+    mmr: 1460,
+    color: "rose",
+    caption: "Front court agresif, senang ganda campuran.",
+    since: -200,
+    gender: "female",
+  },
+  {
+    handle: "bella",
+    name: "Bella Anjani",
+    email: "bella@smashclub.id",
+    mmr: 1380,
+    color: "violet",
+    caption: "Kontrol netting rapi dan tenang.",
+    since: -190,
+    gender: "female",
+  },
+  {
+    handle: "citra",
+    name: "Citra Maharani",
+    email: "citra@smashclub.id",
+    mmr: 1290,
+    color: "cyan",
+    caption: "Suka main ganda putri dan cepat ambil iniciatif.",
+    since: -180,
+    gender: "female",
+  },
+  {
+    handle: "dewi",
+    name: "Dewi Anggraini",
+    email: "dewi@smashclub.id",
+    mmr: 1215,
+    color: "amber",
+    caption: "Servis pendek andalan, defence solid.",
+    since: -170,
+    gender: "female",
+  },
+  {
+    handle: "erika",
+    name: "Erika Putri",
+    email: "erika@smashclub.id",
+    mmr: 1130,
+    color: "emerald",
+    caption: "Selalu semangat, ingin naik level cepat.",
+    since: -160,
+    gender: "female",
+  },
+  {
+    handle: "fitri",
+    name: "Fitri Handayani",
+    email: "fitri@smashclub.id",
+    mmr: 1060,
+    color: "lime",
+    caption: "Belajar placement dan rotasi ganda.",
+    since: -150,
+    gender: "female",
+  },
+  {
+    handle: "gita",
+    name: "Gita Puspita",
+    email: "gita@smashclub.id",
+    mmr: 990,
+    color: "sky",
+    caption: "Pemula yang tidak takut mencoba.",
+    since: -140,
+    gender: "female",
+  },
+  {
+    handle: "hana",
+    name: "Hana Safitri",
+    email: "hana@smashclub.id",
+    mmr: 920,
+    color: "rose",
+    caption: "Fokus belajar servis dan footwork dasar.",
+    since: -130,
+    gender: "female",
   },
 ];
 
 const insertUser = db.prepare(
-  `INSERT INTO users (name, email, password_hash, role, status, caption, avatar_color, points, mmr, created_at, approved_at)
-   VALUES (?, ?, ?, ?, 'approved', ?, ?, 0, ?, ?, ?)`,
+  `INSERT INTO users (name, email, password_hash, role, status, caption, avatar_color, gender, points, mmr, created_at, approved_at)
+   VALUES (?, ?, ?, ?, 'approved', ?, ?, ?, 0, ?, ?, ?)`,
 );
+
+const genderByHandle = {
+  rian: "male",
+  budi: "male",
+  rizky: "male",
+  andi: "male",
+  dimas: "male",
+  kevin: "male",
+  fajar: "male",
+  michael: "male",
+  yoga: "male",
+  siti: "female",
+  putri: "female",
+  nadia: "female",
+  intan: "female",
+};
 
 const ids = {};
 for (const user of userRows) {
@@ -198,6 +415,7 @@ for (const user of userRows) {
       user.role ?? "member",
       user.caption,
       user.color,
+      user.gender ?? genderByHandle[user.handle] ?? "unknown",
       user.mmr,
       createdAt,
       createdAt,
@@ -207,12 +425,12 @@ for (const user of userRows) {
 }
 
 const insertPending = db.prepare(
-  `INSERT INTO users (name, email, password_hash, role, status, caption, avatar_color, points, mmr, created_at, approved_at)
-   VALUES (?, ?, ?, 'member', 'pending', '', ?, 0, ?, ?, NULL)`,
+  `INSERT INTO users (name, email, password_hash, role, status, caption, avatar_color, gender, points, mmr, created_at, approved_at)
+   VALUES (?, ?, ?, 'member', 'pending', '', ?, ?, 0, ?, ?, NULL)`,
 );
 
-insertPending.run("Teguh Firmansyah", "teguh@smashclub.id", memberPassword, "sky", 1030, stamp(dateOffset(-1), "15:20:00"));
-insertPending.run("Clara Wijaya", "clara@smashclub.id", memberPassword, "violet", 880, stamp(dateOffset(-1), "18:45:00"));
+insertPending.run("Teguh Firmansyah", "teguh@smashclub.id", memberPassword, "sky", "male", 1030, stamp(dateOffset(-1), "15:20:00"));
+insertPending.run("Clara Wijaya", "clara@smashclub.id", memberPassword, "violet", "female", 880, stamp(dateOffset(-1), "18:45:00"));
 
 const adminId = ids.rian;
 
@@ -521,18 +739,38 @@ recordMatch({ date: dateOffset(-3), format: "singles", team1: ["dimas"], team2: 
 recordMatch({ date: dateOffset(-3), format: "doubles", team1: ["rizky", "budi"], team2: ["kevin", "michael"], score1: 21, score2: 15, sessionId: sessionC });
 recordMatch({ date: dateOffset(-3), format: "doubles", team1: ["dimas", "kevin"], team2: ["andi", "michael"], score1: 17, score2: 21, sessionId: sessionC });
 
+const liga5Slots = [
+  { label: "Ganda Putra A", type: "md", level: "A" },
+  { label: "Ganda Putra B", type: "md", level: "B" },
+  { label: "Ganda Putra C", type: "md", level: "C" },
+  { label: "Ganda Campuran", type: "xd", level: "Open" },
+  { label: "Ganda Putri", type: "wd", level: "Open" },
+];
+const liga5Format = JSON.stringify(liga5Slots);
+
 const insertTemplate = db.prepare(
-  `INSERT INTO tournament_templates (name, description, format, team_size, best_of, points_to_win, max_participants, created_by, created_at)
-   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  `INSERT INTO tournament_templates (name, description, format, team_size, team_format, best_of, points_to_win, max_participants, created_by, created_at)
+   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 );
 
 const templateIds = new Map();
 for (const template of [
   {
+    name: "Liga Beregu 5 Match",
+    description: "3 ganda putra (level A/B/C), 1 ganda campuran, 1 ganda putri. 10 pemain per tim, best of 5.",
+    format: "team",
+    teamSize: 10,
+    teamFormat: liga5Format,
+    bestOf: 5,
+    points: 21,
+    max: 8,
+  },
+  {
     name: "Team Battle 3v3",
     description: "Tiga pemain per tim, best of 3, 21 poin. Daftar tim dikelola admin.",
     format: "team",
     teamSize: 3,
+    teamFormat: "[]",
     bestOf: 3,
     points: 21,
     max: 16,
@@ -542,6 +780,7 @@ for (const template of [
     description: "Doubles bulanan, best of 1, 21 poin. Format cepat untuk turnamen rutin.",
     format: "doubles",
     teamSize: 2,
+    teamFormat: "[]",
     bestOf: 1,
     points: 21,
     max: 16,
@@ -551,6 +790,7 @@ for (const template of [
     description: "Doubles best of 3, 21 poin. Format turnamen tahunan.",
     format: "doubles",
     teamSize: 2,
+    teamFormat: "[]",
     bestOf: 3,
     points: 21,
     max: 32,
@@ -562,6 +802,7 @@ for (const template of [
       template.description,
       template.format,
       template.teamSize,
+      template.teamFormat,
       template.bestOf,
       template.points,
       template.max,
@@ -573,8 +814,8 @@ for (const template of [
 }
 
 const insertTournament = db.prepare(
-  `INSERT INTO tournaments (name, description, type, template_id, format, team_size, best_of, points_to_win, start_date, end_date, venue, status, max_participants, entry_points, champion_note, created_by, created_at)
-   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  `INSERT INTO tournaments (name, description, type, template_id, format, team_size, team_format, best_of, points_to_win, start_date, end_date, venue, status, max_participants, entry_points, champion_note, created_by, created_at)
+   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 );
 
 const monthly11 = Number(
@@ -585,6 +826,7 @@ const monthly11 = Number(
     templateIds.get("Monthly Doubles"),
     "doubles",
     2,
+    "[]",
     1,
     21,
     dateOffset(-12),
@@ -607,6 +849,7 @@ const monthly12 = Number(
     templateIds.get("Monthly Doubles"),
     "doubles",
     2,
+    "[]",
     1,
     21,
     dateOffset(9),
@@ -629,6 +872,7 @@ const annual = Number(
     templateIds.get("Championship Doubles"),
     "doubles",
     2,
+    "[]",
     3,
     21,
     dateOffset(24),
@@ -651,6 +895,7 @@ const yearEnd = Number(
     null,
     "mixed",
     2,
+    "[]",
     1,
     21,
     dateOffset(40),
@@ -668,18 +913,19 @@ const yearEnd = Number(
 const teamBattle = Number(
   insertTournament.run(
     "Team Battle 2026",
-    "Turnamen beregu 3v3. Setiap tim berisi 3 pemain; tim dan anggota dikelola admin. Best of 3, 21 poin.",
+    "Liga beregu 5 match: 3 ganda putra (level A/B/C), 1 ganda campuran, dan 1 ganda putri. 10 pemain per tim. Tim dibagi otomatis dengan balancing MMR.",
     "special",
-    templateIds.get("Team Battle 3v3"),
+    templateIds.get("Liga Beregu 5 Match"),
     "team",
-    3,
-    3,
+    10,
+    liga5Format,
+    5,
     21,
     dateOffset(-1),
     dateOffset(2),
     "GOR Angkasa",
     "ongoing",
-    8,
+    6,
     0,
     "",
     adminId,
@@ -730,20 +976,42 @@ const insertTeamMember = db.prepare(
 );
 
 const teamIds = new Map();
-for (const [index, team] of [
-  { name: "Smash Alpha", members: ["budi", "rizky", "siti"] },
-  { name: "Smash Bravo", members: ["andi", "dimas", "putri"] },
-  { name: "Smash Charlie", members: ["kevin", "fajar", "michael"] },
-  { name: "Smash Delta", members: ["yoga", "nadia", "intan"] },
-].entries()) {
-  const teamId = Number(
-    insertTeam.run(teamBattle, team.name, index + 1, stamp(dateOffset(-8), "10:00:00")).lastInsertRowid,
-  );
-  teamIds.set(team.name, teamId);
-  for (const handle of team.members) {
-    insertTeamMember.run(teamId, ids[handle], stamp(dateOffset(-8), "10:05:00"));
+const maleHandles = userRows
+  .filter((user) => (user.gender ?? genderByHandle[user.handle]) === "male")
+  .map((user) => user.handle);
+const femaleHandles = userRows
+  .filter((user) => (user.gender ?? genderByHandle[user.handle]) === "female")
+  .map((user) => user.handle);
+const byMmrDesc = (a, b) => getMmr.get(ids[b]).mmr - getMmr.get(ids[a]).mmr;
+const malePool = [...maleHandles].sort(byMmrDesc);
+const femalePool = [...femaleHandles].sort(byMmrDesc);
+const teamNames = ["Smash Alpha", "Smash Bravo", "Smash Charlie"];
+const rosters = teamNames.map(() => ({ male: [], female: [] }));
+
+function snakeDistribute(pool, quota, buckets) {
+  let cursor = 0;
+  for (let round = 0; round < quota; round += 1) {
+    const order = Array.from({ length: teamNames.length }, (_, index) => index);
+    if (round % 2 === 1) order.reverse();
+    for (const teamIndex of order) {
+      buckets[teamIndex].push(pool[cursor]);
+      cursor += 1;
+    }
   }
 }
+
+snakeDistribute(malePool, 7, rosters.map((roster) => roster.male));
+snakeDistribute(femalePool, 3, rosters.map((roster) => roster.female));
+
+teamNames.forEach((teamName, index) => {
+  const teamId = Number(
+    insertTeam.run(teamBattle, teamName, index + 1, stamp(dateOffset(-8), "10:00:00")).lastInsertRowid,
+  );
+  teamIds.set(teamName, teamId);
+  for (const handle of [...rosters[index].male, ...rosters[index].female]) {
+    insertTeamMember.run(teamId, ids[handle], stamp(dateOffset(-8), "10:05:00"));
+  }
+});
 
 const insertTeamMatch = db.prepare(
   `INSERT INTO tournament_team_matches (tournament_id, team1_id, team2_id, score1, score2, winner_team_id, note, played_at, created_by)
@@ -765,10 +1033,9 @@ function recordTeamMatch(team1, team2, score1, score2, note, daysAgo, time) {
   );
 }
 
-recordTeamMatch("Smash Alpha", "Smash Bravo", 2, 1, "Pertandingan pembuka yang ketat.", -1, "13:00:00");
-recordTeamMatch("Smash Charlie", "Smash Delta", 2, 0, "Charlie tampil dominan.", -1, "15:00:00");
-recordTeamMatch("Smash Alpha", "Smash Charlie", 2, 1, "Alpha mengunci kemenangan di partai terakhir.", 0, "11:00:00");
-recordTeamMatch("Smash Bravo", "Smash Delta", 3, 0, "Bravo sapu bersih.", 0, "13:00:00");
+recordTeamMatch("Smash Alpha", "Smash Bravo", 3, 2, "Pertandingan pembuka yang ketat, ditentukan partai terakhir.", -1, "13:00:00");
+recordTeamMatch("Smash Bravo", "Smash Charlie", 2, 3, "Charlie comeback di ganda campuran dan ganda putri.", -1, "15:00:00");
+recordTeamMatch("Smash Alpha", "Smash Charlie", 1, 3, "Charlie tampil solid dan mengunci puncak klasemen.", 0, "11:00:00");
 
 recordMatch({
   date: dateOffset(-12),

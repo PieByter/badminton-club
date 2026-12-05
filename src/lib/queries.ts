@@ -12,6 +12,7 @@ export type PublicUser = {
   caption: string;
   avatar_color: string;
   theme: string;
+  gender: string;
   points: number;
   mmr: number;
   created_at: string;
@@ -91,6 +92,7 @@ export type Tournament = {
   template_id: number | null;
   format: "singles" | "doubles" | "mixed" | "team";
   team_size: number;
+  team_format: string;
   best_of: number;
   points_to_win: number;
   start_date: string;
@@ -111,6 +113,7 @@ export type TournamentTemplate = {
   description: string;
   format: "singles" | "doubles" | "mixed" | "team";
   team_size: number;
+  team_format: string;
   best_of: number;
   points_to_win: number;
   max_participants: number;
@@ -855,10 +858,12 @@ export function getAdminOverview() {
   };
 }
 
-export function getApprovedUsers(): Pick<PublicUser, "id" | "name" | "mmr" | "avatar_color">[] {
+export type ApprovedUserOption = Pick<PublicUser, "id" | "name" | "mmr" | "avatar_color" | "gender">;
+
+export function getApprovedUsers(): ApprovedUserOption[] {
   const rows = db
-    .prepare("SELECT id, name, mmr, avatar_color FROM users WHERE status = 'approved' ORDER BY name ASC")
-    .all() as unknown as Pick<PublicUser, "id" | "name" | "mmr" | "avatar_color">[];
+    .prepare("SELECT id, name, mmr, avatar_color, gender FROM users WHERE status = 'approved' ORDER BY name ASC")
+    .all() as unknown as ApprovedUserOption[];
   return rows.map((row) => ({ ...row }));
 }
 

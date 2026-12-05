@@ -93,6 +93,7 @@ const profileSchema = z.object({
   name: z.string().trim().min(3, "Nama minimal 3 karakter").max(60, "Nama maksimal 60 karakter"),
   caption: z.string().trim().max(160, "Caption maksimal 160 karakter"),
   avatarColor: z.string().refine((value) => AVATAR_COLOR_KEYS.includes(value), "Warna tidak valid"),
+  gender: z.enum(["male", "female", "unknown"], { message: "Jenis kelamin tidak valid" }),
 });
 
 export async function updateProfileAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -101,16 +102,18 @@ export async function updateProfileAction(_prev: ActionState, formData: FormData
     name: formData.get("name"),
     caption: formData.get("caption"),
     avatarColor: formData.get("avatarColor"),
+    gender: formData.get("gender"),
   });
 
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Data tidak valid" };
   }
 
-  db.prepare("UPDATE users SET name = ?, caption = ?, avatar_color = ? WHERE id = ?").run(
+  db.prepare("UPDATE users SET name = ?, caption = ?, avatar_color = ?, gender = ? WHERE id = ?").run(
     parsed.data.name,
     parsed.data.caption,
     parsed.data.avatarColor,
+    parsed.data.gender,
     user.id,
   );
 

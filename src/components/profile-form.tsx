@@ -13,12 +13,13 @@ import { SubmitButton } from "./submit-button";
 export function ProfileForm({
   user,
 }: {
-  user: { name: string; caption: string; avatar_color: string };
+  user: { name: string; caption: string; avatar_color: string; gender: string };
 }) {
   const [state, formAction] = useActionState<ActionState, FormData>(updateProfileAction, null);
   const [color, setColor] = useState(user.avatar_color);
   const [name, setName] = useState(user.name);
   const [caption, setCaption] = useState(user.caption);
+  const [gender, setGender] = useState(user.gender);
 
   return (
     <form action={formAction} className="space-y-5">
@@ -45,6 +46,26 @@ export function ProfileForm({
           maxLength={60}
           className="field"
         />
+      </div>
+
+      <div>
+        <label htmlFor="gender" className="label">
+          Jenis kelamin
+        </label>
+        <select
+          id="gender"
+          name="gender"
+          value={gender}
+          onChange={(event) => setGender(event.target.value)}
+          className="field"
+        >
+          <option value="unknown">Belum diisi</option>
+          <option value="male">Pria</option>
+          <option value="female">Wanita</option>
+        </select>
+        <p className="mt-1.5 text-[11px] text-zinc-600">
+          Dipakai admin untuk randomize tim dan menyusun partai ganda campuran.
+        </p>
       </div>
 
       <div>

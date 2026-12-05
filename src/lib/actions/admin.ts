@@ -9,6 +9,7 @@ import { FRAME_KEYS } from "@/lib/cosmetics";
 import { isPetKey } from "@/lib/pets";
 import { calculateMmr } from "@/lib/mmr";
 import { awardPoints } from "@/lib/points";
+import { parseTeamFormat, serializeTeamFormat, teamFormatQuota } from "@/lib/team-format";
 import { isInternalPath } from "@/lib/utils";
 import type { ActionState } from "./types";
 
@@ -75,6 +76,19 @@ export async function reactivateUserAction(formData: FormData) {
   revalidatePath("/admin/players");
   revalidatePath("/admin/approvals");
   redirect("/admin/approvals?ok=Akun+diaktifkan+kembali");
+}
+
+export async function updateUserGenderAction(formData: FormData) {
+  await requireAdmin();
+  const userId = Number(formData.get("userId"));
+  const gender = String(formData.get("gender") ?? "");
+  if (!["male", "female", "unknown"].includes(gender)) {
+    redirect("/admin/players?error=Gender+tidak+valid");
+  }
+  db.prepare("UPDATE users SET gender = ? WHERE id = ?").run(gender, userId);
+  revalidatePath("/admin/players");
+  revalidatePath("/admin/tournaments");
+  redirect("/admin/players?ok=Gender+anggota+diperbarui");
 }
 
 const adjustSchema = z.object({
@@ -643,7 +657,8 @@ const tournamentSchema = z
     description: z.string().trim().max(500).optional(),
     type: z.enum(["monthly", "annual", "special"]),
     format: z.enum(["singles", "doubles", "mixed", "team"]),
-    teamSize: z.coerce.number().int().min(1, "Team size minimal 1").max(10, "Team size maksimal 10"),
+    teamSize: z.coerce.number().int().min(1, "Team size minimal 1").max(20, "Team size maksimal 20"),
+    teamFormat: z.string().max(5000).optional(),
     bestOf: z.coerce.number().int().refine((value) => [1, 3, 5].includes(value), "Best of harus 1, 3, atau 5"),
     pointsToWin: z.coerce.number().int().min(5).max(30),
     templateId: z.coerce.number().int().optional(),
@@ -666,6 +681,7 @@ export async function createTournamentAction(_prev: ActionState, formData: FormD
     type: formData.get("type"),
     format: formData.get("format"),
     teamSize: formData.get("teamSize"),
+    teamFormat: formData.get("teamFormat") || undefined,
     bestOf: formData.get("bestOf"),
     pointsToWin: formData.get("pointsToWin"),
     templateId: formData.get("templateId") || undefined,
@@ -681,16 +697,22 @@ export async function createTournamentAction(_prev: ActionState, formData: FormD
   }
 
   const data = parsed.data;
+  const slots = data.format === "team" ? parseTeamFormat(data.teamFormat) : [];
+  const quota = teamFormatQuota(slots);
+  const teamSize = slots.length > 0 ? quota.total : data.teamSize;
+  const teamFormat = slots.length > 0 ? serializeTeamFormat(slots) : "[]";
+
   db.prepare(
-    `INSERT INTO tournaments (name, description, type, template_id, format, team_size, best_of, points_to_win, start_date, end_date, venue, status, max_participants, entry_points, created_by)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'registration', ?, ?, ?)`,
+    `INSERT INTO tournaments (name, description, type, template_id, format, team_size, team_format, best_of, points_to_win, start_date, end_date, venue, status, max_participants, entry_points, created_by)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'registration', ?, ?, ?)`,
   ).run(
     data.name,
     data.description ?? "",
     data.type,
     data.templateId ?? null,
     data.format,
-    data.teamSize,
+    teamSize,
+    teamFormat,
     data.bestOf,
     data.pointsToWin,
     data.startDate,
@@ -711,7 +733,8 @@ const templateSchema = z.object({
   name: z.string().trim().min(3, "Nama template minimal 3 karakter").max(100),
   description: z.string().trim().max(300).optional(),
   format: z.enum(["singles", "doubles", "mixed", "team"]),
-  teamSize: z.coerce.number().int().min(1).max(10),
+  teamSize: z.coerce.number().int().min(1).max(20),
+  teamFormat: z.string().max(5000).optional(),
   bestOf: z.coerce.number().int().refine((value) => [1, 3, 5].includes(value), "Best of harus 1, 3, atau 5"),
   pointsToWin: z.coerce.number().int().min(5).max(30),
   maxParticipants: z.coerce.number().int().min(4).max(128),
@@ -724,6 +747,7 @@ export async function createTournamentTemplateAction(_prev: ActionState, formDat
     description: formData.get("description"),
     format: formData.get("format"),
     teamSize: formData.get("teamSize"),
+    teamFormat: formData.get("teamFormat") || undefined,
     bestOf: formData.get("bestOf"),
     pointsToWin: formData.get("pointsToWin"),
     maxParticipants: formData.get("maxParticipants"),
@@ -734,14 +758,20 @@ export async function createTournamentTemplateAction(_prev: ActionState, formDat
   }
 
   const data = parsed.data;
+  const slots = data.format === "team" ? parseTeamFormat(data.teamFormat) : [];
+  const quota = teamFormatQuota(slots);
+  const teamSize = slots.length > 0 ? quota.total : data.teamSize;
+  const teamFormat = slots.length > 0 ? serializeTeamFormat(slots) : "[]";
+
   db.prepare(
-    `INSERT INTO tournament_templates (name, description, format, team_size, best_of, points_to_win, max_participants, created_by)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO tournament_templates (name, description, format, team_size, team_format, best_of, points_to_win, max_participants, created_by)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
     data.name,
     data.description ?? "",
     data.format,
-    data.teamSize,
+    teamSize,
+    teamFormat,
     data.bestOf,
     data.pointsToWin,
     data.maxParticipants,
@@ -881,6 +911,131 @@ export async function recordTeamMatchAction(formData: FormData) {
   revalidatePath(`/admin/tournaments/${tournamentId}`);
   revalidatePath(`/tournaments/${tournamentId}`);
   redirect(`/admin/tournaments/${tournamentId}?ok=Hasil+team+match+disimpan`);
+}
+
+export async function saveRandomizedTeamsAction(formData: FormData) {
+  await requireAdmin();
+  const tournamentId = Number(formData.get("tournamentId"));
+  const raw = String(formData.get("assignments") ?? "");
+  const slots = parseTeamFormat(String(formData.get("teamFormat") ?? ""));
+  const quota = teamFormatQuota(slots);
+  const base = `/admin/tournaments/${tournamentId}`;
+
+  const tournament = db
+    .prepare("SELECT id, format, max_participants FROM tournaments WHERE id = ?")
+    .get(tournamentId) as { id: number; format: string; max_participants: number } | undefined;
+  if (!tournament || tournament.format !== "team") {
+    redirect(`${base}?error=${encodeURIComponent("Turnamen ini bukan format team")}`);
+  }
+  if (slots.length === 0 || quota.total < 2) {
+    redirect(`${base}?error=${encodeURIComponent("Susunan match minimal 1 partai dan 2 pemain")}`);
+  }
+
+  const matchCount = db
+    .prepare("SELECT COUNT(*) AS count FROM tournament_team_matches WHERE tournament_id = ?")
+    .get(tournamentId) as { count: number };
+  if (matchCount.count > 0 && formData.get("confirmReset") !== "on") {
+    redirect(
+      `${base}?error=${encodeURIComponent("Sudah ada hasil team match. Centang konfirmasi reset untuk mengganti tim.")}`,
+    );
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    redirect(`${base}?error=${encodeURIComponent("Data pembagian tim tidak valid")}`);
+  }
+  if (!Array.isArray(parsed) || parsed.length < 2) {
+    redirect(`${base}?error=${encodeURIComponent("Minimal 2 tim harus dibuat")}`);
+  }
+  if (parsed.length > tournament.max_participants) {
+    redirect(`${base}?error=${encodeURIComponent("Jumlah tim melebihi slot turnamen")}`);
+  }
+
+  const assignments: Array<{ name: string; userIds: number[] }> = [];
+  const allIds = new Set<number>();
+  const seenNames = new Set<string>();
+
+  for (const [index, value] of parsed.entries()) {
+    const item = value as { name?: unknown; userIds?: unknown } | null;
+    if (!item || typeof item !== "object") {
+      redirect(`${base}?error=${encodeURIComponent("Data tim tidak valid")}`);
+    }
+    const name = String(item.name ?? "").trim().slice(0, 60) || `Tim ${index + 1}`;
+    if (seenNames.has(name.toLowerCase())) {
+      redirect(`${base}?error=${encodeURIComponent("Nama tim tidak boleh sama")}`);
+    }
+    seenNames.add(name.toLowerCase());
+
+    if (!Array.isArray(item.userIds) || item.userIds.length !== quota.total) {
+      redirect(
+        `${base}?error=${encodeURIComponent(`Setiap tim harus berisi ${quota.total} pemain sesuai format`)}`,
+      );
+    }
+    const userIds = item.userIds.map((id) => Number(id));
+    if (userIds.some((id) => !Number.isInteger(id) || id <= 0)) {
+      redirect(`${base}?error=${encodeURIComponent("Ada anggota tim yang tidak valid")}`);
+    }
+    if (new Set(userIds).size !== userIds.length) {
+      redirect(`${base}?error=${encodeURIComponent("Anggota tidak boleh dobel dalam satu tim")}`);
+    }
+    for (const userId of userIds) {
+      if (allIds.has(userId)) {
+        redirect(`${base}?error=${encodeURIComponent("Anggota tidak boleh masuk lebih dari satu tim")}`);
+      }
+      allIds.add(userId);
+    }
+    assignments.push({ name, userIds });
+  }
+
+  const placeholders = [...allIds].map(() => "?").join(",");
+  const users = db
+    .prepare(`SELECT id, gender FROM users WHERE id IN (${placeholders}) AND status = 'approved'`)
+    .all(...allIds) as unknown as { id: number; gender: string }[];
+  if (users.length !== allIds.size) {
+    redirect(`${base}?error=${encodeURIComponent("Ada anggota yang tidak ditemukan atau belum di-approve")}`);
+  }
+
+  const byId = new Map(users.map((user) => [user.id, user]));
+  for (const assignment of assignments) {
+    let male = 0;
+    let female = 0;
+    for (const userId of assignment.userIds) {
+      const gender = byId.get(userId)?.gender;
+      if (gender === "male") male += 1;
+      if (gender === "female") female += 1;
+    }
+    if (male !== quota.male || female !== quota.female) {
+      redirect(
+        `${base}?error=${encodeURIComponent("Komposisi putra/putri tidak sesuai format. Atur gender anggota terlebih dahulu.")}`,
+      );
+    }
+  }
+
+  transaction(() => {
+    db.prepare("DELETE FROM tournament_teams WHERE tournament_id = ?").run(tournamentId);
+    db.prepare("UPDATE tournaments SET team_format = ?, team_size = ? WHERE id = ?").run(
+      serializeTeamFormat(slots),
+      quota.total,
+      tournamentId,
+    );
+    assignments.forEach((assignment, index) => {
+      const result = db
+        .prepare("INSERT INTO tournament_teams (tournament_id, name, seed) VALUES (?, ?, ?)")
+        .run(tournamentId, assignment.name, index + 1);
+      const teamId = Number(result.lastInsertRowid);
+      for (const userId of assignment.userIds) {
+        db.prepare("INSERT INTO tournament_team_members (team_id, user_id) VALUES (?, ?)").run(teamId, userId);
+      }
+    });
+  });
+
+  revalidatePath("/tournaments");
+  revalidatePath(`/tournaments/${tournamentId}`);
+  revalidatePath("/admin/tournaments");
+  revalidatePath(`/admin/tournaments/${tournamentId}`);
+  redirect(`${base}?ok=${encodeURIComponent("Pembagian tim berhasil disimpan")}`);
 }
 
 export async function setTournamentStatusAction(formData: FormData) {

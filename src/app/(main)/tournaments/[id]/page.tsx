@@ -32,6 +32,7 @@ import {
   getTournamentTeamMembers,
   getTournamentTeams,
 } from "@/lib/queries";
+import { parseTeamFormat, TEAM_SLOT_TYPE_LABELS, teamFormatQuota } from "@/lib/team-format";
 import { TOURNAMENT_FORMAT_LABELS, TOURNAMENT_STATUS_LABELS, TOURNAMENT_TYPE_LABELS } from "@/lib/tiers";
 import { cn, formatDateRange, formatPoints } from "@/lib/utils";
 
@@ -66,6 +67,8 @@ export default async function TournamentDetailPage({
   const teamMembers = isTeam ? getTournamentTeamMembers(tournament.id) : [];
   const teamMatches = isTeam ? getTeamMatches(tournament.id) : [];
   const teamStandings = isTeam ? getTeamStandings(tournament.id) : [];
+  const teamFormat = isTeam ? parseTeamFormat(tournament.team_format) : [];
+  const teamQuota = teamFormatQuota(teamFormat);
   const isRegistered = user ? participants.some((player) => player.id === user.id) : false;
   const full = tournament.participant_count >= tournament.max_participants;
   const championName = isTeam ? teamStandings[0]?.name : standings[0]?.name;
@@ -365,7 +368,10 @@ export default async function TournamentDetailPage({
                     const members = teamMembers.filter((member) => member.team_id === team.id);
                     return (
                       <div key={team.id} className="rounded-xl border border-white/5 bg-white/[0.03] p-2.5">
-                        <p className="text-[11px] font-bold text-white">{team.name}</p>
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-[11px] font-bold text-white">{team.name}</p>
+                          <span className="text-[9px] text-zinc-500">{members.length}/{tournament.team_size}</span>
+                        </div>
                         <div className="mt-1.5 flex flex-wrap gap-1.5">
                           {members.map((member) => (
                             <Link
@@ -447,6 +453,30 @@ export default async function TournamentDetailPage({
                 <dd className="font-semibold text-zinc-200">{TOURNAMENT_STATUS_LABELS[tournament.status]}</dd>
               </div>
             </dl>
+            {isTeam && teamFormat.length > 0 && (
+              <div className="mt-4 border-t border-white/5 pt-3">
+                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-zinc-500">
+                  Susunan {teamFormat.length} match
+                </p>
+                <div className="mt-2 space-y-1.5">
+                  {teamFormat.map((slot, index) => (
+                    <div
+                      key={index}
+                      className="flex items-center justify-between gap-2 rounded-lg bg-white/[0.03] px-2 py-1.5 text-[10px]"
+                    >
+                      <span className="truncate text-zinc-300">{slot.label}</span>
+                      <span className="shrink-0 text-zinc-500">
+                        {TEAM_SLOT_TYPE_LABELS[slot.type]}
+                        {slot.level ? ` · ${slot.level}` : ""}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <p className="mt-2 text-[10px] leading-relaxed text-zinc-600">
+                  {teamQuota.male} putra + {teamQuota.female} putri = {teamQuota.total} pemain per tim.
+                </p>
+              </div>
+            )}
             <p className="mt-3 flex items-start gap-1.5 text-[10px] leading-relaxed text-zinc-600">
               <ShieldCheck className="mt-0.5 size-3.5 shrink-0" />
               {isTeam

@@ -82,8 +82,9 @@ Isi `TURSO_DATABASE_URL` dan `TURSO_AUTH_TOKEN` di Vercel Project Settings → E
 - **Membership** — Basic gratis, Club, dan Pro. Benefit aktif setelah pembayaran diverifikasi admin; masa aktif dihitung otomatis.
 - **Raket & info** — katalog spek raket, panduan memilih, tips teknik, dan berita klub.
 - **Turnamen** — tab bulanan/tahunan/spesial, format singles/doubles/mixed/**team**, pendaftaran, klasemen, hasil match.
-- **Template turnamen** — admin bisa membuat template format sendiri (team battle 3v3, fast doubles, best of 3, poin 11/15/21) lalu memakainya saat membuat turnamen.
+- **Template turnamen** — admin bisa membuat template format sendiri, termasuk susunan partai team (3 ganda putra A/B/C + ganda campuran + ganda putri), best of, poin, dan kuota putra/putri.
 - **Turnamen tim** — admin membuat tim, mengatur anggota, mencatat team match, dan klasemen tim dihitung otomatis.
+- **Randomize tim** — bagi pemain ke beberapa tim secara otomatis dengan kuota putra/putri dan balancing MMR. Format partai bisa disusun sendiri atau memakai preset.
 
 ### Admin
 - **Approval anggota** — approve/reject pendaftar, aktifkan kembali akun yang ditolak.
@@ -92,6 +93,8 @@ Isi `TURSO_DATABASE_URL` dan `TURSO_AUTH_TOKEN` di Vercel Project Settings → E
 - **Catat match** — singles/doubles, hitung MMR Elo dan poin otomatis, riwayat hasil.
 - **Kelola turnamen** — buat turnamen dari template/custom, atur status, tambah/hapus peserta, catat hasil, catatan juara.
 - **Kelola tim** — buat tim, tambah/keluarkan anggota, atur seed, catat hasil team match, lihat klasemen tim.
+- **Randomize tim** — pilih pool pemain, jumlah tim, format partai custom, lalu acak dengan snake draft per gender + balancing MMR. Hasil bisa di-reroll sebelum disimpan.
+- **Kelola gender** — admin bisa mengatur gender anggota di halaman Kelola Anggota; pemain juga bisa mengisi sendiri di profil.
 - **Cosmetics** — CRUD item digital dengan tipe (frame/title/pet), rarity, style/teks/emoji, harga poin, dan aktif/nonaktif.
 - **Riwayat pembelian** — semua transaksi kosmetik tercatat otomatis; tidak perlu approval atau pengiriman.
 - **Membership & pembayaran** — verifikasi transfer/QRIS/cash, aktivasi paket otomatis, pantau masa aktif, dan riwayat invoice.
@@ -162,16 +165,27 @@ Admin dapat mencatat pemakaian shuttlecock (jumlah, satuan, harga, siapa yang ba
 Admin dapat membuat template turnamen sendiri dari `/admin/tournaments/templates`:
 
 - format: singles, doubles, mixed, atau **team**
-- jumlah pemain per tim
+- susunan partai team (custom): tunggal/ganda putra, tunggal/ganda putri, ganda campuran
+- kuota pemain putra/putri dihitung otomatis dari susunan partai
 - best of 1/3/5
 - poin menang 11/15/21
 - maksimal peserta/tim
 
-Saat membuat turnamen, pilih template untuk mengisi format secara otomatis atau buat custom.
+Saat membuat turnamen, pilih template untuk mengisi format, susunan match, team size, best of, dan poin secara otomatis — atau buat custom.
 
-Untuk format **team**, peserta adalah tim. Admin membuat tim dan memasukkan 3 pemain (atau sesuai team size), lalu mencatat skor team match. Klasemen tim dihitung dari wins, losses, dan selisih poin. Team match tidak mengubah MMR individu—MMR tetap dari match singles/doubles biasa.
+Untuk format **team**, peserta adalah tim. Admin bisa:
 
-Seed demo menyertakan **Team Battle 2026** dengan 4 tim (Smash Alpha, Bravo, Charlie, Delta), 12 pemain, dan 4 hasil team match.
+1. Menyusun format partai di template/turnamen, misalnya **3 ganda putra (A/B/C) + 1 ganda campuran + 1 ganda putri** = 7 putra + 3 putri = 10 pemain/tim.
+2. Membuka halaman detail turnamen → **Randomize tim**.
+3. Memilih pool pemain, jumlah tim (mis. 6 tim), prefix nama tim, dan format partai.
+4. Klik **Acak tim** untuk melihat preview roster + lineup per partai, lalu **Acak ulang** jika ingin variasi lain.
+5. Menyimpan pembagian; sistem membuat tim dan mengisi anggota secara otomatis.
+
+Randomizer memakai **snake draft per gender** dan pengelompokan MMR agar kekuatan tim seimbang, dengan kuota putra/putri sesuai format. Jika turnamen sudah punya hasil team match, admin harus mengonfirmasi reset karena tim lama akan diganti.
+
+Tim juga bisa dikelola manual: buat tim, tambah/keluarkan anggota, atur seed, catat skor team match. Klasemen tim dihitung dari wins, losses, dan selisih poin. Team match tidak mengubah MMR individu—MMR tetap dari match singles/doubles biasa.
+
+Seed demo menyertakan **Team Battle 2026** dengan 3 tim (Smash Alpha, Bravo, Charlie), 10 pemain per tim (7 putra + 3 putri), format 5 match, dan 3 hasil team match.
 
 ### Raket & news
 

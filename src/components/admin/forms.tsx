@@ -13,8 +13,16 @@ import {
 import type { ActionState } from "@/lib/actions/types";
 import { FRAME_KEYS, FRAME_STYLES, RARITY_LABELS } from "@/lib/cosmetics";
 import { PET_KEYS, PETS } from "@/lib/pets";
+import {
+  DEFAULT_TEAM_FORMAT,
+  parseTeamFormat,
+  serializeTeamFormat,
+  teamFormatQuota,
+  type TeamFormatSlot,
+} from "@/lib/team-format";
 import { Alert } from "../ui";
 import { SubmitButton } from "../submit-button";
+import { TeamFormatBuilder } from "./team-format-builder";
 
 export function CreateSessionForm({ defaultDate }: { defaultDate: string }) {
   const [state, formAction] = useActionState<ActionState, FormData>(createSessionAction, null);
@@ -293,15 +301,36 @@ export function RecordMatchForm({
   );
 }
 
-export function CreateTournamentForm({ templates }: { templates: Array<{ id: number; name: string; format: string; teamSize: number; bestOf: number; pointsToWin: number }> }) {
+type TournamentTemplateOption = {
+  id: number;
+  name: string;
+  format: string;
+  teamSize: number;
+  bestOf: number;
+  pointsToWin: number;
+  teamFormat: string;
+};
+
+export function CreateTournamentForm({ templates }: { templates: TournamentTemplateOption[] }) {
   const [state, formAction] = useActionState<ActionState, FormData>(createTournamentAction, null);
+  const [templateId, setTemplateId] = useState("");
   const [format, setFormat] = useState("doubles");
   const [teamSize, setTeamSize] = useState(2);
+  const [teamFormat, setTeamFormat] = useState<TeamFormatSlot[]>([]);
   const [bestOf, setBestOf] = useState(1);
   const [pointsToWin, setPointsToWin] = useState(21);
+  const quota = teamFormatQuota(teamFormat);
+  const effectiveTeamSize = format === "team" && teamFormat.length > 0 ? quota.total : teamSize;
 
   return (
     <form action={formAction} className="space-y-4">
+      <input type="hidden" name="teamSize" value={effectiveTeamSize} />
+      <input
+        type="hidden"
+        name="teamFormat"
+        value={format === "team" ? serializeTeamFormat(teamFormat) : "[]"}
+      />
+
       <div>
         <label htmlFor="t-name" className="label">Nama turnamen</label>
         <input id="t-name" name="name" required placeholder="Monthly Smash #13" className="field" />
@@ -313,13 +342,16 @@ export function CreateTournamentForm({ templates }: { templates: Array<{ id: num
           <select
             id="t-template"
             name="templateId"
-            defaultValue=""
+            value={templateId}
             className="field"
             onChange={(event) => {
+              setTemplateId(event.target.value);
               const template = templates.find((item) => String(item.id) === event.target.value);
               if (!template) return;
+              const slots = parseTeamFormat(template.teamFormat);
               setFormat(template.format);
               setTeamSize(template.teamSize);
+              setTeamFormat(slots);
               setBestOf(template.bestOf);
               setPointsToWin(template.pointsToWin);
             }}
@@ -329,7 +361,9 @@ export function CreateTournamentForm({ templates }: { templates: Array<{ id: num
               <option key={template.id} value={template.id}>{template.name}</option>
             ))}
           </select>
-          <p className="mt-1.5 text-[10px] text-zinc-600">Pilih template untuk mengisi format, team size, best of, dan poin otomatis.</p>
+          <p className="mt-1.5 text-[10px] text-zinc-600">
+            Pilih template untuk mengisi format, susunan match, team size, best of, dan poin otomatis.
+          </p>
         </div>
       )}
 
@@ -348,7 +382,15 @@ export function CreateTournamentForm({ templates }: { templates: Array<{ id: num
             id="t-format"
             name="format"
             value={format}
-            onChange={(event) => setFormat(event.target.value)}
+            onChange={(event) => {
+              const next = event.target.value;
+              setFormat(next);
+              if (next === "team" && teamFormat.length === 0) {
+                const slots = DEFAULT_TEAM_FORMAT.map((slot) => ({ ...slot }));
+                setTeamFormat(slots);
+                setTeamSize(teamFormatQuota(slots).total);
+              }
+            }}
             className="field"
           >
             <option value="doubles">Doubles</option>
@@ -356,20 +398,6 @@ export function CreateTournamentForm({ templates }: { templates: Array<{ id: num
             <option value="mixed">Mixed doubles</option>
             <option value="team">Team / beregu</option>
           </select>
-        </div>
-        <div>
-          <label htmlFor="t-team-size" className="label">Pemain per tim</label>
-          <input
-            id="t-team-size"
-            name="teamSize"
-            type="number"
-            min={1}
-            max={10}
-            required
-            value={teamSize}
-            onChange={(event) => setTeamSize(Number(event.target.value))}
-            className="field"
-          />
         </div>
         <div>
           <label htmlFor="t-best-of" className="label">Best of</label>
@@ -408,7 +436,7 @@ export function CreateTournamentForm({ templates }: { templates: Array<{ id: num
           <input id="t-end" name="endDate" type="date" required className="field" />
         </div>
         <div>
-          <label htmlFor="t-max" className="label">Maks peserta / tim</label>
+          <label htmlFor="t-max" className="label">Maks {format === "team" ? "tim" : "peserta"}</label>
           <input id="t-max" name="maxParticipants" type="number" min={4} max={128} defaultValue={16} className="field" />
         </div>
         <div>
@@ -418,9 +446,23 @@ export function CreateTournamentForm({ templates }: { templates: Array<{ id: num
       </div>
 
       {format === "team" && (
-        <p className="rounded-xl border border-sky-400/20 bg-sky-400/5 px-3 py-2 text-[10px] leading-relaxed text-sky-200/80">
-          Format team: peserta adalah tim berisi {teamSize} pemain. Tim dan anggotanya dibuat admin dari halaman detail turnamen.
-        </p>
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="label mb-0">Susunan match per tim</p>
+            <span className="text-[10px] text-zinc-600">{quota.total} pemain / tim</span>
+          </div>
+          <TeamFormatBuilder
+            slots={teamFormat}
+            onChange={(next) => {
+              setTeamFormat(next);
+              setTeamSize(teamFormatQuota(next).total);
+            }}
+          />
+          <p className="rounded-xl border border-sky-400/20 bg-sky-400/5 px-3 py-2 text-[10px] leading-relaxed text-sky-200/80">
+            Format team: setiap tim butuh {quota.male} putra + {quota.female} putri. Setelah turnamen dibuat, admin bisa
+            randomize pembagian tim dengan balancing MMR dari halaman detail turnamen.
+          </p>
+        </div>
       )}
 
       <div>
@@ -444,18 +486,43 @@ export function CreateTournamentForm({ templates }: { templates: Array<{ id: num
 
 export function CreateTournamentTemplateForm() {
   const [state, formAction] = useActionState<ActionState, FormData>(createTournamentTemplateAction, null);
+  const [format, setFormat] = useState("team");
+  const [teamFormat, setTeamFormat] = useState<TeamFormatSlot[]>(() =>
+    DEFAULT_TEAM_FORMAT.map((slot) => ({ ...slot })),
+  );
+  const quota = teamFormatQuota(teamFormat);
+  const effectiveTeamSize = format === "team" && teamFormat.length > 0 ? quota.total : 2;
 
   return (
     <form action={formAction} className="space-y-4">
+      <input type="hidden" name="teamSize" value={effectiveTeamSize} />
+      <input
+        type="hidden"
+        name="teamFormat"
+        value={format === "team" ? serializeTeamFormat(teamFormat) : "[]"}
+      />
+
       <div>
         <label htmlFor="tpl-name" className="label">Nama template</label>
-        <input id="tpl-name" name="name" required placeholder="Team Battle 3v3" className="field" />
+        <input id="tpl-name" name="name" required placeholder="Liga Beregu 5 Match" className="field" />
       </div>
 
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label htmlFor="tpl-format" className="label">Format</label>
-          <select id="tpl-format" name="format" defaultValue="team" className="field">
+          <select
+            id="tpl-format"
+            name="format"
+            value={format}
+            onChange={(event) => {
+              const next = event.target.value;
+              setFormat(next);
+              if (next === "team" && teamFormat.length === 0) {
+                setTeamFormat(DEFAULT_TEAM_FORMAT.map((slot) => ({ ...slot })));
+              }
+            }}
+            className="field"
+          >
             <option value="team">Team / beregu</option>
             <option value="doubles">Doubles</option>
             <option value="singles">Singles</option>
@@ -463,12 +530,8 @@ export function CreateTournamentTemplateForm() {
           </select>
         </div>
         <div>
-          <label htmlFor="tpl-team-size" className="label">Pemain per tim</label>
-          <input id="tpl-team-size" name="teamSize" type="number" min={1} max={10} defaultValue={3} className="field" />
-        </div>
-        <div>
           <label htmlFor="tpl-best-of" className="label">Best of</label>
-          <select id="tpl-best-of" name="bestOf" defaultValue={3} className="field">
+          <select id="tpl-best-of" name="bestOf" defaultValue={5} className="field">
             <option value={1}>Best of 1</option>
             <option value={3}>Best of 3</option>
             <option value={5}>Best of 5</option>
@@ -483,14 +546,34 @@ export function CreateTournamentTemplateForm() {
           </select>
         </div>
         <div>
-          <label htmlFor="tpl-max" className="label">Maks peserta / tim</label>
-          <input id="tpl-max" name="maxParticipants" type="number" min={4} max={128} defaultValue={16} className="field" />
+          <label htmlFor="tpl-max" className="label">Maks {format === "team" ? "tim" : "peserta"}</label>
+          <input id="tpl-max" name="maxParticipants" type="number" min={4} max={128} defaultValue={8} className="field" />
         </div>
       </div>
 
+      {format === "team" && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="label mb-0">Susunan match per tim</p>
+            <span className="text-[10px] text-zinc-600">{quota.total} pemain / tim</span>
+          </div>
+          <TeamFormatBuilder slots={teamFormat} onChange={setTeamFormat} />
+          <p className="text-[10px] leading-relaxed text-zinc-600">
+            Template team bisa dipakai saat membuat turnamen. Setelah turnamen dibuat, admin dapat randomize tim dengan
+            kuota {quota.male} putra + {quota.female} putri per tim.
+          </p>
+        </div>
+      )}
+
       <div>
         <label htmlFor="tpl-desc" className="label">Deskripsi</label>
-        <textarea id="tpl-desc" name="description" rows={2} placeholder="3 pemain per tim, best of 3, 21 poin." className="field resize-none" />
+        <textarea
+          id="tpl-desc"
+          name="description"
+          rows={2}
+          placeholder="3 ganda putra (A/B/C), ganda campuran, ganda putri — 10 pemain per tim."
+          className="field resize-none"
+        />
       </div>
 
       {state?.error && <Alert tone="error">{state.error}</Alert>}
