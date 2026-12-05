@@ -88,7 +88,11 @@ export type Tournament = {
   name: string;
   description: string;
   type: "monthly" | "annual" | "special";
-  format: "singles" | "doubles" | "mixed";
+  template_id: number | null;
+  format: "singles" | "doubles" | "mixed" | "team";
+  team_size: number;
+  best_of: number;
+  points_to_win: number;
   start_date: string;
   end_date: string;
   venue: string;
@@ -99,6 +103,61 @@ export type Tournament = {
   created_by: number | null;
   created_at: string;
   participant_count: number;
+};
+
+export type TournamentTemplate = {
+  id: number;
+  name: string;
+  description: string;
+  format: "singles" | "doubles" | "mixed" | "team";
+  team_size: number;
+  best_of: number;
+  points_to_win: number;
+  max_participants: number;
+  active: number;
+  created_by: number | null;
+  created_at: string;
+};
+
+export type TournamentTeam = {
+  id: number;
+  tournament_id: number;
+  name: string;
+  seed: number | null;
+  created_at: string;
+  member_count: number;
+};
+
+export type TournamentTeamMember = PlayerPreview & {
+  membership_id: number;
+  team_id: number;
+  joined_at: string;
+};
+
+export type TeamMatch = {
+  id: number;
+  tournament_id: number;
+  team1_id: number;
+  team2_id: number;
+  team1_name: string;
+  team2_name: string;
+  score1: number;
+  score2: number;
+  winner_team_id: number;
+  note: string;
+  played_at: string;
+};
+
+export type TeamStanding = {
+  teamId: number;
+  name: string;
+  seed: number | null;
+  played: number;
+  wins: number;
+  losses: number;
+  pointsFor: number;
+  pointsAgainst: number;
+  diff: number;
 };
 
 export type Reward = {
@@ -553,7 +612,11 @@ export function getUserItems(userId: number): UserItem[] {
 export function getTournaments(type?: string): Tournament[] {
   const where = type && ["monthly", "annual", "special"].includes(type) ? "WHERE t.type = ?" : "";
   const statement = db.prepare(
-    `SELECT t.*, (SELECT COUNT(*) FROM tournament_participants p WHERE p.tournament_id = t.id) AS participant_count
+    `SELECT t.*,
+       CASE WHEN t.format = 'team'
+         THEN (SELECT COUNT(*) FROM tournament_teams tt WHERE tt.tournament_id = t.id)
+         ELSE (SELECT COUNT(*) FROM tournament_participants p WHERE p.tournament_id = t.id)
+       END AS participant_count
      FROM tournaments t
      ${where}
      ORDER BY CASE t.status WHEN 'ongoing' THEN 1 WHEN 'registration' THEN 2 WHEN 'completed' THEN 3 ELSE 4 END,
@@ -566,10 +629,108 @@ export function getTournament(id: number): Tournament | null {
   return (
     (db
       .prepare(
-        `SELECT t.*, (SELECT COUNT(*) FROM tournament_participants p WHERE p.tournament_id = t.id) AS participant_count
+        `SELECT t.*,
+           CASE WHEN t.format = 'team'
+             THEN (SELECT COUNT(*) FROM tournament_teams tt WHERE tt.tournament_id = t.id)
+             ELSE (SELECT COUNT(*) FROM tournament_participants p WHERE p.tournament_id = t.id)
+           END AS participant_count
          FROM tournaments t WHERE t.id = ?`,
       )
       .get(id) as unknown as Tournament) ?? null
+  );
+}
+
+export function getTournamentTemplates(includeInactive = false): TournamentTemplate[] {
+  return db
+    .prepare(`SELECT * FROM tournament_templates ${includeInactive ? "" : "WHERE active = 1"} ORDER BY name ASC`)
+    .all() as unknown as TournamentTemplate[];
+}
+
+export function getTournamentTemplate(id: number): TournamentTemplate | null {
+  return (
+    (db.prepare("SELECT * FROM tournament_templates WHERE id = ?").get(id) as unknown as TournamentTemplate) ?? null
+  );
+}
+
+export function getTournamentTeams(tournamentId: number): TournamentTeam[] {
+  return db
+    .prepare(
+      `SELECT t.*, (SELECT COUNT(*) FROM tournament_team_members m WHERE m.team_id = t.id) AS member_count
+       FROM tournament_teams t
+       WHERE t.tournament_id = ?
+       ORDER BY COALESCE(t.seed, 999) ASC, t.id ASC`,
+    )
+    .all(tournamentId) as unknown as TournamentTeam[];
+}
+
+export function getTournamentTeamMembers(tournamentId: number): TournamentTeamMember[] {
+  return db
+    .prepare(
+      `SELECT tm.id AS membership_id, tm.team_id, tm.joined_at, u.id, u.name, u.avatar_color, u.caption, u.mmr
+       FROM tournament_team_members tm
+       JOIN tournament_teams t ON t.id = tm.team_id
+       JOIN users u ON u.id = tm.user_id
+       WHERE t.tournament_id = ?
+       ORDER BY tm.team_id ASC, u.name ASC`,
+    )
+    .all(tournamentId) as unknown as TournamentTeamMember[];
+}
+
+export function getTeamMatches(tournamentId: number): TeamMatch[] {
+  return db
+    .prepare(
+      `SELECT m.*, t1.name AS team1_name, t2.name AS team2_name
+       FROM tournament_team_matches m
+       JOIN tournament_teams t1 ON t1.id = m.team1_id
+       JOIN tournament_teams t2 ON t2.id = m.team2_id
+       WHERE m.tournament_id = ?
+       ORDER BY m.played_at ASC, m.id ASC`,
+    )
+    .all(tournamentId) as unknown as TeamMatch[];
+}
+
+export function getTeamStandings(tournamentId: number): TeamStanding[] {
+  const teams = getTournamentTeams(tournamentId);
+  const matches = getTeamMatches(tournamentId);
+  const map = new Map<number, TeamStanding>();
+
+  for (const team of teams) {
+    map.set(team.id, {
+      teamId: team.id,
+      name: team.name,
+      seed: team.seed,
+      played: 0,
+      wins: 0,
+      losses: 0,
+      pointsFor: 0,
+      pointsAgainst: 0,
+      diff: 0,
+    });
+  }
+
+  for (const match of matches) {
+    const team1 = map.get(match.team1_id);
+    const team2 = map.get(match.team2_id);
+    if (team1) {
+      team1.played += 1;
+      team1.pointsFor += match.score1;
+      team1.pointsAgainst += match.score2;
+      if (match.winner_team_id === match.team1_id) team1.wins += 1;
+      else team1.losses += 1;
+      team1.diff = team1.pointsFor - team1.pointsAgainst;
+    }
+    if (team2) {
+      team2.played += 1;
+      team2.pointsFor += match.score2;
+      team2.pointsAgainst += match.score1;
+      if (match.winner_team_id === match.team2_id) team2.wins += 1;
+      else team2.losses += 1;
+      team2.diff = team2.pointsFor - team2.pointsAgainst;
+    }
+  }
+
+  return [...map.values()].sort(
+    (a, b) => b.wins - a.wins || b.diff - a.diff || b.pointsFor - a.pointsFor,
   );
 }
 

@@ -21,17 +21,27 @@ import { MatchRow } from "@/components/match-card";
 import { Alert, buttonStyles } from "@/components/ui";
 import {
   addTournamentParticipantAction,
+  addTournamentTeamMemberAction,
+  createTournamentTeamAction,
+  deleteTournamentTeamAction,
+  recordTeamMatchAction,
   removeTournamentParticipantAction,
+  removeTournamentTeamMemberAction,
   setChampionNoteAction,
   setTournamentStatusAction,
 } from "@/lib/actions/admin";
 import {
   getApprovedUsers,
+  getTeamMatches,
+  getTeamStandings,
   getTournament,
   getTournamentMatches,
   getTournamentParticipants,
   getTournamentStandings,
+  getTournamentTeamMembers,
+  getTournamentTeams,
 } from "@/lib/queries";
+import { TeamMatchRow } from "@/components/team-match-row";
 import { TOURNAMENT_FORMAT_LABELS, TOURNAMENT_STATUS_LABELS, TOURNAMENT_TYPE_LABELS } from "@/lib/tiers";
 import { cn, formatDateRange } from "@/lib/utils";
 
@@ -57,12 +67,19 @@ export default async function AdminTournamentDetailPage({
   const tournament = getTournament(Number(id));
   if (!tournament) notFound();
 
-  const participants = getTournamentParticipants(tournament.id);
-  const standings = getTournamentStandings(tournament.id);
-  const matches = getTournamentMatches(tournament.id);
+  const isTeam = tournament.format === "team";
+  const participants = isTeam ? [] : getTournamentParticipants(tournament.id);
+  const standings = isTeam ? [] : getTournamentStandings(tournament.id);
+  const matches = isTeam ? [] : getTournamentMatches(tournament.id);
+  const teams = isTeam ? getTournamentTeams(tournament.id) : [];
+  const teamMembers = isTeam ? getTournamentTeamMembers(tournament.id) : [];
+  const teamMatches = isTeam ? getTeamMatches(tournament.id) : [];
+  const teamStandings = isTeam ? getTeamStandings(tournament.id) : [];
   const allUsers = getApprovedUsers();
   const participantIds = new Set(participants.map((player) => player.id));
   const addable = allUsers.filter((user) => !participantIds.has(user.id));
+  const teamMemberIds = new Set(teamMembers.map((member) => member.id));
+  const addableTeamMembers = allUsers.filter((user) => !teamMemberIds.has(user.id));
   const matchPlayers = participants.map((player) => ({ id: player.id, name: player.name, mmr: player.mmr }));
 
   return (
@@ -133,68 +150,190 @@ export default async function AdminTournamentDetailPage({
 
       <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
         <div className="space-y-6">
-          <section className="surface p-5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Users className="size-4 text-neon" />
-                <h2 className="text-sm font-bold uppercase tracking-wider text-white">Peserta</h2>
+          {isTeam ? (
+            <section className="surface p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Users className="size-4 text-neon" />
+                  <h2 className="text-sm font-bold uppercase tracking-wider text-white">Tim & anggota</h2>
+                </div>
+                <span className="text-xs text-zinc-500">{teams.length} tim · {tournament.team_size} pemain/tim</span>
               </div>
-              <span className="text-xs text-zinc-500">{participants.length} terdaftar</span>
-            </div>
 
-            {participants.length > 0 ? (
-              <div className="mt-4 grid gap-1.5 sm:grid-cols-2">
-                {participants.map((player) => (
-                  <div key={player.id} className="flex items-center gap-2 rounded-xl border border-white/5 bg-white/[0.03] p-2.5">
-                    <Avatar name={player.name} color={player.avatar_color} size="xs" />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-semibold text-white">{player.name}</p>
-                      <p className="text-[10px] text-zinc-500">{player.mmr} MMR</p>
-                    </div>
-                    <form action={removeTournamentParticipantAction}>
-                      <input type="hidden" name="tournamentId" value={tournament.id} />
-                      <input type="hidden" name="userId" value={player.id} />
-                      <ConfirmSubmit
-                        message={`Hapus ${player.name} dari turnamen?`}
-                        className="grid size-7 place-items-center rounded-full text-zinc-500 transition hover:bg-rose-500/10 hover:text-rose-300"
-                      >
-                        <Trash2 className="size-3.5" />
-                      </ConfirmSubmit>
-                    </form>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="mt-4 rounded-xl border border-dashed border-white/10 py-8 text-center text-xs text-zinc-600">
-                Belum ada peserta.
-              </p>
-            )}
+              {teams.length > 0 ? (
+                <div className="mt-4 space-y-3">
+                  {teams.map((team) => {
+                    const members = teamMembers.filter((member) => member.team_id === team.id);
+                    return (
+                      <div key={team.id} className="rounded-xl border border-white/5 bg-white/[0.03] p-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <div>
+                            <p className="text-xs font-bold text-white">{team.name}</p>
+                            <p className="text-[10px] text-zinc-500">{members.length}/{tournament.team_size} pemain</p>
+                          </div>
+                          <form action={deleteTournamentTeamAction}>
+                            <input type="hidden" name="tournamentId" value={tournament.id} />
+                            <input type="hidden" name="teamId" value={team.id} />
+                            <ConfirmSubmit
+                              message={`Hapus tim ${team.name}?`}
+                              className="grid size-7 place-items-center rounded-full text-zinc-500 transition hover:bg-rose-500/10 hover:text-rose-300"
+                            >
+                              <Trash2 className="size-3.5" />
+                            </ConfirmSubmit>
+                          </form>
+                        </div>
 
-            {addable.length > 0 && (
-              <form action={addTournamentParticipantAction} className="mt-4 flex flex-wrap items-end gap-2 rounded-xl border border-white/5 bg-black/20 p-3">
+                        <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
+                          {members.map((member) => (
+                            <div key={member.membership_id} className="flex items-center gap-2 rounded-lg border border-white/5 bg-black/20 p-2">
+                              <Avatar name={member.name} color={member.avatar_color} size="xs" />
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate text-[11px] font-semibold text-white">{member.name}</p>
+                                <p className="text-[9px] text-zinc-500">{member.mmr} MMR</p>
+                              </div>
+                              <form action={removeTournamentTeamMemberAction}>
+                                <input type="hidden" name="tournamentId" value={tournament.id} />
+                                <input type="hidden" name="memberId" value={member.membership_id} />
+                                <button
+                                  type="submit"
+                                  className="grid size-6 place-items-center rounded-full text-zinc-500 transition hover:bg-rose-500/10 hover:text-rose-300"
+                                  title="Keluarkan dari tim"
+                                >
+                                  <Trash2 className="size-3" />
+                                </button>
+                              </form>
+                            </div>
+                          ))}
+                        </div>
+
+                        {members.length < tournament.team_size && addableTeamMembers.length > 0 && (
+                          <form action={addTournamentTeamMemberAction} className="mt-2 flex items-end gap-2">
+                            <input type="hidden" name="tournamentId" value={tournament.id} />
+                            <input type="hidden" name="teamId" value={team.id} />
+                            <div className="min-w-0 flex-1">
+                              <select name="userId" className="field py-2 text-xs" required>
+                                <option value="">Tambah anggota ke tim...</option>
+                                {addableTeamMembers.map((user) => (
+                                  <option key={user.id} value={user.id}>{user.name}</option>
+                                ))}
+                              </select>
+                            </div>
+                            <button type="submit" className={buttonStyles.dark}>
+                              <UserPlus className="size-3.5" /> Tambah
+                            </button>
+                          </form>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="mt-4 rounded-xl border border-dashed border-white/10 py-8 text-center text-xs text-zinc-600">
+                  Belum ada tim. Buat tim pertama di bawah.
+                </p>
+              )}
+
+              <form action={createTournamentTeamAction} className="mt-4 flex flex-wrap items-end gap-2 rounded-xl border border-white/5 bg-black/20 p-3">
                 <input type="hidden" name="tournamentId" value={tournament.id} />
                 <div className="min-w-0 flex-1">
-                  <label htmlFor="participant" className="label">Tambah peserta manual</label>
-                  <select id="participant" name="userId" className="field text-xs" required>
-                    <option value="">Pilih anggota...</option>
-                    {addable.map((user) => (
-                      <option key={user.id} value={user.id}>{user.name}</option>
-                    ))}
-                  </select>
+                  <label htmlFor="team-name" className="label">Tim baru</label>
+                  <input id="team-name" name="name" required placeholder="Smash A" className="field text-xs" />
                 </div>
-                <button type="submit" className={buttonStyles.dark}>
-                  <UserPlus className="size-3.5" /> Tambah
+                <div className="w-20">
+                  <label htmlFor="team-seed" className="label">Seed</label>
+                  <input id="team-seed" name="seed" type="number" min={1} max={99} className="field text-xs" />
+                </div>
+                <button type="submit" className={buttonStyles.primary}>
+                  <UserPlus className="size-3.5" /> Buat tim
                 </button>
               </form>
-            )}
-          </section>
+            </section>
+          ) : (
+            <section className="surface p-5">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Users className="size-4 text-neon" />
+                  <h2 className="text-sm font-bold uppercase tracking-wider text-white">Peserta</h2>
+                </div>
+                <span className="text-xs text-zinc-500">{participants.length} terdaftar</span>
+              </div>
+
+              {participants.length > 0 ? (
+                <div className="mt-4 grid gap-1.5 sm:grid-cols-2">
+                  {participants.map((player) => (
+                    <div key={player.id} className="flex items-center gap-2 rounded-xl border border-white/5 bg-white/[0.03] p-2.5">
+                      <Avatar name={player.name} color={player.avatar_color} size="xs" />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-xs font-semibold text-white">{player.name}</p>
+                        <p className="text-[10px] text-zinc-500">{player.mmr} MMR</p>
+                      </div>
+                      <form action={removeTournamentParticipantAction}>
+                        <input type="hidden" name="tournamentId" value={tournament.id} />
+                        <input type="hidden" name="userId" value={player.id} />
+                        <ConfirmSubmit
+                          message={`Hapus ${player.name} dari turnamen?`}
+                          className="grid size-7 place-items-center rounded-full text-zinc-500 transition hover:bg-rose-500/10 hover:text-rose-300"
+                        >
+                          <Trash2 className="size-3.5" />
+                        </ConfirmSubmit>
+                      </form>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-4 rounded-xl border border-dashed border-white/10 py-8 text-center text-xs text-zinc-600">
+                  Belum ada peserta.
+                </p>
+              )}
+
+              {addable.length > 0 && (
+                <form action={addTournamentParticipantAction} className="mt-4 flex flex-wrap items-end gap-2 rounded-xl border border-white/5 bg-black/20 p-3">
+                  <input type="hidden" name="tournamentId" value={tournament.id} />
+                  <div className="min-w-0 flex-1">
+                    <label htmlFor="participant" className="label">Tambah peserta manual</label>
+                    <select id="participant" name="userId" className="field text-xs" required>
+                      <option value="">Pilih anggota...</option>
+                      {addable.map((user) => (
+                        <option key={user.id} value={user.id}>{user.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <button type="submit" className={buttonStyles.dark}>
+                    <UserPlus className="size-3.5" /> Tambah
+                  </button>
+                </form>
+              )}
+            </section>
+          )}
 
           <section className="surface p-5">
             <div className="flex items-center gap-2">
               <Medal className="size-4 text-neon" />
-              <h2 className="text-sm font-bold uppercase tracking-wider text-white">Klasemen</h2>
+              <h2 className="text-sm font-bold uppercase tracking-wider text-white">
+                Klasemen {isTeam ? "tim" : ""}
+              </h2>
             </div>
-            {standings.length > 0 ? (
+            {isTeam ? (
+              teamStandings.length > 0 ? (
+                <div className="mt-4 overflow-hidden rounded-xl border border-white/5">
+                  <div className="grid grid-cols-[2rem_minmax(0,1fr)_3rem_4rem] gap-2 bg-white/[0.03] px-3 py-2 text-[9px] font-bold uppercase tracking-wider text-zinc-500">
+                    <span>#</span><span>Tim</span><span className="text-center">M</span><span className="text-right">W–L</span>
+                  </div>
+                  <div className="divide-y divide-white/5">
+                    {teamStandings.map((standing, index) => (
+                      <div key={standing.teamId} className="grid grid-cols-[2rem_minmax(0,1fr)_3rem_4rem] items-center gap-2 px-3 py-2">
+                        <span className={cn("display text-center text-lg", index === 0 ? "text-amber-300" : "text-zinc-600")}>{index + 1}</span>
+                        <span className="truncate text-xs font-semibold text-white">{standing.name}</span>
+                        <span className="text-center text-xs text-zinc-400">{standing.played}</span>
+                        <span className="text-right font-mono text-[11px] text-zinc-400">{standing.wins}–{standing.losses}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <p className="mt-4 py-6 text-center text-xs text-zinc-600">Belum ada tim / hasil.</p>
+              )
+            ) : standings.length > 0 ? (
               <div className="mt-4 overflow-hidden rounded-xl border border-white/5">
                 <div className="grid grid-cols-[2rem_minmax(0,1fr)_3rem_4rem_4rem] gap-2 bg-white/[0.03] px-3 py-2 text-[9px] font-bold uppercase tracking-wider text-zinc-500">
                   <span>#</span><span>Pemain</span><span className="text-center">M</span><span className="text-center">W–L</span><span className="text-right">Diff</span>
@@ -222,9 +361,21 @@ export default async function AdminTournamentDetailPage({
             <div className="flex items-center gap-2">
               <Swords className="size-4 text-neon" />
               <h2 className="text-sm font-bold uppercase tracking-wider text-white">Hasil pertandingan</h2>
-              <span className="text-xs text-zinc-500">({matches.length})</span>
+              <span className="text-xs text-zinc-500">({isTeam ? teamMatches.length : matches.length})</span>
             </div>
-            {matches.length > 0 ? (
+            {isTeam ? (
+              teamMatches.length > 0 ? (
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  {teamMatches.map((match) => (
+                    <TeamMatchRow key={match.id} match={match} />
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-4 rounded-xl border border-dashed border-white/10 py-8 text-center text-xs text-zinc-600">
+                  Belum ada hasil team match.
+                </p>
+              )
+            ) : matches.length > 0 ? (
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 {matches.map((match) => (
                   <MatchRow key={match.id} match={match} />
@@ -242,9 +393,61 @@ export default async function AdminTournamentDetailPage({
           <section className="surface p-5">
             <div className="mb-4 flex items-center gap-2">
               <Trophy className="size-4 text-neon" />
-              <h2 className="text-sm font-bold uppercase tracking-wider text-white">Catat match</h2>
+              <h2 className="text-sm font-bold uppercase tracking-wider text-white">
+                {isTeam ? "Catat hasil tim" : "Catat match"}
+              </h2>
             </div>
-            <RecordMatchForm tournamentId={tournament.id} players={matchPlayers} title="Hasil match turnamen" />
+            {isTeam ? (
+              teams.length >= 2 ? (
+                <form action={recordTeamMatchAction} className="space-y-3">
+                  <input type="hidden" name="tournamentId" value={tournament.id} />
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label htmlFor="team1" className="label">Tim 1</label>
+                      <select id="team1" name="team1Id" required className="field text-xs">
+                        <option value="">Pilih tim...</option>
+                        {teams.map((team) => (
+                          <option key={team.id} value={team.id}>{team.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label htmlFor="team2" className="label">Tim 2</label>
+                      <select id="team2" name="team2Id" required className="field text-xs">
+                        <option value="">Pilih tim...</option>
+                        {teams.map((team) => (
+                          <option key={team.id} value={team.id}>{team.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label htmlFor="score1" className="label">Skor tim 1</label>
+                      <input id="score1" name="score1" type="number" min={0} max={99} required defaultValue={21} className="field" />
+                    </div>
+                    <div>
+                      <label htmlFor="score2" className="label">Skor tim 2</label>
+                      <input id="score2" name="score2" type="number" min={0} max={99} required defaultValue={18} className="field" />
+                    </div>
+                  </div>
+                  <div>
+                    <label htmlFor="team-note" className="label">Catatan (opsional)</label>
+                    <input id="team-note" name="note" maxLength={200} placeholder="Final team battle" className="field text-xs" />
+                  </div>
+                  <button type="submit" className={cn(buttonStyles.primary, "w-full")}>
+                    <Trophy className="size-4" /> Simpan hasil tim
+                  </button>
+                  <p className="text-[10px] leading-relaxed text-zinc-600">
+                    Skor team match dihitung untuk klasemen tim. Untuk format best of {tournament.best_of}, catat skor akhir seri.
+                  </p>
+                </form>
+              ) : (
+                <p className="rounded-xl border border-dashed border-white/10 py-6 text-center text-xs text-zinc-600">
+                  Buat minimal 2 tim dulu untuk mencatat hasil.
+                </p>
+              )
+            ) : (
+              <RecordMatchForm tournamentId={tournament.id} players={matchPlayers} title="Hasil match turnamen" />
+            )}
           </section>
 
           <section className="surface-soft p-5">
@@ -275,8 +478,21 @@ export default async function AdminTournamentDetailPage({
             <div className="mt-3 space-y-2 text-xs">
               <p className="flex justify-between text-zinc-500"><span>Entry fee</span><span className="text-white">{tournament.entry_points} poin</span></p>
               <p className="flex justify-between text-zinc-500"><span>Format</span><span className="text-white">{TOURNAMENT_FORMAT_LABELS[tournament.format]}</span></p>
-              <p className="flex justify-between text-zinc-500"><span>Maks peserta</span><span className="text-white">{tournament.max_participants}</span></p>
-              <p className="flex justify-between text-zinc-500"><span>Match</span><span className="text-white">{matches.length}</span></p>
+              {isTeam && (
+                <>
+                  <p className="flex justify-between text-zinc-500"><span>Pemain/tim</span><span className="text-white">{tournament.team_size}</span></p>
+                  <p className="flex justify-between text-zinc-500"><span>Best of</span><span className="text-white">{tournament.best_of}</span></p>
+                  <p className="flex justify-between text-zinc-500"><span>Poin menang</span><span className="text-white">{tournament.points_to_win}</span></p>
+                </>
+              )}
+              <p className="flex justify-between text-zinc-500">
+                <span>Maks {isTeam ? "tim" : "peserta"}</span>
+                <span className="text-white">{tournament.max_participants}</span>
+              </p>
+              <p className="flex justify-between text-zinc-500">
+                <span>Match</span>
+                <span className="text-white">{isTeam ? teamMatches.length : matches.length}</span>
+              </p>
             </div>
             <p className="mt-3 flex items-start gap-1.5 text-[10px] leading-relaxed text-zinc-600">
               <ShieldCheck className="mt-0.5 size-3.5 shrink-0" /> Match turnamen otomatis memengaruhi MMR dan poin anggota.

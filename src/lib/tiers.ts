@@ -257,6 +257,7 @@ export const TOURNAMENT_FORMAT_LABELS: Record<string, string> = {
   singles: "Singles",
   doubles: "Doubles",
   mixed: "Mixed doubles",
+  team: "Team",
 };
 
 

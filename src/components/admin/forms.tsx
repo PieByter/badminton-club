@@ -6,6 +6,7 @@ import {
   createRewardAction,
   createSessionAction,
   createTournamentAction,
+  createTournamentTemplateAction,
   recordMatchAction,
   updateSessionAction,
 } from "@/lib/actions/admin";
@@ -292,8 +293,12 @@ export function RecordMatchForm({
   );
 }
 
-export function CreateTournamentForm() {
+export function CreateTournamentForm({ templates }: { templates: Array<{ id: number; name: string; format: string; teamSize: number; bestOf: number; pointsToWin: number }> }) {
   const [state, formAction] = useActionState<ActionState, FormData>(createTournamentAction, null);
+  const [format, setFormat] = useState("doubles");
+  const [teamSize, setTeamSize] = useState(2);
+  const [bestOf, setBestOf] = useState(1);
+  const [pointsToWin, setPointsToWin] = useState(21);
 
   return (
     <form action={formAction} className="space-y-4">
@@ -301,6 +306,32 @@ export function CreateTournamentForm() {
         <label htmlFor="t-name" className="label">Nama turnamen</label>
         <input id="t-name" name="name" required placeholder="Monthly Smash #13" className="field" />
       </div>
+
+      {templates.length > 0 && (
+        <div>
+          <label htmlFor="t-template" className="label">Template (opsional)</label>
+          <select
+            id="t-template"
+            name="templateId"
+            defaultValue=""
+            className="field"
+            onChange={(event) => {
+              const template = templates.find((item) => String(item.id) === event.target.value);
+              if (!template) return;
+              setFormat(template.format);
+              setTeamSize(template.teamSize);
+              setBestOf(template.bestOf);
+              setPointsToWin(template.pointsToWin);
+            }}
+          >
+            <option value="">Custom / tanpa template</option>
+            {templates.map((template) => (
+              <option key={template.id} value={template.id}>{template.name}</option>
+            ))}
+          </select>
+          <p className="mt-1.5 text-[10px] text-zinc-600">Pilih template untuk mengisi format, team size, best of, dan poin otomatis.</p>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-3">
         <div>
@@ -313,10 +344,59 @@ export function CreateTournamentForm() {
         </div>
         <div>
           <label htmlFor="t-format" className="label">Format</label>
-          <select id="t-format" name="format" defaultValue="doubles" className="field">
+          <select
+            id="t-format"
+            name="format"
+            value={format}
+            onChange={(event) => setFormat(event.target.value)}
+            className="field"
+          >
             <option value="doubles">Doubles</option>
             <option value="singles">Singles</option>
             <option value="mixed">Mixed doubles</option>
+            <option value="team">Team / beregu</option>
+          </select>
+        </div>
+        <div>
+          <label htmlFor="t-team-size" className="label">Pemain per tim</label>
+          <input
+            id="t-team-size"
+            name="teamSize"
+            type="number"
+            min={1}
+            max={10}
+            required
+            value={teamSize}
+            onChange={(event) => setTeamSize(Number(event.target.value))}
+            className="field"
+          />
+        </div>
+        <div>
+          <label htmlFor="t-best-of" className="label">Best of</label>
+          <select
+            id="t-best-of"
+            name="bestOf"
+            value={bestOf}
+            onChange={(event) => setBestOf(Number(event.target.value))}
+            className="field"
+          >
+            <option value={1}>Best of 1</option>
+            <option value={3}>Best of 3</option>
+            <option value={5}>Best of 5</option>
+          </select>
+        </div>
+        <div>
+          <label htmlFor="t-points" className="label">Poin menang</label>
+          <select
+            id="t-points"
+            name="pointsToWin"
+            value={pointsToWin}
+            onChange={(event) => setPointsToWin(Number(event.target.value))}
+            className="field"
+          >
+            <option value={11}>11</option>
+            <option value={15}>15</option>
+            <option value={21}>21</option>
           </select>
         </div>
         <div>
@@ -328,7 +408,7 @@ export function CreateTournamentForm() {
           <input id="t-end" name="endDate" type="date" required className="field" />
         </div>
         <div>
-          <label htmlFor="t-max" className="label">Maks peserta</label>
+          <label htmlFor="t-max" className="label">Maks peserta / tim</label>
           <input id="t-max" name="maxParticipants" type="number" min={4} max={128} defaultValue={16} className="field" />
         </div>
         <div>
@@ -336,6 +416,12 @@ export function CreateTournamentForm() {
           <input id="t-fee" name="entryPoints" type="number" min={0} defaultValue={0} className="field" />
         </div>
       </div>
+
+      {format === "team" && (
+        <p className="rounded-xl border border-sky-400/20 bg-sky-400/5 px-3 py-2 text-[10px] leading-relaxed text-sky-200/80">
+          Format team: peserta adalah tim berisi {teamSize} pemain. Tim dan anggotanya dibuat admin dari halaman detail turnamen.
+        </p>
+      )}
 
       <div>
         <label htmlFor="t-venue" className="label">Venue</label>
@@ -351,6 +437,66 @@ export function CreateTournamentForm() {
 
       <SubmitButton className="w-full" pendingText="Membuat turnamen...">
         <Trophy className="size-4" /> Buat turnamen
+      </SubmitButton>
+    </form>
+  );
+}
+
+export function CreateTournamentTemplateForm() {
+  const [state, formAction] = useActionState<ActionState, FormData>(createTournamentTemplateAction, null);
+
+  return (
+    <form action={formAction} className="space-y-4">
+      <div>
+        <label htmlFor="tpl-name" className="label">Nama template</label>
+        <input id="tpl-name" name="name" required placeholder="Team Battle 3v3" className="field" />
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label htmlFor="tpl-format" className="label">Format</label>
+          <select id="tpl-format" name="format" defaultValue="team" className="field">
+            <option value="team">Team / beregu</option>
+            <option value="doubles">Doubles</option>
+            <option value="singles">Singles</option>
+            <option value="mixed">Mixed doubles</option>
+          </select>
+        </div>
+        <div>
+          <label htmlFor="tpl-team-size" className="label">Pemain per tim</label>
+          <input id="tpl-team-size" name="teamSize" type="number" min={1} max={10} defaultValue={3} className="field" />
+        </div>
+        <div>
+          <label htmlFor="tpl-best-of" className="label">Best of</label>
+          <select id="tpl-best-of" name="bestOf" defaultValue={3} className="field">
+            <option value={1}>Best of 1</option>
+            <option value={3}>Best of 3</option>
+            <option value={5}>Best of 5</option>
+          </select>
+        </div>
+        <div>
+          <label htmlFor="tpl-points" className="label">Poin menang</label>
+          <select id="tpl-points" name="pointsToWin" defaultValue={21} className="field">
+            <option value={11}>11</option>
+            <option value={15}>15</option>
+            <option value={21}>21</option>
+          </select>
+        </div>
+        <div>
+          <label htmlFor="tpl-max" className="label">Maks peserta / tim</label>
+          <input id="tpl-max" name="maxParticipants" type="number" min={4} max={128} defaultValue={16} className="field" />
+        </div>
+      </div>
+
+      <div>
+        <label htmlFor="tpl-desc" className="label">Deskripsi</label>
+        <textarea id="tpl-desc" name="description" rows={2} placeholder="3 pemain per tim, best of 3, 21 poin." className="field resize-none" />
+      </div>
+
+      {state?.error && <Alert tone="error">{state.error}</Alert>}
+
+      <SubmitButton className="w-full" pendingText="Menyimpan template...">
+        <Trophy className="size-4" /> Simpan template
       </SubmitButton>
     </form>
   );

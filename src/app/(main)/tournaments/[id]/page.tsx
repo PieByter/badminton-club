@@ -18,10 +18,20 @@ import {
 } from "lucide-react";
 import { Avatar } from "@/components/avatar";
 import { MatchRow } from "@/components/match-card";
+import { TeamMatchRow } from "@/components/team-match-row";
 import { Alert, buttonStyles } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
 import { registerTournamentAction, unregisterTournamentAction } from "@/lib/actions/member";
-import { getTournament, getTournamentMatches, getTournamentParticipants, getTournamentStandings } from "@/lib/queries";
+import {
+  getTeamMatches,
+  getTeamStandings,
+  getTournament,
+  getTournamentMatches,
+  getTournamentParticipants,
+  getTournamentStandings,
+  getTournamentTeamMembers,
+  getTournamentTeams,
+} from "@/lib/queries";
 import { TOURNAMENT_FORMAT_LABELS, TOURNAMENT_STATUS_LABELS, TOURNAMENT_TYPE_LABELS } from "@/lib/tiers";
 import { cn, formatDateRange, formatPoints } from "@/lib/utils";
 
@@ -48,12 +58,17 @@ export default async function TournamentDetailPage({
   if (!tournament) notFound();
 
   const user = await getCurrentUser();
-  const participants = getTournamentParticipants(tournament.id);
-  const standings = getTournamentStandings(tournament.id);
-  const matches = getTournamentMatches(tournament.id);
+  const isTeam = tournament.format === "team";
+  const participants = isTeam ? [] : getTournamentParticipants(tournament.id);
+  const standings = isTeam ? [] : getTournamentStandings(tournament.id);
+  const matches = isTeam ? [] : getTournamentMatches(tournament.id);
+  const teams = isTeam ? getTournamentTeams(tournament.id) : [];
+  const teamMembers = isTeam ? getTournamentTeamMembers(tournament.id) : [];
+  const teamMatches = isTeam ? getTeamMatches(tournament.id) : [];
+  const teamStandings = isTeam ? getTeamStandings(tournament.id) : [];
   const isRegistered = user ? participants.some((player) => player.id === user.id) : false;
   const full = tournament.participant_count >= tournament.max_participants;
-  const champion = standings[0];
+  const championName = isTeam ? teamStandings[0]?.name : standings[0]?.name;
   const top3 = standings.slice(0, 3);
 
   return (
@@ -84,9 +99,9 @@ export default async function TournamentDetailPage({
             <span className={cn("rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide", STATUS_STYLES[tournament.status])}>
               {TOURNAMENT_STATUS_LABELS[tournament.status]}
             </span>
-            {tournament.status === "completed" && champion && (
+            {tournament.status === "completed" && championName && (
               <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/30 bg-amber-400/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-amber-300">
-                <Crown className="size-3" /> Juara: {champion.name}
+                <Crown className="size-3" /> Juara: {championName}
               </span>
             )}
           </div>
@@ -104,11 +119,18 @@ export default async function TournamentDetailPage({
               <MapPin className="size-4 text-neon" /> {tournament.venue || "Venue TBA"}
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <Users className="size-4 text-neon" /> {tournament.participant_count}/{tournament.max_participants} peserta
+              <Users className="size-4 text-neon" /> {tournament.participant_count}/{tournament.max_participants}{" "}
+              {isTeam ? "tim" : "peserta"}
             </span>
             <span className="inline-flex items-center gap-1.5">
               <Swords className="size-4 text-neon" /> {TOURNAMENT_FORMAT_LABELS[tournament.format]}
+              {isTeam && ` ${tournament.team_size}v${tournament.team_size}`}
             </span>
+            {isTeam && (
+              <span className="inline-flex items-center gap-1.5 text-xs text-zinc-500">
+                Best of {tournament.best_of} · {tournament.points_to_win} poin
+              </span>
+            )}
           </div>
         </div>
       </section>
@@ -129,12 +151,42 @@ export default async function TournamentDetailPage({
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Medal className="size-4 text-neon" />
-                <h2 className="text-sm font-bold uppercase tracking-wider text-white">Klasemen turnamen</h2>
+                <h2 className="text-sm font-bold uppercase tracking-wider text-white">
+                  Klasemen {isTeam ? "tim" : "turnamen"}
+                </h2>
               </div>
-              <span className="text-xs text-zinc-500">{matches.length} match</span>
+              <span className="text-xs text-zinc-500">{isTeam ? teamMatches.length : matches.length} match</span>
             </div>
 
-            {standings.length > 0 ? (
+            {isTeam ? (
+              teamStandings.length > 0 ? (
+                <div className="mt-4 overflow-hidden rounded-xl border border-white/5">
+                  <div className="grid grid-cols-[2rem_minmax(0,1fr)_3rem_4rem_4rem] gap-2 bg-white/[0.03] px-3 py-2 text-[9px] font-bold uppercase tracking-wider text-zinc-500">
+                    <span>#</span><span>Tim</span><span className="text-center">M</span><span className="text-center">W–L</span><span className="text-right">Diff</span>
+                  </div>
+                  <div className="divide-y divide-white/5">
+                    {teamStandings.map((standing, index) => (
+                      <div key={standing.teamId} className="grid grid-cols-[2rem_minmax(0,1fr)_3rem_4rem_4rem] items-center gap-2 px-3 py-2.5">
+                        <span className={cn("display text-center text-lg", index === 0 ? "text-amber-300" : "text-zinc-600")}>{index + 1}</span>
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span className="truncate text-xs font-bold text-white">{standing.name}</span>
+                          {index === 0 && teamMatches.length > 0 && <Crown className="size-3 shrink-0 text-amber-300" />}
+                        </div>
+                        <span className="text-center text-xs text-zinc-400">{standing.played}</span>
+                        <span className="text-center font-mono text-[11px] text-zinc-400">{standing.wins}–{standing.losses}</span>
+                        <span className={cn("text-right font-mono text-[11px]", standing.diff > 0 ? "text-emerald-400" : standing.diff < 0 ? "text-rose-400" : "text-zinc-500")}>
+                          {standing.diff > 0 ? "+" : ""}{standing.diff}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <p className="mt-4 rounded-xl border border-dashed border-white/10 py-8 text-center text-sm text-zinc-600">
+                  Belum ada tim. Admin akan menyiapkan tim peserta.
+                </p>
+              )
+            ) : standings.length > 0 ? (
               <div className="mt-4 overflow-hidden rounded-xl border border-white/5">
                 <div className="grid grid-cols-[2rem_minmax(0,1fr)_3rem_4.5rem_4rem] gap-2 bg-white/[0.03] px-3 py-2 text-[9px] font-bold uppercase tracking-wider text-zinc-500 sm:grid-cols-[2.5rem_minmax(0,1fr)_3rem_4rem_3.5rem_4.5rem_4rem]">
                   <span>#</span>
@@ -182,7 +234,7 @@ export default async function TournamentDetailPage({
               </p>
             )}
 
-            {top3.length > 0 && matches.length > 0 && (
+            {!isTeam && top3.length > 0 && matches.length > 0 && (
               <div className="mt-4 grid grid-cols-3 gap-2">
                 {top3.map((standing, index) => (
                   <div key={standing.userId} className="rounded-xl border border-white/5 bg-white/[0.03] p-3 text-center">
@@ -199,9 +251,21 @@ export default async function TournamentDetailPage({
             <div className="flex items-center gap-2">
               <Swords className="size-4 text-neon" />
               <h2 className="text-sm font-bold uppercase tracking-wider text-white">Hasil pertandingan</h2>
-              <span className="text-xs text-zinc-500">({matches.length})</span>
+              <span className="text-xs text-zinc-500">({isTeam ? teamMatches.length : matches.length})</span>
             </div>
-            {matches.length > 0 ? (
+            {isTeam ? (
+              teamMatches.length > 0 ? (
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  {teamMatches.map((match) => (
+                    <TeamMatchRow key={match.id} match={match} />
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-4 rounded-xl border border-dashed border-white/10 py-8 text-center text-sm text-zinc-600">
+                  Hasil team match akan muncul di sini.
+                </p>
+              )
+            ) : matches.length > 0 ? (
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 {matches.map((match) => (
                   <MatchRow key={match.id} match={match} />
@@ -232,13 +296,20 @@ export default async function TournamentDetailPage({
                   />
                 </div>
                 <p className="mt-2 text-xs text-zinc-500">
-                  {tournament.entry_points > 0
-                    ? `Entry fee ${formatPoints(tournament.entry_points)} poin (non-refundable).`
-                    : "Gratis untuk semua anggota aktif."}
+                  {isTeam
+                    ? `${tournament.participant_count} tim terdaftar · ${tournament.team_size} pemain per tim.`
+                    : tournament.entry_points > 0
+                      ? `Entry fee ${formatPoints(tournament.entry_points)} poin (non-refundable).`
+                      : "Gratis untuk semua anggota aktif."}
                 </p>
 
                 <div className="mt-4">
-                  {!user ? (
+                  {isTeam ? (
+                    <div className="rounded-xl border border-sky-400/20 bg-sky-400/10 px-3 py-2.5 text-xs leading-relaxed text-sky-200/80">
+                      <ShieldCheck className="mb-1 size-4" /> Pendaftaran tim dikelola admin klub. Hubungi admin
+                      untuk mendaftarkan tim.
+                    </div>
+                  ) : !user ? (
                     <Link href={`/login?next=/tournaments/${tournament.id}`} className={cn(buttonStyles.primary, "w-full")}>
                       Masuk untuk daftar
                     </Link>
@@ -283,10 +354,38 @@ export default async function TournamentDetailPage({
             <div className="flex items-center gap-2">
               <Users className="size-4 text-neon" />
               <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-zinc-300">
-                Peserta <span className="text-zinc-500">({participants.length})</span>
+                {isTeam ? "Tim" : "Peserta"}{" "}
+                <span className="text-zinc-500">({isTeam ? teams.length : participants.length})</span>
               </p>
             </div>
-            {participants.length > 0 ? (
+            {isTeam ? (
+              teams.length > 0 ? (
+                <div className="mt-3 space-y-2">
+                  {teams.map((team) => {
+                    const members = teamMembers.filter((member) => member.team_id === team.id);
+                    return (
+                      <div key={team.id} className="rounded-xl border border-white/5 bg-white/[0.03] p-2.5">
+                        <p className="text-[11px] font-bold text-white">{team.name}</p>
+                        <div className="mt-1.5 flex flex-wrap gap-1.5">
+                          {members.map((member) => (
+                            <Link
+                              key={member.id}
+                              href={`/players/${member.id}`}
+                              className="inline-flex items-center gap-1 rounded-full bg-white/5 py-0.5 pl-0.5 pr-2 text-[9px] text-zinc-300 hover:text-neon"
+                            >
+                              <Avatar name={member.name} color={member.avatar_color} size="xs" />
+                              {member.name}
+                            </Link>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="mt-3 text-xs text-zinc-600">Belum ada tim terdaftar.</p>
+              )
+            ) : participants.length > 0 ? (
               <div className="mt-3 grid grid-cols-2 gap-2">
                 {participants.map((player) => (
                   <Link
@@ -317,8 +416,24 @@ export default async function TournamentDetailPage({
                 <dt className="text-zinc-500">Format</dt>
                 <dd className="font-semibold text-zinc-200">{TOURNAMENT_FORMAT_LABELS[tournament.format]}</dd>
               </div>
+              {isTeam && (
+                <>
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-zinc-500">Pemain / tim</dt>
+                    <dd className="font-semibold text-zinc-200">{tournament.team_size}</dd>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-zinc-500">Best of</dt>
+                    <dd className="font-semibold text-zinc-200">{tournament.best_of}</dd>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-zinc-500">Poin menang</dt>
+                    <dd className="font-semibold text-zinc-200">{tournament.points_to_win}</dd>
+                  </div>
+                </>
+              )}
               <div className="flex justify-between gap-3">
-                <dt className="text-zinc-500">Maks peserta</dt>
+                <dt className="text-zinc-500">Maks {isTeam ? "tim" : "peserta"}</dt>
                 <dd className="font-semibold text-zinc-200">{tournament.max_participants}</dd>
               </div>
               <div className="flex justify-between gap-3">
@@ -333,7 +448,10 @@ export default async function TournamentDetailPage({
               </div>
             </dl>
             <p className="mt-3 flex items-start gap-1.5 text-[10px] leading-relaxed text-zinc-600">
-              <ShieldCheck className="mt-0.5 size-3.5 shrink-0" /> Setiap match turnamen tetap dihitung ke MMR dan poin.
+              <ShieldCheck className="mt-0.5 size-3.5 shrink-0" />
+              {isTeam
+                ? "Team match dihitung ke klasemen tim; MMR individu tidak berubah dari hasil team match."
+                : "Setiap match turnamen tetap dihitung ke MMR dan poin."}
             </p>
           </div>
         </aside>

@@ -642,7 +642,11 @@ const tournamentSchema = z
     name: z.string().trim().min(3, "Nama minimal 3 karakter").max(100),
     description: z.string().trim().max(500).optional(),
     type: z.enum(["monthly", "annual", "special"]),
-    format: z.enum(["singles", "doubles", "mixed"]),
+    format: z.enum(["singles", "doubles", "mixed", "team"]),
+    teamSize: z.coerce.number().int().min(1, "Team size minimal 1").max(10, "Team size maksimal 10"),
+    bestOf: z.coerce.number().int().refine((value) => [1, 3, 5].includes(value), "Best of harus 1, 3, atau 5"),
+    pointsToWin: z.coerce.number().int().min(5).max(30),
+    templateId: z.coerce.number().int().optional(),
     startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal mulai tidak valid"),
     endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal selesai tidak valid"),
     venue: z.string().trim().max(100).optional(),
@@ -661,6 +665,10 @@ export async function createTournamentAction(_prev: ActionState, formData: FormD
     description: formData.get("description"),
     type: formData.get("type"),
     format: formData.get("format"),
+    teamSize: formData.get("teamSize"),
+    bestOf: formData.get("bestOf"),
+    pointsToWin: formData.get("pointsToWin"),
+    templateId: formData.get("templateId") || undefined,
     startDate: formData.get("startDate"),
     endDate: formData.get("endDate"),
     venue: formData.get("venue"),
@@ -674,13 +682,17 @@ export async function createTournamentAction(_prev: ActionState, formData: FormD
 
   const data = parsed.data;
   db.prepare(
-    `INSERT INTO tournaments (name, description, type, format, start_date, end_date, venue, status, max_participants, entry_points, created_by)
-     VALUES (?, ?, ?, ?, ?, ?, ?, 'registration', ?, ?, ?)`,
+    `INSERT INTO tournaments (name, description, type, template_id, format, team_size, best_of, points_to_win, start_date, end_date, venue, status, max_participants, entry_points, created_by)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'registration', ?, ?, ?)`,
   ).run(
     data.name,
     data.description ?? "",
     data.type,
+    data.templateId ?? null,
     data.format,
+    data.teamSize,
+    data.bestOf,
+    data.pointsToWin,
     data.startDate,
     data.endDate,
     data.venue ?? "",
@@ -693,6 +705,182 @@ export async function createTournamentAction(_prev: ActionState, formData: FormD
   revalidatePath("/admin/tournaments");
   revalidatePath("/");
   redirect("/admin/tournaments?ok=Turnamen+berhasil+dibuat");
+}
+
+const templateSchema = z.object({
+  name: z.string().trim().min(3, "Nama template minimal 3 karakter").max(100),
+  description: z.string().trim().max(300).optional(),
+  format: z.enum(["singles", "doubles", "mixed", "team"]),
+  teamSize: z.coerce.number().int().min(1).max(10),
+  bestOf: z.coerce.number().int().refine((value) => [1, 3, 5].includes(value), "Best of harus 1, 3, atau 5"),
+  pointsToWin: z.coerce.number().int().min(5).max(30),
+  maxParticipants: z.coerce.number().int().min(4).max(128),
+});
+
+export async function createTournamentTemplateAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const admin = await requireAdmin();
+  const parsed = templateSchema.safeParse({
+    name: formData.get("name"),
+    description: formData.get("description"),
+    format: formData.get("format"),
+    teamSize: formData.get("teamSize"),
+    bestOf: formData.get("bestOf"),
+    pointsToWin: formData.get("pointsToWin"),
+    maxParticipants: formData.get("maxParticipants"),
+  });
+
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Data template tidak valid" };
+  }
+
+  const data = parsed.data;
+  db.prepare(
+    `INSERT INTO tournament_templates (name, description, format, team_size, best_of, points_to_win, max_participants, created_by)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(
+    data.name,
+    data.description ?? "",
+    data.format,
+    data.teamSize,
+    data.bestOf,
+    data.pointsToWin,
+    data.maxParticipants,
+    admin.id,
+  );
+
+  revalidatePath("/admin/tournaments");
+  revalidatePath("/admin/tournaments/templates");
+  redirect("/admin/tournaments/templates?ok=Template+turnamen+berhasil+dibuat");
+}
+
+export async function toggleTournamentTemplateAction(formData: FormData) {
+  await requireAdmin();
+  const templateId = Number(formData.get("templateId"));
+  db.prepare("UPDATE tournament_templates SET active = CASE active WHEN 1 THEN 0 ELSE 1 END WHERE id = ?").run(
+    templateId,
+  );
+  revalidatePath("/admin/tournaments");
+  revalidatePath("/admin/tournaments/templates");
+  redirect("/admin/tournaments/templates?ok=Status+template+diperbarui");
+}
+
+export async function createTournamentTeamAction(formData: FormData) {
+  await requireAdmin();
+  const tournamentId = Number(formData.get("tournamentId"));
+  const name = String(formData.get("name") ?? "").trim().slice(0, 60);
+  const seedRaw = Number(formData.get("seed"));
+  const seed = Number.isFinite(seedRaw) && seedRaw > 0 ? seedRaw : null;
+
+  if (name.length < 2) redirect(`/admin/tournaments/${tournamentId}?error=Nama+tim+minimal+2+karakter`);
+
+  const tournament = db.prepare("SELECT format, max_participants FROM tournaments WHERE id = ?").get(tournamentId) as
+    | { format: string; max_participants: number }
+    | undefined;
+  if (!tournament || tournament.format !== "team") {
+    redirect(`/admin/tournaments/${tournamentId}?error=Turnamen+ini+bukan+format+team`);
+  }
+
+  const teamCount = db
+    .prepare("SELECT COUNT(*) AS count FROM tournament_teams WHERE tournament_id = ?")
+    .get(tournamentId) as { count: number };
+  if (teamCount.count >= tournament.max_participants) {
+    redirect(`/admin/tournaments/${tournamentId}?error=Slot+tim+sudah+penuh`);
+  }
+
+  db.prepare("INSERT INTO tournament_teams (tournament_id, name, seed) VALUES (?, ?, ?)").run(
+    tournamentId,
+    name,
+    seed,
+  );
+
+  revalidatePath(`/admin/tournaments/${tournamentId}`);
+  revalidatePath(`/tournaments/${tournamentId}`);
+  redirect(`/admin/tournaments/${tournamentId}?ok=Tim+berhasil+dibuat`);
+}
+
+export async function addTournamentTeamMemberAction(formData: FormData) {
+  await requireAdmin();
+  const tournamentId = Number(formData.get("tournamentId"));
+  const teamId = Number(formData.get("teamId"));
+  const userId = Number(formData.get("userId"));
+
+  const team = db
+    .prepare(
+      `SELECT t.id, tr.team_size AS size, (SELECT COUNT(*) FROM tournament_team_members m WHERE m.team_id = t.id) AS members
+       FROM tournament_teams t
+       JOIN tournaments tr ON tr.id = t.tournament_id
+       WHERE t.id = ? AND t.tournament_id = ?`,
+    )
+    .get(teamId, tournamentId) as { id: number; size: number; members: number } | undefined;
+  const user = db.prepare("SELECT id FROM users WHERE id = ? AND status = 'approved'").get(userId);
+  if (!team || !user) redirect(`/admin/tournaments/${tournamentId}?error=Tim+atau+anggota+tidak+valid`);
+  if (team.members >= team.size) {
+    redirect(`/admin/tournaments/${tournamentId}?error=Tim+sudah+penuh`);
+  }
+
+  const existing = db
+    .prepare(
+      `SELECT tm.id FROM tournament_team_members tm
+       JOIN tournament_teams t ON t.id = tm.team_id
+       WHERE t.tournament_id = ? AND tm.user_id = ? LIMIT 1`,
+    )
+    .get(tournamentId, userId);
+  if (existing) redirect(`/admin/tournaments/${tournamentId}?error=Anggota+sudah+ada+di+tim+lain`);
+
+  db.prepare("INSERT OR IGNORE INTO tournament_team_members (team_id, user_id) VALUES (?, ?)").run(teamId, userId);
+  revalidatePath(`/admin/tournaments/${tournamentId}`);
+  revalidatePath(`/tournaments/${tournamentId}`);
+  redirect(`/admin/tournaments/${tournamentId}?ok=Anggota+ditambahkan+ke+tim`);
+}
+
+export async function removeTournamentTeamMemberAction(formData: FormData) {
+  await requireAdmin();
+  const tournamentId = Number(formData.get("tournamentId"));
+  const memberId = Number(formData.get("memberId"));
+  db.prepare("DELETE FROM tournament_team_members WHERE id = ?").run(memberId);
+  revalidatePath(`/admin/tournaments/${tournamentId}`);
+  revalidatePath(`/tournaments/${tournamentId}`);
+  redirect(`/admin/tournaments/${tournamentId}?ok=Anggota+dihapus+dari+tim`);
+}
+
+export async function deleteTournamentTeamAction(formData: FormData) {
+  await requireAdmin();
+  const tournamentId = Number(formData.get("tournamentId"));
+  const teamId = Number(formData.get("teamId"));
+  db.prepare("DELETE FROM tournament_teams WHERE id = ? AND tournament_id = ?").run(teamId, tournamentId);
+  revalidatePath(`/admin/tournaments/${tournamentId}`);
+  revalidatePath(`/tournaments/${tournamentId}`);
+  redirect(`/admin/tournaments/${tournamentId}?ok=Tim+dihapus`);
+}
+
+export async function recordTeamMatchAction(formData: FormData) {
+  const admin = await requireAdmin();
+  const tournamentId = Number(formData.get("tournamentId"));
+  const team1Id = Number(formData.get("team1Id"));
+  const team2Id = Number(formData.get("team2Id"));
+  const score1 = Number(formData.get("score1"));
+  const score2 = Number(formData.get("score2"));
+  const note = String(formData.get("note") ?? "").trim().slice(0, 200);
+
+  if (!Number.isInteger(score1) || !Number.isInteger(score2) || score1 < 0 || score2 < 0 || score1 === score2) {
+    redirect(`/admin/tournaments/${tournamentId}?error=Skor+tidak+valid`);
+  }
+  if (team1Id === team2Id) redirect(`/admin/tournaments/${tournamentId}?error=Pilih+dua+tim+berbeda`);
+
+  const teams = db
+    .prepare("SELECT id FROM tournament_teams WHERE tournament_id = ? AND id IN (?, ?)")
+    .all(tournamentId, team1Id, team2Id) as unknown as { id: number }[];
+  if (teams.length !== 2) redirect(`/admin/tournaments/${tournamentId}?error=Tim+tidak+valid`);
+
+  const winnerTeamId = score1 > score2 ? team1Id : team2Id;
+  db.prepare(
+    `INSERT INTO tournament_team_matches (tournament_id, team1_id, team2_id, score1, score2, winner_team_id, note, created_by)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(tournamentId, team1Id, team2Id, score1, score2, winnerTeamId, note, admin.id);
+
+  revalidatePath(`/admin/tournaments/${tournamentId}`);
+  revalidatePath(`/tournaments/${tournamentId}`);
+  redirect(`/admin/tournaments/${tournamentId}?ok=Hasil+team+match+disimpan`);
 }
 
 export async function setTournamentStatusAction(formData: FormData) {

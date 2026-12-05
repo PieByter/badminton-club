@@ -50,9 +50,11 @@ export function TournamentCard({ tournament }: { tournament: Tournament }) {
         </p>
         <p className="inline-flex items-center gap-1.5">
           <Users className="size-3.5 text-zinc-500" />
-          {tournament.participant_count}/{tournament.max_participants} peserta
+          {tournament.participant_count}/{tournament.max_participants}{" "}
+          {tournament.format === "team" ? "tim" : "peserta"}
           <span className="text-zinc-600">·</span>
           {TOURNAMENT_FORMAT_LABELS[tournament.format]}
+          {tournament.format === "team" && ` ${tournament.team_size}v${tournament.team_size}`}
           {full && <span className="text-amber-400">· Penuh</span>}
         </p>
       </div>

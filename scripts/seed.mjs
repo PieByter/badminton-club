@@ -521,9 +521,60 @@ recordMatch({ date: dateOffset(-3), format: "singles", team1: ["dimas"], team2: 
 recordMatch({ date: dateOffset(-3), format: "doubles", team1: ["rizky", "budi"], team2: ["kevin", "michael"], score1: 21, score2: 15, sessionId: sessionC });
 recordMatch({ date: dateOffset(-3), format: "doubles", team1: ["dimas", "kevin"], team2: ["andi", "michael"], score1: 17, score2: 21, sessionId: sessionC });
 
+const insertTemplate = db.prepare(
+  `INSERT INTO tournament_templates (name, description, format, team_size, best_of, points_to_win, max_participants, created_by, created_at)
+   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+);
+
+const templateIds = new Map();
+for (const template of [
+  {
+    name: "Team Battle 3v3",
+    description: "Tiga pemain per tim, best of 3, 21 poin. Daftar tim dikelola admin.",
+    format: "team",
+    teamSize: 3,
+    bestOf: 3,
+    points: 21,
+    max: 16,
+  },
+  {
+    name: "Monthly Doubles",
+    description: "Doubles bulanan, best of 1, 21 poin. Format cepat untuk turnamen rutin.",
+    format: "doubles",
+    teamSize: 2,
+    bestOf: 1,
+    points: 21,
+    max: 16,
+  },
+  {
+    name: "Championship Doubles",
+    description: "Doubles best of 3, 21 poin. Format turnamen tahunan.",
+    format: "doubles",
+    teamSize: 2,
+    bestOf: 3,
+    points: 21,
+    max: 32,
+  },
+]) {
+  const id = Number(
+    insertTemplate.run(
+      template.name,
+      template.description,
+      template.format,
+      template.teamSize,
+      template.bestOf,
+      template.points,
+      template.max,
+      adminId,
+      stamp(dateOffset(-60), "10:00:00"),
+    ).lastInsertRowid,
+  );
+  templateIds.set(template.name, id);
+}
+
 const insertTournament = db.prepare(
-  `INSERT INTO tournaments (name, description, type, format, start_date, end_date, venue, status, max_participants, entry_points, champion_note, created_by, created_at)
-   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  `INSERT INTO tournaments (name, description, type, template_id, format, team_size, best_of, points_to_win, start_date, end_date, venue, status, max_participants, entry_points, champion_note, created_by, created_at)
+   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 );
 
 const monthly11 = Number(
@@ -531,7 +582,11 @@ const monthly11 = Number(
     "Monthly Smash #11",
     "Turnamen doubles bulanan. Format gugur, best of one, poin 21. Hadiah: senar + voucher stringing.",
     "monthly",
+    templateIds.get("Monthly Doubles"),
     "doubles",
+    2,
+    1,
+    21,
     dateOffset(-12),
     dateOffset(-11),
     "GOR Angkasa",
@@ -549,7 +604,11 @@ const monthly12 = Number(
     "Monthly Smash #12",
     "Turnamen doubles bulanan edisi Desember. Format gugur, best of one, poin 21. Terbuka untuk semua tier.",
     "monthly",
+    templateIds.get("Monthly Doubles"),
     "doubles",
+    2,
+    1,
+    21,
     dateOffset(9),
     dateOffset(10),
     "GOR Angkasa",
@@ -567,7 +626,11 @@ const annual = Number(
     "Smash Club Championship 2026",
     "Turnamen tahunan paling bergengsi. Format doubles, sistem gugur, best of three di babak final. Hadiah utama: raket premium + jersey juara.",
     "annual",
+    templateIds.get("Championship Doubles"),
     "doubles",
+    2,
+    3,
+    21,
     dateOffset(24),
     dateOffset(26),
     "GOR PBSI Medan",
@@ -585,7 +648,11 @@ const yearEnd = Number(
     "Year-End Mixed Doubles",
     "Event spesial akhir tahun. Format mixed doubles, pasangan bebas. Dress code: jersey Smash Club.",
     "special",
+    null,
     "mixed",
+    2,
+    1,
+    21,
     dateOffset(40),
     dateOffset(40),
     "Hall Bulutangkis Sutomo",
@@ -595,6 +662,28 @@ const yearEnd = Number(
     "",
     adminId,
     stamp(dateOffset(-2), "10:00:00"),
+  ).lastInsertRowid,
+);
+
+const teamBattle = Number(
+  insertTournament.run(
+    "Team Battle 2026",
+    "Turnamen beregu 3v3. Setiap tim berisi 3 pemain; tim dan anggota dikelola admin. Best of 3, 21 poin.",
+    "special",
+    templateIds.get("Team Battle 3v3"),
+    "team",
+    3,
+    3,
+    21,
+    dateOffset(-1),
+    dateOffset(2),
+    "GOR Angkasa",
+    "ongoing",
+    8,
+    0,
+    "",
+    adminId,
+    stamp(dateOffset(-10), "10:00:00"),
   ).lastInsertRowid,
 );
 
@@ -632,6 +721,54 @@ tournament11Players.forEach((handle, index) => {
     createdAt: stamp(dateOffset(-1), "10:05:00"),
   });
 });
+
+const insertTeam = db.prepare(
+  "INSERT INTO tournament_teams (tournament_id, name, seed, created_at) VALUES (?, ?, ?, ?)",
+);
+const insertTeamMember = db.prepare(
+  "INSERT INTO tournament_team_members (team_id, user_id, joined_at) VALUES (?, ?, ?)",
+);
+
+const teamIds = new Map();
+for (const [index, team] of [
+  { name: "Smash Alpha", members: ["budi", "rizky", "siti"] },
+  { name: "Smash Bravo", members: ["andi", "dimas", "putri"] },
+  { name: "Smash Charlie", members: ["kevin", "fajar", "michael"] },
+  { name: "Smash Delta", members: ["yoga", "nadia", "intan"] },
+].entries()) {
+  const teamId = Number(
+    insertTeam.run(teamBattle, team.name, index + 1, stamp(dateOffset(-8), "10:00:00")).lastInsertRowid,
+  );
+  teamIds.set(team.name, teamId);
+  for (const handle of team.members) {
+    insertTeamMember.run(teamId, ids[handle], stamp(dateOffset(-8), "10:05:00"));
+  }
+}
+
+const insertTeamMatch = db.prepare(
+  `INSERT INTO tournament_team_matches (tournament_id, team1_id, team2_id, score1, score2, winner_team_id, note, played_at, created_by)
+   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+);
+
+function recordTeamMatch(team1, team2, score1, score2, note, daysAgo, time) {
+  const winnerTeamId = score1 > score2 ? teamIds.get(team1) : teamIds.get(team2);
+  insertTeamMatch.run(
+    teamBattle,
+    teamIds.get(team1),
+    teamIds.get(team2),
+    score1,
+    score2,
+    winnerTeamId,
+    note,
+    stamp(dateOffset(daysAgo), time),
+    adminId,
+  );
+}
+
+recordTeamMatch("Smash Alpha", "Smash Bravo", 2, 1, "Pertandingan pembuka yang ketat.", -1, "13:00:00");
+recordTeamMatch("Smash Charlie", "Smash Delta", 2, 0, "Charlie tampil dominan.", -1, "15:00:00");
+recordTeamMatch("Smash Alpha", "Smash Charlie", 2, 1, "Alpha mengunci kemenangan di partai terakhir.", 0, "11:00:00");
+recordTeamMatch("Smash Bravo", "Smash Delta", 3, 0, "Bravo sapu bersih.", 0, "13:00:00");
 
 recordMatch({
   date: dateOffset(-12),

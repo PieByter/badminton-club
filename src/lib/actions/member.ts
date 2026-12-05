@@ -323,10 +323,13 @@ export async function registerTournamentAction(formData: FormData) {
   const tournamentId = Number(formData.get("tournamentId"));
 
   const tournament = db.prepare("SELECT * FROM tournaments WHERE id = ?").get(tournamentId) as
-    | { id: number; name: string; status: string; max_participants: number; entry_points: number }
+    | { id: number; name: string; status: string; format: string; max_participants: number; entry_points: number }
     | undefined;
 
   if (!tournament) redirect("/tournaments?error=Turnamen+tidak+ditemukan");
+  if (tournament.format === "team") {
+    redirect(`/tournaments/${tournamentId}?error=Pendaftaran+tim+dikelola+admin+klub`);
+  }
   if (tournament.status !== "registration") {
     redirect(`/tournaments/${tournamentId}?error=Pendaftaran+turnamen+sudah+ditutup`);
   }

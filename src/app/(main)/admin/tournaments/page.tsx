@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronRight, Trophy } from "lucide-react";
+import { ChevronRight, Settings2, Trophy } from "lucide-react";
 import { CreateTournamentForm } from "@/components/admin/forms";
-import { Alert, EmptyState, PageHeader } from "@/components/ui";
-import { getTournaments } from "@/lib/queries";
+import { Alert, buttonStyles, EmptyState, PageHeader } from "@/components/ui";
+import { getTournamentTemplates, getTournaments } from "@/lib/queries";
 import { TOURNAMENT_STATUS_LABELS, TOURNAMENT_TYPE_LABELS } from "@/lib/tiers";
 import { cn, formatDateRange } from "@/lib/utils";
 
@@ -24,6 +24,14 @@ export default async function AdminTournamentsPage({
 }) {
   const { ok, error } = await searchParams;
   const tournaments = getTournaments();
+  const templates = getTournamentTemplates().map((template) => ({
+    id: template.id,
+    name: template.name,
+    format: template.format,
+    teamSize: template.team_size,
+    bestOf: template.best_of,
+    pointsToWin: template.points_to_win,
+  }));
 
   return (
     <div className="space-y-7">
@@ -44,11 +52,16 @@ export default async function AdminTournamentsPage({
 
       <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr]">
         <section className="surface h-fit p-5 lg:sticky lg:top-24">
-          <div className="mb-4 flex items-center gap-2">
-            <Trophy className="size-4 text-neon" />
-            <h2 className="text-sm font-bold uppercase tracking-wider text-white">Turnamen baru</h2>
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Trophy className="size-4 text-neon" />
+              <h2 className="text-sm font-bold uppercase tracking-wider text-white">Turnamen baru</h2>
+            </div>
+            <Link href="/admin/tournaments/templates" className={buttonStyles.subtle}>
+              <Settings2 className="size-3.5" /> Template
+            </Link>
           </div>
-          <CreateTournamentForm />
+          <CreateTournamentForm templates={templates} />
         </section>
 
         <section className="space-y-3">

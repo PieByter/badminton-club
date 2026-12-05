@@ -138,12 +138,30 @@ CREATE TABLE IF NOT EXISTS articles (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS tournament_templates (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  format TEXT NOT NULL DEFAULT 'doubles' CHECK (format IN ('singles', 'doubles', 'mixed', 'team')),
+  team_size INTEGER NOT NULL DEFAULT 2,
+  best_of INTEGER NOT NULL DEFAULT 1,
+  points_to_win INTEGER NOT NULL DEFAULT 21,
+  max_participants INTEGER NOT NULL DEFAULT 16,
+  active INTEGER NOT NULL DEFAULT 1,
+  created_by INTEGER REFERENCES users(id),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE TABLE IF NOT EXISTS tournaments (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL,
   description TEXT NOT NULL DEFAULT '',
   type TEXT NOT NULL DEFAULT 'monthly' CHECK (type IN ('monthly', 'annual', 'special')),
-  format TEXT NOT NULL DEFAULT 'doubles' CHECK (format IN ('singles', 'doubles', 'mixed')),
+  template_id INTEGER REFERENCES tournament_templates(id) ON DELETE SET NULL,
+  format TEXT NOT NULL DEFAULT 'doubles' CHECK (format IN ('singles', 'doubles', 'mixed', 'team')),
+  team_size INTEGER NOT NULL DEFAULT 2,
+  best_of INTEGER NOT NULL DEFAULT 1,
+  points_to_win INTEGER NOT NULL DEFAULT 21,
   start_date TEXT NOT NULL,
   end_date TEXT NOT NULL,
   venue TEXT NOT NULL DEFAULT '',
@@ -162,6 +180,36 @@ CREATE TABLE IF NOT EXISTS tournament_participants (
   seed INTEGER,
   registered_at TEXT NOT NULL DEFAULT (datetime('now')),
   UNIQUE (tournament_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS tournament_teams (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  tournament_id INTEGER NOT NULL REFERENCES tournaments(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  seed INTEGER,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (tournament_id, name)
+);
+
+CREATE TABLE IF NOT EXISTS tournament_team_members (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  team_id INTEGER NOT NULL REFERENCES tournament_teams(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  joined_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (team_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS tournament_team_matches (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  tournament_id INTEGER NOT NULL REFERENCES tournaments(id) ON DELETE CASCADE,
+  team1_id INTEGER NOT NULL REFERENCES tournament_teams(id) ON DELETE CASCADE,
+  team2_id INTEGER NOT NULL REFERENCES tournament_teams(id) ON DELETE CASCADE,
+  score1 INTEGER NOT NULL,
+  score2 INTEGER NOT NULL,
+  winner_team_id INTEGER NOT NULL REFERENCES tournament_teams(id),
+  note TEXT NOT NULL DEFAULT '',
+  played_at TEXT NOT NULL DEFAULT (datetime('now')),
+  created_by INTEGER REFERENCES users(id)
 );
 
 CREATE TABLE IF NOT EXISTS matches (
@@ -240,6 +288,9 @@ CREATE INDEX IF NOT EXISTS idx_match_players_match ON match_players(match_id);
 CREATE INDEX IF NOT EXISTS idx_match_players_user ON match_players(user_id);
 CREATE INDEX IF NOT EXISTS idx_points_ledger_user ON points_ledger(user_id);
 CREATE INDEX IF NOT EXISTS idx_tournament_participants_tournament ON tournament_participants(tournament_id);
+CREATE INDEX IF NOT EXISTS idx_tournament_teams_tournament ON tournament_teams(tournament_id);
+CREATE INDEX IF NOT EXISTS idx_tournament_team_members_team ON tournament_team_members(team_id);
+CREATE INDEX IF NOT EXISTS idx_tournament_team_matches_tournament ON tournament_team_matches(tournament_id);
 CREATE INDEX IF NOT EXISTS idx_redemptions_user ON redemptions(user_id);
 CREATE INDEX IF NOT EXISTS idx_user_items_user ON user_items(user_id);
 CREATE INDEX IF NOT EXISTS idx_user_items_reward ON user_items(reward_id);

@@ -81,14 +81,17 @@ Isi `TURSO_DATABASE_URL` dan `TURSO_AUTH_TOKEN` di Vercel Project Settings → E
 - **Achievements & session streak** — 27 achievement otomatis dari kehadiran, streak, match, upset, partner unik, dan progress MMR. Api streak membesar tiap milestone 5/10/20/30/50 minggu.
 - **Membership** — Basic gratis, Club, dan Pro. Benefit aktif setelah pembayaran diverifikasi admin; masa aktif dihitung otomatis.
 - **Raket & info** — katalog spek raket, panduan memilih, tips teknik, dan berita klub.
-- **Turnamen** — tab bulanan/tahunan/spesial, pendaftaran, klasemen, hasil match.
+- **Turnamen** — tab bulanan/tahunan/spesial, format singles/doubles/mixed/**team**, pendaftaran, klasemen, hasil match.
+- **Template turnamen** — admin bisa membuat template format sendiri (team battle 3v3, fast doubles, best of 3, poin 11/15/21) lalu memakainya saat membuat turnamen.
+- **Turnamen tim** — admin membuat tim, mengatur anggota, mencatat team match, dan klasemen tim dihitung otomatis.
 
 ### Admin
 - **Approval anggota** — approve/reject pendaftar, aktifkan kembali akun yang ditolak.
 - **Kelola sesi** — buat dan **edit jadwal** (tanggal, jam, venue, court, alamat, link Maps, kapasitas, level, catatan), tutup/buka pendaftaran, tandai selesai/batal.
 - **Kehadiran** — tandai hadir (+10 poin sekali per sesi), tambah walk-in.
 - **Catat match** — singles/doubles, hitung MMR Elo dan poin otomatis, riwayat hasil.
-- **Kelola turnamen** — buat turnamen, atur status, tambah/hapus peserta, catat hasil, catatan juara.
+- **Kelola turnamen** — buat turnamen dari template/custom, atur status, tambah/hapus peserta, catat hasil, catatan juara.
+- **Kelola tim** — buat tim, tambah/keluarkan anggota, atur seed, catat hasil team match, lihat klasemen tim.
 - **Cosmetics** — CRUD item digital dengan tipe (frame/title/pet), rarity, style/teks/emoji, harga poin, dan aktif/nonaktif.
 - **Riwayat pembelian** — semua transaksi kosmetik tercatat otomatis; tidak perlu approval atau pengiriman.
 - **Membership & pembayaran** — verifikasi transfer/QRIS/cash, aktivasi paket otomatis, pantau masa aktif, dan riwayat invoice.
@@ -154,6 +157,22 @@ Alur pembayaran dibuat **manual + verifikasi admin** (tanpa gateway): member men
 
 Admin dapat mencatat pemakaian shuttlecock (jumlah, satuan, harga, siapa yang bayar) atau biaya court/lainnya per sesi. Sistem menghitung total biaya dan estimasi biaya per pemain. Contoh seed: sesi Friday Night Smash mencatat sewa court Rp720.000 + 6 shuttlecock Rp210.000.
 
+### Turnamen & template tim
+
+Admin dapat membuat template turnamen sendiri dari `/admin/tournaments/templates`:
+
+- format: singles, doubles, mixed, atau **team**
+- jumlah pemain per tim
+- best of 1/3/5
+- poin menang 11/15/21
+- maksimal peserta/tim
+
+Saat membuat turnamen, pilih template untuk mengisi format secara otomatis atau buat custom.
+
+Untuk format **team**, peserta adalah tim. Admin membuat tim dan memasukkan 3 pemain (atau sesuai team size), lalu mencatat skor team match. Klasemen tim dihitung dari wins, losses, dan selisih poin. Team match tidak mengubah MMR individu—MMR tetap dari match singles/doubles biasa.
+
+Seed demo menyertakan **Team Battle 2026** dengan 4 tim (Smash Alpha, Bravo, Charlie, Delta), 12 pemain, dan 4 hasil team match.
+
 ### Raket & news
 
 Katalog **8 raket** dengan spek balance, flex, berat, tension, level, dan rentang harga. Halaman **News** berisi 5 artikel: cara memilih raket, teknik dasar, rotasi doubles, jenis raket, dan berita championship. Konten dikelola lewat seed/database.
@@ -202,7 +221,7 @@ src/
   app/
     (auth)/            # login, register
     (main)/            # halaman publik + admin
-      admin/           # dashboard, approvals, sessions, tournaments, cosmetics, membership, purchases, players
+      admin/           # dashboard, approvals, sessions, tournaments + templates, cosmetics, membership, purchases, players
       sessions/        # jadwal & detail + join + biaya sesi
       tournaments/     # tab bulanan/tahunan + detail
       leaderboard/     # ranking MMR + level + streak
