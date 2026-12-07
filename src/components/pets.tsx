@@ -53,7 +53,10 @@ function PetArt({
     );
   }
 
-  const rowY = variant.y + (pose === "side" ? 0 : 16);
+  // Pakai side-view untuk semua tampilan. Front-view di sheet beberapa hewan
+  // cuma berupa kepala/idle frame (mouse, snake), jadi terlihat rusak di
+  // ukuran kecil. Side-view selalu menampilkan badan penuh.
+  const rowY = variant.y;
   const flip = pose === "side" ? " scaleX(-1)" : "";
 
   return (

@@ -58,7 +58,7 @@ export const PETS = {
     emoji: "🐧",
     special: "Squawk!",
     accent: "#38bdf8",
-    description: "Penguin legendary: tidak bisa terbang, tapi footwork-nya rapi di court.",
+    description: "Penguin solo: tidak bisa terbang, tapi footwork-nya rapi di court. Item uncommon.",
     variants: [{ kind: "image", name: "Penguin", src: "/pets/cute/penguin.png" }],
   },
   cat: {
@@ -181,7 +181,7 @@ export const PETS = {
     emoji: "🦌",
     special: "Honk!",
     accent: "#a16207",
-    description: "Moose solo dengan tanduk besar. Item epic untuk kolektor wildlife.",
+    description: "Moose solo dengan tanduk besar. Item uncommon untuk kolektor wildlife.",
     variants: [{ kind: "image", name: "Moose", src: "/pets/cute/moose.png" }],
   },
   aquatic: {
@@ -221,7 +221,7 @@ export const PETS = {
     emoji: "🦣",
     special: "Trumpet!",
     accent: "#a16207",
-    description: "Mammoth legendary dari zaman es. Besar, berbulu, dan tidak mau kalah di net.",
+    description: "Mammoth dari zaman es. Besar, berbulu, dan tidak mau kalah di net. Item uncommon.",
     variants: [{ kind: "image", name: "Mammoth", src: "/pets/cute/mammoth.png" }],
   },
 } as const satisfies Record<string, PetSpecies>;
