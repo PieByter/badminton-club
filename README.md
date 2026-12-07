@@ -165,6 +165,10 @@ Tema mengganti aksen, background, panel, dan glow seluruh website, bukan hanya h
 
 Pilihan tema disimpan di cookie perangkat dan di kolom `theme` user, jadi tetap kebawa saat login dari perangkat yang sama.
 
+### Modal & konfirmasi
+
+Semua aksi yang butuh konfirmasi (hapus, batalkan, nonaktifkan, beli item, dll.) memakai **modal custom**—bukan `window.confirm` bawaan browser. Modal punya backdrop blur, animasi masuk, ikon sesuai tingkat bahaya, tombol Batal/Ya, focus trap, dukungan tombol Escape, klik backdrop untuk menutup, dan pengembalian fokus ke tombol pemicu.
+
 ### Achievement & session streak
 
 Achievement dihitung otomatis dari data aktivitas:
@@ -320,6 +324,7 @@ src/
     banner-studio.tsx  # upload & atur banner
     pet-jungle.tsx     # scene kumpul pet + lomba lari per sesi
     streak.tsx         # flame, pill, streak panel
+    ui/                # modal custom, alert, tombol, stat card
   lib/
     actions/           # server actions (auth, member, admin)
     achievements.ts    # progress + definisi achievement
