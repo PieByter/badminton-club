@@ -76,6 +76,7 @@ Isi `TURSO_DATABASE_URL` dan `TURSO_AUTH_TOKEN` di Vercel Project Settings → E
 - **Pemakaian lapangan manual** — admin menandai hadir/tidak hadir peserta terdaftar, menambah walk-in anggota, dan mencatat guest/non-anggota yang ikut main. Guest ikut dihitung saat biaya sesi dibagi.
 - **Pembagian lapangan** — setiap sesi punya jumlah lapangan (1–12). Admin menempatkan 4 pemain per lapangan; pembagian tampil di halaman publik sesi.
 - **Rotasi babak** — untuk sistem gantian, admin bisa membuat beberapa babak (mis. 19:00–20:00, 20:00–21:00), masing-masing berisi 4 pemain per lapangan. Pemain boleh berbeda di setiap babak.
+- **Game Dashboard admin** — monitor semua game per lapangan: status sudah/belum dicatat, pemain, skor, dan delta MMR per pemain. Auto-refresh tiap 15 detik supaya koordinator lapangan bisa pantau bersama.
 - **Match casual / skor opsional** — admin bisa mencatat match tanpa MMR. Skor boleh dikosongkan, tidak mengubah MMR/win rate/achievement/poin, dan tetap tercatat di riwayat sesi beserta nomor lapangan.
 - **Denda no-show** — nominal denda per sesi bisa diatur admin. Peserta yang sudah join tapi ditandai tidak hadir otomatis dapat denda; statusnya bisa belum bayar, lunas, atau dibebaskan. Member melihat dendanya di profil dan detail sesi.
 - **Join / leave sesi** — otomatis masuk waitlist saat penuh; slot waitlist naik saat ada yang keluar.
@@ -228,6 +229,19 @@ Seed demo menyertakan 2 guest di sesi Friday Night Smash dan 1 denda no-show Rp2
 - Match casual tanpa skor akan ditampilkan sebagai **Tanpa skor** dan **Tanpa MMR**.
 
 Seed demo sesi Friday Night Smash punya pembagian 2 lapangan (4 pemain/lapangan), 2 babak rotasi (4 game) dengan pemain berbeda, dan satu match casual di lapangan 2 tanpa skor.
+
+### Game Dashboard
+
+Admin bisa membuka **Dashboard game** dari halaman kelola sesi (`/admin/sessions/[id]/dashboard`). Tampilannya:
+
+- kolom per lapangan,
+- kartu **Game 1–N** berisi 4 pemain,
+- status **Sudah dicatat / Belum dicatat / Belum lengkap / Casual**,
+- skor match,
+- delta MMR per pemain (mis. `Budi +6`, `Rizky +8` vs `Andi -8`, `Dimas -6`),
+- auto-refresh tiap 15 detik + tombol refresh manual.
+
+Status “sudah dicatat” dicocokkan dari match dengan 4 pemain yang sama di lapangan tersebut. Cocok untuk 2–3 koordinator lapangan yang memantau dari perangkat berbeda.
 
 ### Turnamen & template tim
 

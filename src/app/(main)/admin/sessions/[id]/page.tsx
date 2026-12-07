@@ -11,6 +11,7 @@ import {
   LayoutGrid,
   MapPin,
   Minus,
+  Monitor,
   Package,
   Pencil,
   PlayCircle,
@@ -124,7 +125,13 @@ export default async function AdminSessionDetailPage({
         <Link href="/admin/sessions" className="inline-flex items-center gap-1.5 text-sm text-zinc-500 transition hover:text-white">
           <ArrowLeft className="size-4" /> Semua sesi
         </Link>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href={`/admin/sessions/${session.id}/dashboard`}
+            className={cn(buttonStyles.dark, "px-3 py-1.5 text-[11px]")}
+          >
+            <Monitor className="size-3.5" /> Dashboard game
+          </Link>
           <Link href={`/sessions/${session.id}`} className="text-xs font-semibold text-zinc-400 hover:text-neon">
             Lihat halaman publik →
           </Link>
@@ -841,7 +848,7 @@ export default async function AdminSessionDetailPage({
         </div>
 
         <div className="space-y-6">
-          <section className="surface p-5">
+          <section id="catat-match" className="surface scroll-mt-24 p-5">
             <div className="mb-4 flex items-center gap-2">
               <PlayCircle className="size-4 text-neon" />
               <h2 className="text-sm font-bold uppercase tracking-wider text-white">Catat match</h2>

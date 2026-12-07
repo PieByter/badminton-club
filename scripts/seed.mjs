@@ -853,8 +853,8 @@ function recordMatch({
   }
 }
 
-recordMatch({ date: dateOffset(-14), format: "doubles", team1: ["budi", "rizky"], team2: ["andi", "dimas"], score1: 21, score2: 18, sessionId: sessionA, note: "Rally panjang, Budi klaim net point terakhir." });
-recordMatch({ date: dateOffset(-14), format: "doubles", team1: ["kevin", "fajar"], team2: ["michael", "yoga"], score1: 21, score2: 15, sessionId: sessionA });
+recordMatch({ date: dateOffset(-14), format: "doubles", team1: ["budi", "rizky"], team2: ["andi", "dimas"], score1: 21, score2: 18, sessionId: sessionA, courtNo: 1, note: "Rally panjang, Budi klaim net point terakhir." });
+recordMatch({ date: dateOffset(-14), format: "doubles", team1: ["kevin", "fajar"], team2: ["michael", "yoga"], score1: 21, score2: 15, sessionId: sessionA, courtNo: 2 });
 recordMatch({ date: dateOffset(-14), format: "doubles", team1: ["siti", "putri"], team2: ["yoga", "michael"], score1: 21, score2: 19, sessionId: sessionA });
 recordMatch({ date: dateOffset(-14), format: "doubles", team1: ["budi", "andi"], team2: ["rizky", "dimas"], score1: 19, score2: 21, sessionId: sessionA, note: "Comeback dramatis di game terakhir." });
 recordMatch({

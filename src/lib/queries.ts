@@ -97,6 +97,20 @@ export type SessionRound = {
   assignments: SessionRoundAssignment[];
 };
 
+export type SessionMatchPlayer = {
+  match_id: number;
+  user_id: number;
+  name: string;
+  avatar_color: string;
+  team: 1 | 2;
+  delta: number;
+  points_awarded: number;
+};
+
+export type SessionMatchDetail = MatchCard & {
+  players: SessionMatchPlayer[];
+};
+
 export type SessionFine = {
   id: number;
   session_id: number;
@@ -596,6 +610,35 @@ export function getSessionMatches(sessionId: number): MatchCard[] {
        ORDER BY m.played_at DESC, m.id DESC`,
     )
     .all(sessionId) as unknown as MatchCard[];
+}
+
+export function getSessionMatchDetails(sessionId: number): SessionMatchDetail[] {
+  const matches = getSessionMatches(sessionId);
+  if (matches.length === 0) return [];
+
+  const matchIds = matches.map((match) => match.id);
+  const placeholders = matchIds.map(() => "?").join(",");
+  const players = db
+    .prepare(
+      `SELECT mp.match_id, mp.user_id, u.name, u.avatar_color, mp.team, mp.delta, mp.points_awarded
+       FROM match_players mp
+       JOIN users u ON u.id = mp.user_id
+       WHERE mp.match_id IN (${placeholders})
+       ORDER BY mp.match_id ASC, mp.team ASC, u.name ASC`,
+    )
+    .all(...matchIds) as unknown as SessionMatchPlayer[];
+
+  const byMatch = new Map<number, SessionMatchPlayer[]>();
+  for (const player of players) {
+    const list = byMatch.get(player.match_id) ?? [];
+    list.push(player);
+    byMatch.set(player.match_id, list);
+  }
+
+  return matches.map((match) => ({
+    ...match,
+    players: byMatch.get(match.id) ?? [],
+  }));
 }
 
 export function getRecentMatches(limit = 6): MatchCard[] {
