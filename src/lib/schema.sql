@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS play_sessions (
   address TEXT NOT NULL DEFAULT '',
   map_url TEXT NOT NULL DEFAULT '',
   capacity INTEGER NOT NULL DEFAULT 12,
+  no_show_fine INTEGER NOT NULL DEFAULT 0,
   level TEXT NOT NULL DEFAULT 'all' CHECK (level IN ('all', 'beginner', 'intermediate', 'advanced')),
   notes TEXT NOT NULL DEFAULT '',
   status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'closed', 'completed', 'cancelled')),
@@ -46,6 +47,29 @@ CREATE TABLE IF NOT EXISTS session_players (
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   status TEXT NOT NULL DEFAULT 'joined' CHECK (status IN ('joined', 'waitlist', 'attended', 'absent', 'cancelled')),
   joined_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (session_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS session_guests (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  session_id INTEGER NOT NULL REFERENCES play_sessions(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  note TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  created_by INTEGER REFERENCES users(id)
+);
+
+CREATE TABLE IF NOT EXISTS session_fines (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  session_id INTEGER NOT NULL REFERENCES play_sessions(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  amount INTEGER NOT NULL,
+  reason TEXT NOT NULL DEFAULT 'No-show',
+  status TEXT NOT NULL DEFAULT 'unpaid' CHECK (status IN ('unpaid', 'paid', 'waived')),
+  note TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  paid_at TEXT,
+  created_by INTEGER REFERENCES users(id),
   UNIQUE (session_id, user_id)
 );
 
@@ -294,6 +318,10 @@ CREATE TABLE IF NOT EXISTS redemptions (
 
 CREATE INDEX IF NOT EXISTS idx_session_players_session ON session_players(session_id);
 CREATE INDEX IF NOT EXISTS idx_session_players_user ON session_players(user_id);
+CREATE INDEX IF NOT EXISTS idx_session_guests_session ON session_guests(session_id);
+CREATE INDEX IF NOT EXISTS idx_session_fines_session ON session_fines(session_id);
+CREATE INDEX IF NOT EXISTS idx_session_fines_user ON session_fines(user_id);
+CREATE INDEX IF NOT EXISTS idx_session_fines_status ON session_fines(status);
 CREATE INDEX IF NOT EXISTS idx_match_players_match ON match_players(match_id);
 CREATE INDEX IF NOT EXISTS idx_match_players_user ON match_players(user_id);
 CREATE INDEX IF NOT EXISTS idx_points_ledger_user ON points_ledger(user_id);

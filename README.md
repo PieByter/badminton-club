@@ -73,6 +73,8 @@ Isi `TURSO_DATABASE_URL` dan `TURSO_AUTH_TOKEN` di Vercel Project Settings → E
 - **Registrasi email + password** — akun berstatus *pending* sampai di-approve admin.
 - **Profil & caption** — edit nama, caption, warna avatar; ganti password.
 - **Jadwal main** — lihat sesi terdekat, list pemain yang sudah join, sisa slot, waitlist, alamat lapangan, dan tombol buka Google Maps.
+- **Pemakaian lapangan manual** — admin menandai hadir/tidak hadir peserta terdaftar, menambah walk-in anggota, dan mencatat guest/non-anggota yang ikut main. Guest ikut dihitung saat biaya sesi dibagi.
+- **Denda no-show** — nominal denda per sesi bisa diatur admin. Peserta yang sudah join tapi ditandai tidak hadir otomatis dapat denda; statusnya bisa belum bayar, lunas, atau dibebaskan. Member melihat dendanya di profil dan detail sesi.
 - **Join / leave sesi** — otomatis masuk waitlist saat penuh; slot waitlist naik saat ada yang keluar.
 - **Ranking & MMR** — leaderboard dengan level klub **A1–D2**, statistik match, win rate.
 - **Poin & cosmetics** — kumpulkan poin, beli **frame avatar**, **special title**, **pet animasi**, dan **banner profil**. Item langsung masuk koleksi, otomatis terpasang, dan tampil di header, profil, serta leaderboard.
@@ -93,6 +95,7 @@ Isi `TURSO_DATABASE_URL` dan `TURSO_AUTH_TOKEN` di Vercel Project Settings → E
 - **Kelola sesi** — buat dan **edit jadwal** (tanggal, jam, venue, court, alamat, link Maps, kapasitas, level, catatan), tutup/buka pendaftaran, tandai selesai/batal.
 - **Kehadiran** — tandai hadir (+10 poin sekali per sesi), tambah walk-in.
 - **Catat match** — singles/doubles, hitung MMR Elo dan poin otomatis, riwayat hasil.
+- **Kelola sesi** — buat/edit jadwal, atur status, absensi manual, walk-in anggota, guest non-anggota, biaya sesi, dan denda no-show.
 - **Kelola turnamen** — buat turnamen dari template/custom, atur status, tambah/hapus peserta, catat hasil, catatan juara.
 - **Kelola tim** — buat tim, tambah/keluarkan anggota, atur seed, catat hasil team match, lihat klasemen tim.
 - **Randomize tim** — pilih pool pemain, jumlah tim, format partai custom, lalu acak dengan snake draft per gender + balancing MMR. Hasil bisa di-reroll sebelum disimpan.
@@ -186,6 +189,20 @@ Alur pembayaran dibuat **manual + verifikasi admin** (tanpa gateway): member men
 ### Pencatatan bola & biaya sesi
 
 Admin dapat mencatat pemakaian shuttlecock (jumlah, satuan, harga, siapa yang bayar) atau biaya court/lainnya per sesi. Sistem menghitung total biaya dan estimasi biaya per pemain. Contoh seed: sesi Friday Night Smash mencatat sewa court Rp720.000 + 6 shuttlecock Rp210.000.
+
+### Absensi manual, walk-in, guest & denda no-show
+
+Di halaman admin detail sesi:
+
+- **Peserta terdaftar** bisa ditandai **Hadir** atau **Tidak hadir** secara manual.
+- **Walk-in anggota** yang tidak daftar tapi ikut main bisa ditambahkan dari daftar anggota approved; otomatis tercatat hadir dan dapat +10 poin.
+- **Guest / non-anggota** bisa dicatat dengan nama dan catatan. Guest ikut dihitung dalam pembagian biaya sesi.
+- **Denda no-show** punya nominal per sesi yang bisa diatur saat membuat/mengedit sesi atau langsung dari panel denda. Default seed Rp25.000; isi 0 untuk menonaktifkan.
+- Saat peserta berstatus **Terdaftar** ditandai **Tidak hadir**, sistem otomatis membuat denda `unpaid`. Kalau nominal diubah setelahnya, denda yang belum dibayar ikut diperbarui.
+- Denda bisa ditandai **Lunas**, **Dibebaskan**, atau diaktifkan lagi. Jika peserta dikoreksi menjadi hadir, denda yang masih `unpaid` otomatis dihapus.
+- Member melihat denda di halaman **Profil → Denda sesi** dan sebagai alert di detail sesi terkait.
+
+Seed demo menyertakan 2 guest di sesi Friday Night Smash dan 1 denda no-show Rp25.000 untuk Nadia.
 
 ### Turnamen & template tim
 
@@ -289,6 +306,7 @@ src/
     db.ts              # SQLite lokal / Turso libSQL + schema bootstrap
     banners.ts         # tema banner + metadata animasi
     cosmetics.ts       # style frame, title, rarity
+    fines.ts           # label & style status denda sesi
     pets.ts            # data & label pet animasi
     theme.ts           # daftar tema & validasi
     streak.ts          # milestone & label streak (client-safe)

@@ -8,6 +8,7 @@ import {
   History,
   KeyRound,
   Palette,
+  ReceiptText,
   Settings2,
   ShieldCheck,
   Sparkles,
@@ -32,13 +33,15 @@ import {
   getPointsHistory,
   getUser,
   getUserBanner,
+  getUserFines,
   getUserItems,
   getUserStats,
 } from "@/lib/queries";
 import { getBannerTheme } from "@/lib/banners";
+import { FINE_STATUS_LABELS, FINE_STATUS_STYLES } from "@/lib/fines";
 import { KIND_LABELS } from "@/lib/cosmetics";
 import { nextLevel } from "@/lib/tiers";
-import { cn, formatPoints, timeAgo } from "@/lib/utils";
+import { cn, formatDateShort, formatPoints, formatRupiah, timeAgo } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Profil Saya" };
 
@@ -50,6 +53,8 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const leaderboard = getLeaderboard();
   const rank = leaderboard.findIndex((row) => row.id === user.id) + 1;
   const pointsHistory = getPointsHistory(user.id, 20);
+  const fines = getUserFines(user.id);
+  const unpaidFines = fines.filter((fine) => fine.status === "unpaid");
   const items = getUserItems(user.id);
   const equipped = getEquippedCosmetics(user.id);
   const banner = getUserBanner(user.id);
@@ -278,6 +283,46 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                   <Sparkles className="size-3.5" /> Cari item pertama
                 </Link>
               </div>
+            )}
+          </section>
+
+          <section className="surface p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <ReceiptText className="size-4 text-amber-300" />
+                <h2 className="text-sm font-bold uppercase tracking-wider text-white">Denda sesi</h2>
+              </div>
+              <span className="text-[10px] text-zinc-500">
+                {unpaidFines.length > 0
+                  ? `${unpaidFines.length} belum lunas · ${formatRupiah(
+                      unpaidFines.reduce((sum, fine) => sum + fine.amount, 0),
+                    )}`
+                  : "Tidak ada tunggakan"}
+              </span>
+            </div>
+            {fines.length > 0 ? (
+              <div className="mt-4 space-y-2">
+                {fines.map((fine) => (
+                  <div
+                    key={fine.id}
+                    className="flex flex-wrap items-center gap-2 rounded-xl border border-white/5 bg-white/[0.03] px-3 py-2.5"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-xs font-semibold text-white">{fine.session_title}</p>
+                      <p className="text-[10px] text-zinc-500">
+                        {fine.session_date ? formatDateShort(fine.session_date) : ""} · {formatRupiah(fine.amount)}
+                      </p>
+                    </div>
+                    <span className={cn("rounded-full border px-2 py-0.5 text-[9px] font-bold", FINE_STATUS_STYLES[fine.status])}>
+                      {FINE_STATUS_LABELS[fine.status]}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-4 rounded-xl border border-dashed border-white/10 py-6 text-center text-xs text-zinc-600">
+                Tidak ada denda. Rajin hadir setelah join ya!
+              </p>
             )}
           </section>
 

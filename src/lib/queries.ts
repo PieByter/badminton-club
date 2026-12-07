@@ -2,6 +2,7 @@ import "server-only";
 import { getStreaksForUsers } from "./achievements";
 import type { CosmeticKind, CosmeticRarity, EquippedCosmetics, EquippedItem } from "./cosmetics";
 import { db } from "./db";
+import type { SessionFineStatus } from "./fines";
 
 export type PublicUser = {
   id: number;
@@ -40,6 +41,7 @@ export type PlaySession = {
   address: string;
   map_url: string;
   capacity: number;
+  no_show_fine: number;
   level: "all" | "beginner" | "intermediate" | "advanced";
   notes: string;
   status: "open" | "closed" | "completed" | "cancelled";
@@ -51,6 +53,32 @@ export type SessionWithPlayers = PlaySession & {
   players: PlayerPreview[];
   joinedCount: number;
   waitlistCount: number;
+};
+
+export type SessionGuest = {
+  id: number;
+  session_id: number;
+  name: string;
+  note: string;
+  created_at: string;
+  created_by: number | null;
+};
+
+export type SessionFine = {
+  id: number;
+  session_id: number;
+  user_id: number;
+  amount: number;
+  reason: string;
+  status: SessionFineStatus;
+  note: string;
+  created_at: string;
+  paid_at: string | null;
+  created_by: number | null;
+  user_name: string;
+  user_avatar_color: string;
+  session_title?: string;
+  session_date?: string;
 };
 
 export type LeaderboardRow = {
@@ -1003,6 +1031,55 @@ export function getSessionExpenses(sessionId: number): SessionExpense[] {
        ORDER BY e.created_at DESC, e.id DESC`,
     )
     .all(sessionId) as unknown as SessionExpense[];
+}
+
+/* -------------------------- session guests & fines ----------------------- */
+
+export function getSessionGuests(sessionId: number): SessionGuest[] {
+  return db
+    .prepare("SELECT * FROM session_guests WHERE session_id = ? ORDER BY created_at ASC, id ASC")
+    .all(sessionId) as unknown as SessionGuest[];
+}
+
+export function getSessionFines(sessionId: number): SessionFine[] {
+  return db
+    .prepare(
+      `SELECT f.*, u.name AS user_name, u.avatar_color AS user_avatar_color
+       FROM session_fines f
+       JOIN users u ON u.id = f.user_id
+       WHERE f.session_id = ?
+       ORDER BY CASE f.status WHEN 'unpaid' THEN 1 WHEN 'paid' THEN 2 ELSE 3 END,
+                f.created_at DESC, f.id DESC`,
+    )
+    .all(sessionId) as unknown as SessionFine[];
+}
+
+export function getUserFines(userId: number): SessionFine[] {
+  return db
+    .prepare(
+      `SELECT f.*, u.name AS user_name, u.avatar_color AS user_avatar_color,
+              ps.title AS session_title, ps.date AS session_date
+       FROM session_fines f
+       JOIN users u ON u.id = f.user_id
+       JOIN play_sessions ps ON ps.id = f.session_id
+       WHERE f.user_id = ?
+       ORDER BY CASE f.status WHEN 'unpaid' THEN 1 WHEN 'paid' THEN 2 ELSE 3 END,
+                ps.date DESC, f.id DESC`,
+    )
+    .all(userId) as unknown as SessionFine[];
+}
+
+export function getUserSessionFine(sessionId: number, userId: number): SessionFine | null {
+  return (
+    (db
+      .prepare(
+        `SELECT f.*, u.name AS user_name, u.avatar_color AS user_avatar_color
+         FROM session_fines f
+         JOIN users u ON u.id = f.user_id
+         WHERE f.session_id = ? AND f.user_id = ?`,
+      )
+      .get(sessionId, userId) as unknown as SessionFine) ?? null
+  );
 }
 
 /* ----------------------------- content ---------------------------------- */

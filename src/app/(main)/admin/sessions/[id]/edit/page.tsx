@@ -56,6 +56,7 @@ export default async function EditSessionPage({ params }: { params: Promise<{ id
               address: session.address,
               map_url: session.map_url,
               capacity: session.capacity,
+              no_show_fine: session.no_show_fine,
               level: session.level,
               notes: session.notes,
             }}

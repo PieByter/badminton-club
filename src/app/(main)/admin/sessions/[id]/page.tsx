@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   ArrowLeft,
+  Banknote,
   CalendarDays,
   Check,
   Clock,
@@ -18,6 +19,7 @@ import {
   Swords,
   Trash2,
   UserPlus,
+  UserX,
   Users,
   XCircle,
 } from "lucide-react";
@@ -27,12 +29,25 @@ import { ConfirmSubmit } from "@/components/confirm-submit";
 import { MatchRow } from "@/components/match-card";
 import { Alert, buttonStyles } from "@/components/ui";
 import {
+  addSessionGuestAction,
   deleteSessionExpenseAction,
   logSessionExpenseAction,
   markAttendanceAction,
+  markNoShowAction,
+  removeSessionGuestAction,
+  setSessionFineStatusAction,
+  setSessionNoShowFineAction,
   setSessionStatusAction,
 } from "@/lib/actions/admin";
-import { getApprovedUsers, getSession, getSessionExpenses, getSessionMatches } from "@/lib/queries";
+import {
+  getApprovedUsers,
+  getSession,
+  getSessionExpenses,
+  getSessionFines,
+  getSessionGuests,
+  getSessionMatches,
+} from "@/lib/queries";
+import { FINE_STATUS_LABELS, FINE_STATUS_STYLES } from "@/lib/fines";
 import { LEVEL_LABELS, SESSION_STATUS_LABELS } from "@/lib/tiers";
 import { cn, formatDate, formatRupiah, formatTime } from "@/lib/utils";
 
@@ -43,6 +58,14 @@ const STATUS_STYLES: Record<string, string> = {
   closed: "bg-amber-500/15 text-amber-300 border-amber-400/30",
   completed: "bg-white/5 text-zinc-400 border-white/10",
   cancelled: "bg-rose-500/15 text-rose-300 border-rose-400/30",
+};
+
+const PLAYER_STATUS_LABELS: Record<string, string> = {
+  joined: "Terdaftar",
+  waitlist: "Waitlist",
+  attended: "Hadir",
+  absent: "Tidak hadir",
+  cancelled: "Batal",
 };
 
 export default async function AdminSessionDetailPage({
@@ -65,11 +88,16 @@ export default async function AdminSessionDetailPage({
   const presentIds = new Set(session.players.map((player) => player.id));
   const addable = allUsers.filter((user) => !presentIds.has(user.id));
   const expenses = getSessionExpenses(session.id);
+  const guests = getSessionGuests(session.id);
+  const fines = getSessionFines(session.id);
+  const fineByUser = new Map(fines.map((fine) => [fine.user_id, fine]));
+  const unpaidFines = fines.filter((fine) => fine.status === "unpaid");
+  const unpaidFineTotal = unpaidFines.reduce((sum, fine) => sum + fine.amount, 0);
   const totalExpense = expenses.reduce((sum, expense) => sum + expense.total_cost, 0);
   const shuttleCount = expenses
     .filter((expense) => expense.kind === "shuttlecock")
     .reduce((sum, expense) => sum + expense.quantity, 0);
-  const payerCount = attendedCount || joined.length || 1;
+  const payerCount = attendedCount + guests.length || joined.length || 1;
   const perPlayer = Math.ceil(totalExpense / payerCount);
 
   return (
@@ -118,6 +146,7 @@ export default async function AdminSessionDetailPage({
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <Users className="size-3.5 text-neon" /> {session.joinedCount}/{session.capacity} · {attendedCount} hadir
+                {guests.length > 0 && ` · ${guests.length} guest`}
               </span>
             </div>
           </div>
@@ -168,44 +197,87 @@ export default async function AdminSessionDetailPage({
 
             {session.players.length > 0 ? (
               <div className="mt-4 space-y-1.5">
-                {session.players.map((player) => (
-                  <div
-                    key={player.id}
-                    className="flex items-center gap-3 rounded-xl border border-white/5 bg-white/[0.03] px-3 py-2"
-                  >
-                    <Avatar name={player.name} color={player.avatar_color} size="xs" />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-semibold text-white">{player.name}</p>
-                      <p className="text-[10px] text-zinc-500">
-                        {player.mmr} MMR ·{" "}
-                        <span
-                          className={cn(
-                            player.status === "attended"
-                              ? "text-emerald-400"
-                              : player.status === "waitlist"
-                                ? "text-amber-400"
-                                : "text-zinc-500",
-                          )}
-                        >
-                          {player.status}
-                        </span>
-                      </p>
+                {session.players.map((player) => {
+                  const fine = fineByUser.get(player.id);
+                  return (
+                    <div
+                      key={player.id}
+                      className="flex flex-wrap items-center gap-3 rounded-xl border border-white/5 bg-white/[0.03] px-3 py-2"
+                    >
+                      <Avatar name={player.name} color={player.avatar_color} size="xs" />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-xs font-semibold text-white">{player.name}</p>
+                        <p className="text-[10px] text-zinc-500">
+                          {player.mmr} MMR ·{" "}
+                          <span
+                            className={cn(
+                              player.status === "attended"
+                                ? "text-emerald-400"
+                                : player.status === "waitlist"
+                                  ? "text-amber-400"
+                                  : player.status === "absent"
+                                    ? "text-rose-400"
+                                    : "text-zinc-500",
+                            )}
+                          >
+                            {PLAYER_STATUS_LABELS[player.status ?? ""] ?? player.status ?? "-"}
+                          </span>
+                          {player.status === "waitlist" && " · tidak kena denda"}
+                        </p>
+                        {fine && (
+                          <span
+                            className={cn(
+                              "mt-1 inline-flex rounded-full border px-2 py-0.5 text-[9px] font-bold",
+                              FINE_STATUS_STYLES[fine.status],
+                            )}
+                          >
+                            Denda {formatRupiah(fine.amount)} · {FINE_STATUS_LABELS[fine.status]}
+                          </span>
+                        )}
+                      </div>
+                      <div className="ml-auto flex flex-wrap items-center gap-1.5">
+                        {player.status === "attended" ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[9px] font-bold uppercase text-emerald-300">
+                            <Check className="size-3" /> Hadir
+                          </span>
+                        ) : player.status === "cancelled" ? (
+                          <span className="rounded-full bg-white/5 px-2 py-0.5 text-[9px] font-bold uppercase text-zinc-500">
+                            Batal
+                          </span>
+                        ) : (
+                          <>
+                            <form action={markAttendanceAction}>
+                              <input type="hidden" name="sessionId" value={session.id} />
+                              <input type="hidden" name="userId" value={player.id} />
+                              <button
+                                type="submit"
+                                className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[10px] font-semibold text-zinc-300 transition hover:border-emerald-400/30 hover:text-emerald-300"
+                              >
+                                {fine?.status === "unpaid" ? "Hadir (hapus denda)" : "Hadir +10"}
+                              </button>
+                            </form>
+                            {player.status === "joined" && (
+                              <form action={markNoShowAction}>
+                                <input type="hidden" name="sessionId" value={session.id} />
+                                <input type="hidden" name="userId" value={player.id} />
+                                <ConfirmSubmit
+                                  message={`Tandai ${player.name} tidak hadir?${
+                                    session.no_show_fine > 0
+                                      ? ` Denda ${formatRupiah(session.no_show_fine)} akan dibuat.`
+                                      : ""
+                                  }`}
+                                  className="rounded-full border border-rose-500/20 bg-rose-500/5 px-2.5 py-1 text-[10px] font-semibold text-rose-300 transition hover:bg-rose-500/10"
+                                >
+                                  <UserX className="size-3" /> Tidak hadir
+                                </ConfirmSubmit>
+                              </form>
+                            )}
+                          </>
+                        )}
+                      </div>
                     </div>
-                    {player.status === "attended" ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[9px] font-bold uppercase text-emerald-300">
-                        <Check className="size-3" /> Hadir
-                      </span>
-                    ) : (
-                      <form action={markAttendanceAction}>
-                        <input type="hidden" name="sessionId" value={session.id} />
-                        <input type="hidden" name="userId" value={player.id} />
-                        <button type="submit" className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[10px] font-semibold text-zinc-300 transition hover:border-emerald-400/30 hover:text-emerald-300">
-                          Hadir +10
-                        </button>
-                      </form>
-                    )}
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             ) : (
               <p className="mt-4 rounded-xl border border-dashed border-white/10 py-8 text-center text-xs text-zinc-600">
@@ -213,11 +285,11 @@ export default async function AdminSessionDetailPage({
               </p>
             )}
 
-            {addable.length > 0 && (
+            {addable.length > 0 ? (
               <form action={markAttendanceAction} className="mt-4 flex flex-wrap items-end gap-2 rounded-xl border border-white/5 bg-black/20 p-3">
                 <input type="hidden" name="sessionId" value={session.id} />
                 <div className="min-w-0 flex-1">
-                  <label htmlFor="walkin" className="label">Tambah walk-in / tandai kehadiran</label>
+                  <label htmlFor="walkin" className="label">Walk-in anggota (tidak daftar)</label>
                   <select id="walkin" name="userId" className="field text-xs" required>
                     <option value="">Pilih anggota...</option>
                     {addable.map((user) => (
@@ -229,6 +301,152 @@ export default async function AdminSessionDetailPage({
                   <UserPlus className="size-3.5" /> Hadirkan
                 </button>
               </form>
+            ) : (
+              <p className="mt-4 rounded-xl border border-dashed border-white/10 px-3 py-3 text-[11px] text-zinc-600">
+                Semua anggota approved sudah tercatat di sesi ini.
+              </p>
+            )}
+
+            <form action={addSessionGuestAction} className="mt-3 flex flex-wrap items-end gap-2 rounded-xl border border-sky-400/15 bg-sky-400/[0.03] p-3">
+              <input type="hidden" name="sessionId" value={session.id} />
+              <div className="min-w-0 flex-1">
+                <label htmlFor="guest-name" className="label">Guest / non-anggota yang main</label>
+                <input id="guest-name" name="name" required maxLength={60} placeholder="Nama guest" className="field text-xs" />
+              </div>
+              <div className="w-full sm:w-48">
+                <label htmlFor="guest-note" className="label">Catatan (opsional)</label>
+                <input id="guest-note" name="note" maxLength={120} placeholder="Teman Budi" className="field text-xs" />
+              </div>
+              <button type="submit" className={buttonStyles.outline}>
+                <UserPlus className="size-3.5" /> Tambah guest
+              </button>
+            </form>
+
+            {guests.length > 0 && (
+              <div className="mt-3 rounded-xl border border-white/5 bg-white/[0.02] p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-zinc-400">
+                    Guest sesi ini
+                  </p>
+                  <span className="text-[10px] text-zinc-600">{guests.length} orang · ikut pembagian biaya</span>
+                </div>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {guests.map((guest) => (
+                    <div
+                      key={guest.id}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-white/5 bg-black/20 py-0.5 pl-2 pr-1 text-[10px] text-zinc-300"
+                    >
+                      <span className="font-semibold">{guest.name}</span>
+                      {guest.note && <span className="text-zinc-600">· {guest.note}</span>}
+                      <form action={removeSessionGuestAction}>
+                        <input type="hidden" name="sessionId" value={session.id} />
+                        <input type="hidden" name="guestId" value={guest.id} />
+                        <button
+                          type="submit"
+                          title="Hapus guest"
+                          className="grid size-5 place-items-center rounded-full text-zinc-600 transition hover:bg-rose-500/10 hover:text-rose-300"
+                        >
+                          <Trash2 className="size-2.5" />
+                        </button>
+                      </form>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </section>
+
+          <section className="surface p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Banknote className="size-4 text-amber-300" />
+                <h2 className="text-sm font-bold uppercase tracking-wider text-white">Denda no-show</h2>
+              </div>
+              <span className="text-xs text-zinc-500">
+                {unpaidFines.length} belum lunas · {formatRupiah(unpaidFineTotal)}
+              </span>
+            </div>
+
+            <form action={setSessionNoShowFineAction} className="mt-3 flex flex-wrap items-end gap-2 rounded-xl border border-white/5 bg-black/20 p-3">
+              <input type="hidden" name="sessionId" value={session.id} />
+              <div className="min-w-0 flex-1">
+                <label htmlFor="no-show-fine" className="label">Nominal denda per no-show</label>
+                <input
+                  id="no-show-fine"
+                  name="amount"
+                  type="number"
+                  min={0}
+                  max={1_000_000}
+                  step={5000}
+                  defaultValue={session.no_show_fine}
+                  className="field text-xs"
+                />
+              </div>
+              <button type="submit" className={buttonStyles.dark}>
+                <Banknote className="size-3.5" /> Simpan nominal
+              </button>
+            </form>
+
+            <p className="mt-2 text-[10px] leading-relaxed text-zinc-600">
+              Denda dibuat otomatis saat peserta berstatus <span className="text-zinc-400">Terdaftar</span> ditandai{" "}
+              <span className="text-rose-300">Tidak hadir</span>. Waitlist tidak dikenai denda. Mengubah nominal juga
+              memperbarui denda yang belum dibayar; denda lunas/dibebaskan tidak diubah.
+            </p>
+
+            {fines.length > 0 ? (
+              <div className="mt-3 space-y-2">
+                {fines.map((fine) => (
+                  <div
+                    key={fine.id}
+                    className="flex flex-wrap items-center gap-2 rounded-xl border border-white/5 bg-white/[0.03] px-3 py-2"
+                  >
+                    <Avatar name={fine.user_name} color={fine.user_avatar_color} size="xs" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-xs font-semibold text-white">{fine.user_name}</p>
+                      <p className="text-[10px] text-zinc-500">
+                        {formatRupiah(fine.amount)} · {fine.reason}
+                        {fine.paid_at && ` · dibayar ${formatDate(fine.paid_at.slice(0, 10))}`}
+                      </p>
+                    </div>
+                    <span className={cn("rounded-full border px-2 py-0.5 text-[9px] font-bold", FINE_STATUS_STYLES[fine.status])}>
+                      {FINE_STATUS_LABELS[fine.status]}
+                    </span>
+                    {fine.status === "unpaid" ? (
+                      <>
+                        <form action={setSessionFineStatusAction}>
+                          <input type="hidden" name="sessionId" value={session.id} />
+                          <input type="hidden" name="fineId" value={fine.id} />
+                          <input type="hidden" name="status" value="paid" />
+                          <button type="submit" className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-[10px] font-semibold text-emerald-300 transition hover:bg-emerald-500/20">
+                            Tandai lunas
+                          </button>
+                        </form>
+                        <form action={setSessionFineStatusAction}>
+                          <input type="hidden" name="sessionId" value={session.id} />
+                          <input type="hidden" name="fineId" value={fine.id} />
+                          <input type="hidden" name="status" value="waived" />
+                          <button type="submit" className="rounded-full border border-sky-500/20 bg-sky-500/5 px-2.5 py-1 text-[10px] font-semibold text-sky-300 transition hover:bg-sky-500/10">
+                            Bebaskan
+                          </button>
+                        </form>
+                      </>
+                    ) : (
+                      <form action={setSessionFineStatusAction}>
+                        <input type="hidden" name="sessionId" value={session.id} />
+                        <input type="hidden" name="fineId" value={fine.id} />
+                        <input type="hidden" name="status" value="unpaid" />
+                        <button type="submit" className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[10px] font-semibold text-zinc-300 transition hover:bg-white/10">
+                          Aktifkan lagi
+                        </button>
+                      </form>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-3 rounded-xl border border-dashed border-white/10 py-6 text-center text-xs text-zinc-600">
+                Belum ada denda. Tandai peserta terdaftar sebagai tidak hadir untuk membuat denda otomatis.
+              </p>
             )}
           </section>
 
@@ -392,6 +610,15 @@ export default async function AdminSessionDetailPage({
               </p>
               <p className="flex justify-between text-zinc-500">
                 <span>Hadir</span><span className="text-white">{attendedCount}</span>
+              </p>
+              <p className="flex justify-between text-zinc-500">
+                <span>Guest</span><span className="text-white">{guests.length}</span>
+              </p>
+              <p className="flex justify-between text-zinc-500">
+                <span>Denda no-show</span><span className="text-white">{formatRupiah(session.no_show_fine)}</span>
+              </p>
+              <p className="flex justify-between text-zinc-500">
+                <span>Denda belum lunas</span><span className="text-amber-300">{formatRupiah(unpaidFineTotal)}</span>
               </p>
               <p className="flex justify-between text-zinc-500">
                 <span>Match</span><span className="text-white">{matches.length}</span>

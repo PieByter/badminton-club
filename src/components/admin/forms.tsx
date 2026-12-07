@@ -93,6 +93,23 @@ export function CreateSessionForm({ defaultDate }: { defaultDate: string }) {
       </div>
 
       <div>
+        <label htmlFor="noShowFine" className="label">Denda no-show (Rp)</label>
+        <input
+          id="noShowFine"
+          name="noShowFine"
+          type="number"
+          min={0}
+          max={1_000_000}
+          step={5000}
+          defaultValue={25000}
+          className="field"
+        />
+        <p className="mt-1.5 text-[10px] leading-relaxed text-zinc-600">
+          Dikenakan otomatis saat peserta yang sudah join ditandai tidak hadir. Isi 0 untuk menonaktifkan.
+        </p>
+      </div>
+
+      <div>
         <label htmlFor="notes" className="label">Catatan (opsional)</label>
         <textarea id="notes" name="notes" rows={2} placeholder="Bawa shuttlecock sendiri, biaya court dibagi rata." className="field resize-none" />
       </div>
@@ -120,6 +137,7 @@ export function EditSessionForm({
     address: string;
     map_url: string;
     capacity: number;
+    no_show_fine: number;
     level: string;
     notes: string;
   };
@@ -184,6 +202,23 @@ export function EditSessionForm({
             <option value="advanced">Advanced</option>
           </select>
         </div>
+      </div>
+
+      <div>
+        <label htmlFor="edit-no-show-fine" className="label">Denda no-show (Rp)</label>
+        <input
+          id="edit-no-show-fine"
+          name="noShowFine"
+          type="number"
+          min={0}
+          max={1_000_000}
+          step={5000}
+          defaultValue={session.no_show_fine}
+          className="field"
+        />
+        <p className="mt-1.5 text-[10px] leading-relaxed text-zinc-600">
+          Dikenakan otomatis saat peserta yang sudah join ditandai tidak hadir. Isi 0 untuk menonaktifkan.
+        </p>
       </div>
 
       <div>

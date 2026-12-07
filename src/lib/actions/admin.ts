@@ -221,6 +221,7 @@ const sessionSchema = z
     address: z.string().trim().max(200, "Alamat maksimal 200 karakter").optional(),
     mapUrl: z.string().trim().max(500, "Link maps terlalu panjang").optional(),
     capacity: z.coerce.number().int().min(2, "Kapasitas minimal 2").max(60, "Kapasitas maksimal 60"),
+    noShowFine: z.coerce.number().int().min(0, "Denda tidak boleh negatif").max(1_000_000).optional(),
     level: z.enum(["all", "beginner", "intermediate", "advanced"]),
     notes: z.string().trim().max(500).optional(),
   })
@@ -241,6 +242,7 @@ export async function createSessionAction(_prev: ActionState, formData: FormData
     address: formData.get("address"),
     mapUrl: formData.get("mapUrl"),
     capacity: formData.get("capacity"),
+    noShowFine: formData.get("noShowFine") || 0,
     level: formData.get("level"),
     notes: formData.get("notes"),
   });
@@ -257,8 +259,8 @@ export async function createSessionAction(_prev: ActionState, formData: FormData
 
   const result = db
     .prepare(
-      `INSERT INTO play_sessions (title, date, start_time, end_time, venue, court, address, map_url, capacity, level, notes, created_by)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO play_sessions (title, date, start_time, end_time, venue, court, address, map_url, capacity, no_show_fine, level, notes, created_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       data.title,
@@ -270,6 +272,7 @@ export async function createSessionAction(_prev: ActionState, formData: FormData
       data.address ?? "",
       mapUrl,
       data.capacity,
+      data.noShowFine ?? 0,
       data.level,
       data.notes ?? "",
       admin.id,
@@ -298,6 +301,7 @@ export async function updateSessionAction(_prev: ActionState, formData: FormData
     address: formData.get("address"),
     mapUrl: formData.get("mapUrl"),
     capacity: formData.get("capacity"),
+    noShowFine: formData.get("noShowFine") || 0,
     level: formData.get("level"),
     notes: formData.get("notes"),
   });
@@ -325,7 +329,7 @@ export async function updateSessionAction(_prev: ActionState, formData: FormData
   db.prepare(
     `UPDATE play_sessions
      SET title = ?, date = ?, start_time = ?, end_time = ?, venue = ?, court = ?,
-         address = ?, map_url = ?, capacity = ?, level = ?, notes = ?
+         address = ?, map_url = ?, capacity = ?, no_show_fine = ?, level = ?, notes = ?
      WHERE id = ?`,
   ).run(
     data.title,
@@ -337,6 +341,7 @@ export async function updateSessionAction(_prev: ActionState, formData: FormData
     data.address ?? "",
     mapUrl,
     data.capacity,
+    data.noShowFine ?? 0,
     data.level,
     data.notes ?? "",
     sessionId,
@@ -377,6 +382,11 @@ export async function markAttendanceAction(formData: FormData) {
     | undefined;
   if (!session) redirect("/admin/sessions?error=Sesi+tidak+ditemukan");
 
+  const member = db
+    .prepare("SELECT id FROM users WHERE id = ? AND status = 'approved'")
+    .get(userId);
+  if (!member) redirect(`/admin/sessions/${sessionId}?error=Anggota+tidak+valid`);
+
   const existing = db
     .prepare("SELECT id, status FROM session_players WHERE session_id = ? AND user_id = ?")
     .get(sessionId, userId) as { id: number; status: string } | undefined;
@@ -396,6 +406,9 @@ export async function markAttendanceAction(formData: FormData) {
         userId,
       );
     }
+    db.prepare(
+      "DELETE FROM session_fines WHERE session_id = ? AND user_id = ? AND status = 'unpaid'",
+    ).run(sessionId, userId);
     if (!alreadyAwarded) {
       awardPoints(userId, 10, "attendance", `Hadir sesi: ${session.title}`, {
         sessionId,
@@ -406,8 +419,184 @@ export async function markAttendanceAction(formData: FormData) {
 
   revalidatePath(`/admin/sessions/${sessionId}`);
   revalidatePath(`/sessions/${sessionId}`);
+  revalidatePath("/profile");
   revalidatePath("/admin");
   redirect(`/admin/sessions/${sessionId}?ok=Kehadiran+ditandai`);
+}
+
+export async function markNoShowAction(formData: FormData) {
+  const admin = await requireAdmin();
+  const sessionId = Number(formData.get("sessionId"));
+  const userId = Number(formData.get("userId"));
+
+  const session = db
+    .prepare("SELECT id, title, no_show_fine FROM play_sessions WHERE id = ?")
+    .get(sessionId) as { id: number; title: string; no_show_fine: number } | undefined;
+  if (!session) redirect("/admin/sessions?error=Sesi+tidak+ditemukan");
+
+  const player = db
+    .prepare("SELECT id, status FROM session_players WHERE session_id = ? AND user_id = ?")
+    .get(sessionId, userId) as { id: number; status: string } | undefined;
+  if (!player) {
+    redirect(`/admin/sessions/${sessionId}?error=Peserta+tidak+terdaftar+di+sesi+ini`);
+  }
+  if (player.status === "attended") {
+    redirect(
+      `/admin/sessions/${sessionId}?error=${encodeURIComponent("Peserta sudah ditandai hadir. Koreksi kehadiran belum didukung otomatis.")}`,
+    );
+  }
+  if (player.status === "waitlist") {
+    redirect(
+      `/admin/sessions/${sessionId}?error=${encodeURIComponent("Peserta waitlist tidak memenuhi slot, jadi tidak dikenai denda.")}`,
+    );
+  }
+  if (player.status !== "joined" && player.status !== "absent") {
+    redirect(
+      `/admin/sessions/${sessionId}?error=${encodeURIComponent("Status peserta ini tidak bisa ditandai no-show.")}`,
+    );
+  }
+
+  transaction(() => {
+    db.prepare("UPDATE session_players SET status = 'absent' WHERE id = ?").run(player.id);
+
+    if (session.no_show_fine > 0) {
+      const existing = db
+        .prepare("SELECT id, status FROM session_fines WHERE session_id = ? AND user_id = ?")
+        .get(sessionId, userId) as { id: number; status: string } | undefined;
+      if (!existing) {
+        db.prepare(
+          `INSERT INTO session_fines (session_id, user_id, amount, reason, status, note, created_by)
+           VALUES (?, ?, ?, 'No-show', 'unpaid', 'Dibuat otomatis saat ditandai tidak hadir', ?)`,
+        ).run(sessionId, userId, session.no_show_fine, admin.id);
+      } else if (existing.status === "unpaid") {
+        db.prepare(
+          `UPDATE session_fines
+           SET amount = ?, reason = 'No-show', status = 'unpaid', note = 'Diperbarui dari nominal denda sesi'
+           WHERE id = ?`,
+        ).run(session.no_show_fine, existing.id);
+      }
+    } else {
+      db.prepare(
+        "DELETE FROM session_fines WHERE session_id = ? AND user_id = ? AND status = 'unpaid'",
+      ).run(sessionId, userId);
+    }
+  });
+
+  revalidatePath(`/admin/sessions/${sessionId}`);
+  revalidatePath(`/sessions/${sessionId}`);
+  revalidatePath("/profile");
+  revalidatePath("/admin");
+  redirect(
+    `/admin/sessions/${sessionId}?ok=${encodeURIComponent(
+      session.no_show_fine > 0
+        ? `Peserta ditandai tidak hadir. Denda ${new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(session.no_show_fine)} dibuat.`
+        : "Peserta ditandai tidak hadir.",
+    )}`,
+  );
+}
+
+export async function setSessionNoShowFineAction(formData: FormData) {
+  const admin = await requireAdmin();
+  const sessionId = Number(formData.get("sessionId"));
+  const amount = Number(formData.get("amount"));
+
+  if (!Number.isInteger(amount) || amount < 0 || amount > 1_000_000) {
+    redirect(`/admin/sessions/${sessionId}?error=Nominal+denda+tidak+valid`);
+  }
+
+  const session = db.prepare("SELECT id FROM play_sessions WHERE id = ?").get(sessionId);
+  if (!session) redirect("/admin/sessions?error=Sesi+tidak+ditemukan");
+
+  transaction(() => {
+    db.prepare("UPDATE play_sessions SET no_show_fine = ? WHERE id = ?").run(amount, sessionId);
+
+    if (amount === 0) {
+      db.prepare("DELETE FROM session_fines WHERE session_id = ? AND status = 'unpaid'").run(sessionId);
+      return;
+    }
+
+    const absentPlayers = db
+      .prepare("SELECT user_id FROM session_players WHERE session_id = ? AND status = 'absent'")
+      .all(sessionId) as unknown as { user_id: number }[];
+    for (const player of absentPlayers) {
+      const existing = db
+        .prepare("SELECT id, status FROM session_fines WHERE session_id = ? AND user_id = ?")
+        .get(sessionId, player.user_id) as { id: number; status: string } | undefined;
+      if (!existing) {
+        db.prepare(
+          `INSERT INTO session_fines (session_id, user_id, amount, reason, status, note, created_by)
+           VALUES (?, ?, ?, 'No-show', 'unpaid', 'Dibuat saat nominal denda sesi diatur', ?)`,
+        ).run(sessionId, player.user_id, amount, admin.id);
+      } else if (existing.status === "unpaid") {
+        db.prepare(
+          "UPDATE session_fines SET amount = ?, status = 'unpaid' WHERE id = ?",
+        ).run(amount, existing.id);
+      }
+    }
+  });
+
+  revalidatePath(`/admin/sessions/${sessionId}`);
+  revalidatePath(`/sessions/${sessionId}`);
+  revalidatePath("/profile");
+  redirect(`/admin/sessions/${sessionId}?ok=Nominal+denda+no-show+diperbarui`);
+}
+
+export async function addSessionGuestAction(formData: FormData) {
+  const admin = await requireAdmin();
+  const sessionId = Number(formData.get("sessionId"));
+  const name = String(formData.get("name") ?? "").trim().slice(0, 60);
+  const note = String(formData.get("note") ?? "").trim().slice(0, 120);
+
+  if (name.length < 2) {
+    redirect(`/admin/sessions/${sessionId}?error=Nama+guest+minimal+2+karakter`);
+  }
+  const session = db.prepare("SELECT id FROM play_sessions WHERE id = ?").get(sessionId);
+  if (!session) redirect("/admin/sessions?error=Sesi+tidak+ditemukan");
+
+  db.prepare(
+    "INSERT INTO session_guests (session_id, name, note, created_by) VALUES (?, ?, ?, ?)",
+  ).run(sessionId, name, note, admin.id);
+
+  revalidatePath(`/admin/sessions/${sessionId}`);
+  revalidatePath(`/sessions/${sessionId}`);
+  redirect(`/admin/sessions/${sessionId}?ok=Guest+berhasil+ditambahkan`);
+}
+
+export async function removeSessionGuestAction(formData: FormData) {
+  await requireAdmin();
+  const sessionId = Number(formData.get("sessionId"));
+  const guestId = Number(formData.get("guestId"));
+  db.prepare("DELETE FROM session_guests WHERE id = ? AND session_id = ?").run(guestId, sessionId);
+  revalidatePath(`/admin/sessions/${sessionId}`);
+  revalidatePath(`/sessions/${sessionId}`);
+  redirect(`/admin/sessions/${sessionId}?ok=Guest+dihapus`);
+}
+
+export async function setSessionFineStatusAction(formData: FormData) {
+  await requireAdmin();
+  const sessionId = Number(formData.get("sessionId"));
+  const fineId = Number(formData.get("fineId"));
+  const status = String(formData.get("status"));
+
+  if (!["unpaid", "paid", "waived"].includes(status)) {
+    redirect(`/admin/sessions/${sessionId}?error=Status+denda+tidak+valid`);
+  }
+
+  const fine = db
+    .prepare("SELECT id, user_id FROM session_fines WHERE id = ? AND session_id = ?")
+    .get(fineId, sessionId) as { id: number; user_id: number } | undefined;
+  if (!fine) redirect(`/admin/sessions/${sessionId}?error=Denda+tidak+ditemukan`);
+
+  db.prepare("UPDATE session_fines SET status = ?, paid_at = ? WHERE id = ?").run(
+    status,
+    status === "paid" ? new Date().toISOString().slice(0, 19).replace("T", " ") : null,
+    fine.id,
+  );
+
+  revalidatePath(`/admin/sessions/${sessionId}`);
+  revalidatePath(`/sessions/${sessionId}`);
+  revalidatePath("/profile");
+  redirect(`/admin/sessions/${sessionId}?ok=Status+denda+diperbarui`);
 }
 
 const expenseSchema = z.object({

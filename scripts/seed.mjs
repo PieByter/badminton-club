@@ -491,8 +491,8 @@ const VENUE_INFO = {
 };
 
 const insertSession = db.prepare(
-  `INSERT INTO play_sessions (title, date, start_time, end_time, venue, court, address, map_url, capacity, level, notes, status, created_by, created_at)
-   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  `INSERT INTO play_sessions (title, date, start_time, end_time, venue, court, address, map_url, capacity, no_show_fine, level, notes, status, created_by, created_at)
+   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 );
 
 function createSession(data) {
@@ -508,6 +508,7 @@ function createSession(data) {
       data.address ?? venueInfo.address,
       data.mapUrl ?? venueInfo.mapUrl,
       data.capacity,
+      data.noShowFine ?? 25000,
       data.level ?? "all",
       data.notes ?? "",
       data.status,
@@ -593,6 +594,7 @@ const sessionF = createSession({
   capacity: 10,
   level: "beginner",
   status: "open",
+  noShowFine: 0,
   notes: "Coaching dasar grip, footwork, dan servis. Gratis untuk anggota baru.",
   createdDaysAgo: 4,
 });
@@ -664,6 +666,27 @@ for (const [session, date] of [
     });
   }
 }
+
+const insertGuest = db.prepare(
+  `INSERT INTO session_guests (session_id, name, note, created_at, created_by)
+   VALUES (?, ?, ?, ?, ?)`,
+);
+insertGuest.run(sessionA, "Teman Budi", "Guest sparring", stamp(dateOffset(-14), "19:10:00"), adminId);
+insertGuest.run(sessionA, "Coach Tamu", "Latihan teknik", stamp(dateOffset(-14), "19:15:00"), adminId);
+
+insertSessionPlayer.run(sessionA, ids.nadia, "absent", stamp(dateOffset(-20), "09:00:00"));
+const insertFine = db.prepare(
+  `INSERT INTO session_fines (session_id, user_id, amount, reason, status, note, created_at, paid_at, created_by)
+   VALUES (?, ?, ?, 'No-show', 'unpaid', ?, ?, NULL, ?)`,
+);
+insertFine.run(
+  sessionA,
+  ids.nadia,
+  25000,
+  "Dibuat otomatis saat ditandai tidak hadir",
+  stamp(dateOffset(-14), "22:30:00"),
+  adminId,
+);
 
 const insertMatch = db.prepare(
   `INSERT INTO matches (session_id, tournament_id, format, team1_score, team2_score, winner_team, note, played_at, created_by)

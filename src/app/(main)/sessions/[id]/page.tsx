@@ -23,7 +23,8 @@ import { PetJungle } from "@/components/pet-jungle";
 import { Alert, buttonStyles } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
 import { joinSessionAction, leaveSessionAction } from "@/lib/actions/member";
-import { getEquippedCosmeticsForUsers, getSession, getSessionExpenses, getSessionMatches } from "@/lib/queries";
+import { getEquippedCosmeticsForUsers, getSession, getSessionExpenses, getSessionMatches, getUserSessionFine } from "@/lib/queries";
+import { FINE_STATUS_LABELS } from "@/lib/fines";
 import { LEVEL_LABELS, SESSION_STATUS_LABELS } from "@/lib/tiers";
 import { cn, dateParts, formatDate, formatRupiah, formatTime, relativeDay } from "@/lib/utils";
 
@@ -62,6 +63,7 @@ export default async function SessionDetailPage({
   }));
   const waitlist = session.players.filter((p) => p.status === "waitlist");
   const myEntry = user ? session.players.find((p) => p.id === user.id) : undefined;
+  const myFine = user ? getUserSessionFine(session.id, user.id) : null;
   const isFull = session.joinedCount >= session.capacity;
   const isOpen = session.status === "open";
   const canJoin = isOpen && session.date >= new Date().toISOString().slice(0, 10);
@@ -82,6 +84,13 @@ export default async function SessionDetailPage({
 
       {ok && <Alert tone="success">{ok}</Alert>}
       {error && <Alert tone="error">{error}</Alert>}
+      {myFine && (
+        <Alert tone={myFine.status === "paid" ? "success" : myFine.status === "waived" ? "info" : "error"}>
+          Denda no-show sesi ini: <strong>{formatRupiah(myFine.amount)}</strong> ·{" "}
+          {FINE_STATUS_LABELS[myFine.status]}.
+          {myFine.status === "unpaid" && " Hubungi admin untuk menyelesaikan denda."}
+        </Alert>
+      )}
 
       <section className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-gradient-to-br from-panel via-[#07100b] to-[#040906] p-6 sm:p-9">
         <div className="court-lines pointer-events-none absolute inset-0 opacity-50" />
