@@ -63,6 +63,27 @@ export function SiteFooter() {
             Next.js · SQLite · <span className="text-zinc-500">MMR & poin system</span>
           </p>
         </div>
+        <p className="mx-auto max-w-7xl px-4 pb-5 text-center text-[10px] leading-relaxed text-zinc-500 sm:px-6 lg:px-8">
+          Pet sprites:{" "}
+          <a
+            href="https://thkaspar.itch.io/tth-animals"
+            target="_blank"
+            rel="noreferrer"
+            className="text-zinc-400 underline decoration-white/20 underline-offset-2 transition hover:text-neon"
+          >
+            Tiny, Tiny Heroes – Animals
+          </a>{" "}
+          by Kacper Woźniak,{" "}
+          <a
+            href="https://creativecommons.org/licenses/by/4.0/"
+            target="_blank"
+            rel="noreferrer"
+            className="text-zinc-400 underline decoration-white/20 underline-offset-2 transition hover:text-neon"
+          >
+            CC BY 4.0
+          </a>
+          . Dimodifikasi: crop, scale, dan animasi.
+        </p>
       </div>
     </footer>
   );

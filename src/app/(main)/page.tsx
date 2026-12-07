@@ -46,7 +46,7 @@ export default function HomePage() {
   const allLeaderboard = getLeaderboard();
   const tournaments = getTournaments().filter((t) => t.status === "registration" || t.status === "ongoing");
   const allRewards = getRewards();
-  const rewards = ["Neon Circuit", "Net Ninja", "Shuttle Chick", "Golden Ace"]
+  const rewards = ["Neon Circuit", "Net Ninja", "Shuttle Pigeon", "Golden Ace"]
     .map((name) => allRewards.find((reward) => reward.name === name))
     .filter((reward): reward is (typeof allRewards)[number] => Boolean(reward));
   const recentMatches = getRecentMatches(3);

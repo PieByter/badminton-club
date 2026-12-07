@@ -83,7 +83,7 @@ Isi `TURSO_DATABASE_URL` dan `TURSO_AUTH_TOKEN` di Vercel Project Settings → E
 - **Ranking & MMR** — leaderboard dengan level klub **A1–D2**, statistik match, win rate.
 - **Poin & cosmetics** — kumpulkan poin, beli **frame avatar**, **special title**, **pet animasi**, dan **banner profil**. Item langsung masuk koleksi, otomatis terpasang, dan tampil di header, profil, serta leaderboard.
 - **Banner profil** — seperti banner LinkedIn tapi lebih playful: upload foto sendiri, atur posisi vertikal, lalu timpa dengan animasi **Grass Shadow**, **Black Hole 2D**, **Aurora Drift**, **Sakura Breeze**, **Star Dust**, atau **Retro Grid**.
-- **Pet interaktif** — SVG beranimasi (idle blink/wag/flap); klik pet untuk memicu animasi spesial + speech bubble. Ada 4 pet: Shuttle Chick, Court Cat, Feather Fox, Smash Dragon.
+- **Pet interaktif** — sprite pixel-art 16×16 beranimasi (idle + jalan); klik pet untuk memicu animasi spesial + speech bubble. Ada 4 pet: Shuttle Pigeon, Court Mouse, Rally Wolf, Smash Cobra. Sprite dari **Tiny, Tiny Heroes – Animals** karya Kacper Woźniak (CC BY 4.0), di-crop dan dianimasikan ulang.
 - **Pet Jungle Sprint** — di detail sesi, semua pet peserta kumpul di scene hutan, lengkap dengan nama pemain. Bisa mulai lomba lari, reroll pemenang, dan klik pet untuk lihat aksi spesialnya.
 - **Tema website** — 5 pilihan: Court Green, Midnight Blue, Sakura, Cyber Violet, Ember. Ganti lewat ikon palet di header; tersimpan di cookie + profil.
 - **Achievements & session streak** — 27 achievement otomatis dari kehadiran, streak, match, upset, partner unik, dan progress MMR. Api streak membesar tiap milestone 5/10/20/30/50 minggu.
@@ -125,7 +125,7 @@ Isi `TURSO_DATABASE_URL` dan `TURSO_AUTH_TOKEN` di Vercel Project Settings → E
 | --- | --- | --- |
 | Frame avatar | Neon Circuit, Golden Ace, Galaxy Legend | Border gradien + glow di avatar |
 | Special title | Net Ninja, Court Wizard, Smash King | Badge title di kartu pemain & ranking |
-| Pet | 🐥 Shuttle Chick, 🐱 Court Cat, 🦊 Feather Fox, 🐉 Smash Dragon | SVG beranimasi di samping avatar, klik untuk animasi spesial |
+| Pet | 🕊️ Shuttle Pigeon, 🐭 Court Mouse, 🐺 Rally Wolf, 🐍 Smash Cobra | Sprite pixel-art beranimasi di samping avatar, klik untuk animasi spesial |
 | Banner profil | 🌿 Grass Shadow, 🕳️ Black Hole 2D, 🌌 Aurora Drift, 🌸 Sakura Breeze, ✨ Star Dust, 🟪 Retro Grid | Background foto upload + overlay animasi di header profil dan profil publik |
 
 Setiap pemain hanya bisa memakai satu item per slot. Pembelian langsung memotong poin, menambahkan item ke koleksi, dan memasangnya otomatis. Item bisa dilepas/dipasang ulang kapan saja dari halaman Profil.
@@ -359,6 +359,10 @@ src/
     schema.sql         # skema database
 scripts/seed.mjs       # data demo
 ```
+
+## Credits aset
+
+- **Pet sprites** — [Tiny, Tiny Heroes – Animals](https://thkaspar.itch.io/tth-animals) by **Kacper Woźniak**, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Dimodifikasi: crop frame 16×16, scale, dan animasi CSS. File: `public/pets/tth-animals.png`; detail di `public/pets/CREDITS.md`.
 
 ## Catatan untuk produksi
 

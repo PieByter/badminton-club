@@ -850,7 +850,7 @@ export function CreateRewardForm() {
     <form action={formAction} className="space-y-4">
       <div>
         <label htmlFor="r-name" className="label">Nama item</label>
-        <input id="r-name" name="name" required placeholder="Golden Ace / Net Ninja / Court Cat" className="field" />
+        <input id="r-name" name="name" required placeholder="Golden Ace / Net Ninja / Court Mouse" className="field" />
       </div>
 
       <div className="grid grid-cols-2 gap-3">
@@ -886,7 +886,7 @@ export function CreateRewardForm() {
             : kind === "title"
               ? "Teks title"
               : kind === "pet"
-                ? "Emoji pet"
+                ? "Pilih pet"
                 : "Tema animasi banner"}
         </label>
         {kind === "frame" ? (
@@ -914,7 +914,7 @@ export function CreateRewardForm() {
               ))}
             </select>
             <p className="mt-1.5 text-[10px] leading-relaxed text-zinc-600">
-              Pet tampil dengan animasi idle, bisa diklik, dan punya animasi spesial sendiri.
+              Pet tampil sebagai sprite pixel-art beranimasi, bisa diklik, dan punya animasi spesial sendiri.
             </p>
           </div>
         ) : (

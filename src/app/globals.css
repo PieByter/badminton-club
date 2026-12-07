@@ -201,6 +201,30 @@ html[data-theme="ember"] {
   transform-origin: center bottom;
 }
 
+.pet-sprite {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  background-repeat: no-repeat;
+  background-size: 256px 480px;
+  image-rendering: pixelated;
+  transform-origin: center;
+  animation: pet-sprite-walk 0.9s steps(4) infinite;
+}
+
+.pet-sprite-side {
+  animation-duration: 0.45s;
+}
+
+@keyframes pet-sprite-walk {
+  from {
+    background-position-x: 0;
+  }
+  to {
+    background-position-x: -64px;
+  }
+}
+
 @keyframes pet-wing-flap {
   0%,
   100% {
@@ -727,6 +751,8 @@ html[data-theme="ember"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .pet-sprite,
+  .pet-body,
   .pet-jungle-rays,
   .pet-jungle-vine,
   .pet-jungle-firefly,

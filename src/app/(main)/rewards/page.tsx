@@ -278,7 +278,7 @@ export default async function RewardsPage({
 
         <div className="surface-soft p-5">
           <div className="flex items-center gap-2">
-            <PetBubble pet="chick" size="sm" />
+            <PetBubble pet="pigeon" size="sm" />
             <h2 className="text-[11px] font-bold uppercase tracking-[0.18em] text-zinc-300">Tampil di mana?</h2>
           </div>
           <div className="mt-4 space-y-2.5 text-xs text-zinc-500">

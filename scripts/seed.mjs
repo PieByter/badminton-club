@@ -1331,37 +1331,37 @@ const rewards = [
     created: -9,
   },
   {
-    name: "Shuttle Chick",
-    description: "Pet anak shuttlecock yang lucu. Ikut menemani avatar ke mana pun kamu main.",
+    name: "Shuttle Pigeon",
+    description: "Merpati lapangan yang ikut terbang ke setiap sesi. Tenang di luar, cepat saat rally.",
     kind: "pet",
-    payload: "chick",
+    payload: "pigeon",
     rarity: "common",
     cost: 200,
     created: -8,
   },
   {
-    name: "Court Cat",
-    description: "Kucing lapangan yang santai tapi cepat. Suka duduk di pinggir court sambil mengawasi.",
+    name: "Court Mouse",
+    description: "Tikus kecil lincah yang suka menyelinap di antara net. Selalu waspada lawan.",
     kind: "pet",
-    payload: "cat",
+    payload: "mouse",
     rarity: "rare",
     cost: 350,
     created: -7,
   },
   {
-    name: "Feather Fox",
-    description: "Rubah bulu halus dengan insting kompetitif. Teman main yang bikin profil makin hidup.",
+    name: "Rally Wolf",
+    description: "Serigala dengan insting kompetitif. Siap berburu kemenangan di setiap game.",
     kind: "pet",
-    payload: "fox",
+    payload: "wolf",
     rarity: "epic",
     cost: 600,
     created: -6,
   },
   {
-    name: "Smash Dragon",
-    description: "Pet legendaris berbentuk naga kecil. Konon muncul saat kamu menang rubber set.",
+    name: "Smash Cobra",
+    description: "Kobra legendaris dengan pukulan mematikan. Konon muncul saat kamu menang rubber set.",
     kind: "pet",
-    payload: "dragon",
+    payload: "cobra",
     rarity: "legendary",
     cost: 1500,
     created: -5,
@@ -1484,17 +1484,17 @@ function seedPurchase(handle, itemName, daysAgo = -2) {
 
 seedPurchase("budi", "Neon Circuit", -4);
 seedPurchase("budi", "Net Ninja", -4);
-seedPurchase("budi", "Shuttle Chick", -3);
+seedPurchase("budi", "Shuttle Pigeon", -3);
 seedPurchase("budi", "Grass Shadow", -3);
 seedPurchase("budi", "The Wall", -2);
 seedPurchase("rizky", "Golden Ace", -3);
 seedPurchase("andi", "Court Wizard", -2);
-seedPurchase("andi", "Shuttle Chick", -1);
+seedPurchase("andi", "Shuttle Pigeon", -1);
 seedPurchase("rian", "The Wall", -2);
 seedPurchase("kevin", "Frost Diamond", -1);
-seedPurchase("dimas", "Court Cat", -2);
-seedPurchase("fajar", "Shuttle Chick", -1);
-seedPurchase("michael", "Shuttle Chick", -1);
+seedPurchase("dimas", "Court Mouse", -2);
+seedPurchase("fajar", "Shuttle Pigeon", -1);
+seedPurchase("michael", "Shuttle Pigeon", -1);
 seedPurchase("siti", "Net Ninja", -1);
 seedPurchase("yoga", "Net Ninja", -1);
 
