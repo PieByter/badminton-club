@@ -8,6 +8,7 @@ import { db, transaction } from "@/lib/db";
 import { isBannerTheme } from "@/lib/banners";
 import { FRAME_KEYS } from "@/lib/cosmetics";
 import { isPetKey } from "@/lib/pets";
+import { countSetWins, serializeMatchSets, type MatchSet } from "@/lib/match-sets";
 import { calculateMmr } from "@/lib/mmr";
 import { awardPoints } from "@/lib/points";
 import { parseTeamFormat, serializeTeamFormat, teamFormatQuota } from "@/lib/team-format";
@@ -916,6 +917,7 @@ export async function recordMatchAction(_prev: ActionState, formData: FormData):
 
   const data = parsed.data;
   const ranked = String(formData.get("ranked") ?? "1") !== "0";
+  const selectedWinner: 1 | 2 = String(formData.get("winner") ?? "1") === "2" ? 2 : 1;
   const score1Raw = String(formData.get("score1") ?? "").trim();
   const score2Raw = String(formData.get("score2") ?? "").trim();
   let score1: number | null = null;
@@ -923,7 +925,7 @@ export async function recordMatchAction(_prev: ActionState, formData: FormData):
 
   if (score1Raw !== "" || score2Raw !== "") {
     if (score1Raw === "" || score2Raw === "") {
-      return { error: "Isi kedua skor atau kosongkan keduanya untuk match casual" };
+      return { error: "Isi kedua skor atau kosongkan keduanya" };
     }
     score1 = Number(score1Raw);
     score2 = Number(score2Raw);
@@ -942,9 +944,54 @@ export async function recordMatchAction(_prev: ActionState, formData: FormData):
     }
   }
 
-  if (ranked && (score1 === null || score2 === null)) {
-    return { error: "Skor wajib diisi untuk match yang dihitung ke MMR" };
+  const sets: MatchSet[] = [];
+  for (let setNo = 1; setNo <= 3; setNo += 1) {
+    const rawA = String(formData.get(`set${setNo}a`) ?? "").trim();
+    const rawB = String(formData.get(`set${setNo}b`) ?? "").trim();
+    if (rawA === "" && rawB === "") continue;
+    if (rawA === "" || rawB === "") {
+      return { error: `Set ${setNo} harus diisi lengkap` };
+    }
+    const a = Number(rawA);
+    const b = Number(rawB);
+    if (
+      !Number.isInteger(a) ||
+      !Number.isInteger(b) ||
+      a < 0 ||
+      a > 99 ||
+      b < 0 ||
+      b > 99
+    ) {
+      return { error: `Skor set ${setNo} harus angka 0–99` };
+    }
+    if (a === b) {
+      return { error: `Set ${setNo} tidak boleh seri` };
+    }
+    sets.push({ a, b });
   }
+
+  const setWins = countSetWins(sets);
+  if (sets.length > 0 && setWins.a === setWins.b) {
+    return { error: "Detail set harus punya pemenang" };
+  }
+
+  let effectiveScore1 = score1 ?? 0;
+  let effectiveScore2 = score2 ?? 0;
+  let winnerTeam: 1 | 2;
+
+  if (sets.length > 0) {
+    winnerTeam = setWins.a > setWins.b ? 1 : 2;
+    if (score1 === null || score2 === null) {
+      effectiveScore1 = setWins.a;
+      effectiveScore2 = setWins.b;
+    }
+  } else if (score1 !== null && score2 !== null) {
+    winnerTeam = score1 > score2 ? 1 : 2;
+  } else {
+    winnerTeam = ranked ? selectedWinner : 1;
+  }
+
+  const setsJson = serializeMatchSets(sets);
 
   let courtNo: number | null = data.courtNo ?? null;
   if (data.sessionId) {
@@ -983,9 +1030,6 @@ export async function recordMatchAction(_prev: ActionState, formData: FormData):
     return { error: "Ada pemain yang tidak ditemukan atau belum di-approve" };
   }
 
-  const effectiveScore1 = score1 ?? 0;
-  const effectiveScore2 = score2 ?? 0;
-  const winnerTeam = score1 === null || score2 === null ? 1 : effectiveScore1 > effectiveScore2 ? 1 : 2;
   const byId = new Map(players.map((player) => [player.id, player]));
   const mmrResults = ranked
     ? calculateMmr(
@@ -999,8 +1043,8 @@ export async function recordMatchAction(_prev: ActionState, formData: FormData):
   const matchId = transaction(() => {
     const result = db
       .prepare(
-        `INSERT INTO matches (session_id, tournament_id, format, court_no, ranked, team1_score, team2_score, winner_team, note, created_by)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO matches (session_id, tournament_id, format, court_no, ranked, sets, team1_score, team2_score, winner_team, note, created_by)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         data.sessionId || null,
@@ -1008,6 +1052,7 @@ export async function recordMatchAction(_prev: ActionState, formData: FormData):
         data.format,
         courtNo,
         ranked ? 1 : 0,
+        setsJson,
         effectiveScore1,
         effectiveScore2,
         winnerTeam,

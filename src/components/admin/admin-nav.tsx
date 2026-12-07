@@ -29,7 +29,7 @@ export function AdminNav({ pending, pendingPayments = 0 }: { pending: number; pe
   const pathname = usePathname();
 
   return (
-    <nav className="flex gap-1 overflow-x-auto">
+    <nav className="flex min-w-0 flex-1 flex-wrap gap-1">
       {ITEMS.map((item) => {
         const active = item.href === "/admin" ? pathname === "/admin" : pathname.startsWith(item.href);
         const count = item.badge === "pending" ? pending : item.badge === "payments" ? pendingPayments : 0;

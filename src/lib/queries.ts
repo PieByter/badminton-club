@@ -149,6 +149,7 @@ export type MatchCard = {
   format: "singles" | "doubles";
   court_no: number | null;
   ranked: number;
+  sets: string;
   team1_score: number;
   team2_score: number;
   winner_team: 1 | 2;
@@ -582,7 +583,7 @@ export function getUserMatches(userId: number, limit = 10): MatchCard[] {
   return db
     .prepare(
       `SELECT m.id, m.session_id, m.tournament_id, m.format, m.team1_score, m.team2_score,
-              m.winner_team, m.ranked, m.court_no, m.note, m.played_at,
+              m.winner_team, m.ranked, m.court_no, m.sets, m.note, m.played_at,
               (SELECT group_concat(u2.name, ' & ') FROM match_players mp2 JOIN users u2 ON u2.id = mp2.user_id
                WHERE mp2.match_id = m.id AND mp2.team = 1) AS team1_names,
               (SELECT group_concat(u2.name, ' & ') FROM match_players mp2 JOIN users u2 ON u2.id = mp2.user_id
@@ -600,7 +601,7 @@ export function getSessionMatches(sessionId: number): MatchCard[] {
   return db
     .prepare(
       `SELECT m.id, m.session_id, m.tournament_id, m.format, m.team1_score, m.team2_score,
-              m.winner_team, m.ranked, m.court_no, m.note, m.played_at,
+              m.winner_team, m.ranked, m.court_no, m.sets, m.note, m.played_at,
               (SELECT group_concat(u2.name, ' & ') FROM match_players mp2 JOIN users u2 ON u2.id = mp2.user_id
                WHERE mp2.match_id = m.id AND mp2.team = 1) AS team1_names,
               (SELECT group_concat(u2.name, ' & ') FROM match_players mp2 JOIN users u2 ON u2.id = mp2.user_id
@@ -645,7 +646,7 @@ export function getRecentMatches(limit = 6): MatchCard[] {
   return db
     .prepare(
       `SELECT m.id, m.session_id, m.tournament_id, m.format, m.team1_score, m.team2_score,
-              m.winner_team, m.ranked, m.court_no, m.note, m.played_at,
+              m.winner_team, m.ranked, m.court_no, m.sets, m.note, m.played_at,
               (SELECT group_concat(u2.name, ' & ') FROM match_players mp2 JOIN users u2 ON u2.id = mp2.user_id
                WHERE mp2.match_id = m.id AND mp2.team = 1) AS team1_names,
               (SELECT group_concat(u2.name, ' & ') FROM match_players mp2 JOIN users u2 ON u2.id = mp2.user_id
@@ -872,7 +873,7 @@ export function getTournamentMatches(tournamentId: number): MatchCard[] {
   return db
     .prepare(
       `SELECT m.id, m.session_id, m.tournament_id, m.format, m.team1_score, m.team2_score,
-              m.winner_team, m.ranked, m.court_no, m.note, m.played_at,
+              m.winner_team, m.ranked, m.court_no, m.sets, m.note, m.played_at,
               (SELECT group_concat(u2.name, ' & ') FROM match_players mp2 JOIN users u2 ON u2.id = mp2.user_id
                WHERE mp2.match_id = m.id AND mp2.team = 1) AS team1_names,
               (SELECT group_concat(u2.name, ' & ') FROM match_players mp2 JOIN users u2 ON u2.id = mp2.user_id

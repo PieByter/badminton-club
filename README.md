@@ -77,7 +77,7 @@ Isi `TURSO_DATABASE_URL` dan `TURSO_AUTH_TOKEN` di Vercel Project Settings → E
 - **Pembagian lapangan** — setiap sesi punya jumlah lapangan (1–12). Admin menempatkan 4 pemain per lapangan; pembagian tampil di halaman publik sesi.
 - **Rotasi babak** — untuk sistem gantian, admin bisa membuat beberapa babak (mis. 19:00–20:00, 20:00–21:00), masing-masing berisi 4 pemain per lapangan. Pemain boleh berbeda di setiap babak.
 - **Game Dashboard admin** — monitor semua game per lapangan: status sudah/belum dicatat, pemain, skor, dan delta MMR per pemain. Auto-refresh tiap 15 detik supaya koordinator lapangan bisa pantau bersama.
-- **Match casual / skor opsional** — admin bisa mencatat match tanpa MMR. Skor boleh dikosongkan, tidak mengubah MMR/win rate/achievement/poin, dan tetap tercatat di riwayat sesi beserta nomor lapangan.
+- **Match casual / skor opsional** — admin bisa mencatat match tanpa MMR. Skor boleh dikosongkan; pemenang bisa dipilih langsung atau dari detail set 1–3. Tidak mengubah MMR/win rate/achievement/poin, dan tetap tercatat di riwayat sesi beserta nomor lapangan.
 - **Denda no-show** — nominal denda per sesi bisa diatur admin. Peserta yang sudah join tapi ditandai tidak hadir otomatis dapat denda; statusnya bisa belum bayar, lunas, atau dibebaskan. Member melihat dendanya di profil dan detail sesi.
 - **Join / leave sesi** — otomatis masuk waitlist saat penuh; slot waitlist naik saat ada yang keluar.
 - **Ranking & MMR** — leaderboard dengan level klub **A1–D2**, statistik match, win rate.
@@ -215,17 +215,19 @@ Seed demo menyertakan 2 guest di sesi Friday Night Smash dan 1 denda no-show Rp2
 ### Pembagian lapangan & match casual
 
 - Jumlah lapangan diatur per sesi (1–12) saat membuat/mengedit sesi, atau langsung lewat tombol **+ Tambah lapangan** / **−** di panel pembagian lapangan.
+- Kalau sesi sudah punya **Game session/rotasi**, panel lineup awal disembunyikan supaya tidak dobel input. Board game jadi sumber utama.
 - Di halaman admin sesi, panel **Pembagian lapangan** menyediakan 4 slot pemain untuk tiap lapangan. Satu pemain hanya boleh masuk satu slot; pilihan divalidasi server.
-- **Pembagian lapangan** adalah lineup awal/snapshot. Untuk sistem gantian (mis. 3 jam 1 lapangan dipakai beberapa kelompok), gunakan panel **Rotasi babak**:
-  - tambah babak dengan label dan jam mulai/selesai,
+- **Pembagian lapangan** adalah lineup awal/snapshot. Untuk sistem gantian (mis. 3 jam 1 lapangan dipakai beberapa kelompok), gunakan panel **Game session**:
+  - tambah babak/slot dengan label dan jam mulai/selesai,
   - isi 4 pemain per lapangan untuk babak tersebut,
   - satu pemain hanya boleh muncul sekali dalam satu babak, tetapi boleh muncul di babak berbeda,
   - nomor **Game 1–akhir** dihitung otomatis dari urutan lapangan yang terisi (mis. Babak 1 Lap. 1 = Game 1, Babak 1 Lap. 2 = Game 2, Babak 2 Lap. 1 = Game 3),
   - halaman publik sesi menampilkan susunan rotasi per babak.
-- Saat mencatat match, admin bisa memilih **Lapangan 1–N**. Nomor lapangan tampil di kartu hasil match.
+- Klik **Catat hasil game ini** di board game → form hasil terisi otomatis dengan 4 pemain + lapangan, dan pemain dikunci sesuai game.
 - Toggle **Ranked MMR / Casual**:
-  - **Ranked** — skor wajib, MMR/poin/achievement dihitung seperti biasa.
-  - **Casual** — skor opsional (boleh dikosongkan), tidak mengubah MMR, win rate, achievement match, atau poin. Match tetap muncul di riwayat sesi dengan badge **Casual**.
+  - **Ranked** — pilih pemenang (Tim 1/Tim 2), atau isi skor akhir, atau isi detail set. MMR/poin/achievement dihitung dari pemenang.
+  - **Casual** — tanpa MMR dan tanpa poin. Skor/set opsional; tidak perlu mengisi apa-apa.
+- **Detail set (opsional)** mendukung sampai 3 set. Kalau tidak diisi, cukup pilih pemenang atau isi skor akhir.
 - Match casual tanpa skor akan ditampilkan sebagai **Tanpa skor** dan **Tanpa MMR**.
 
 Seed demo sesi Friday Night Smash punya pembagian 2 lapangan (4 pemain/lapangan), 2 babak rotasi (4 game) dengan pemain berbeda, dan satu match casual di lapangan 2 tanpa skor.
@@ -238,7 +240,7 @@ Admin bisa membuka **Dashboard game** dari halaman kelola sesi (`/admin/sessions
 - strip **Pemain & pet** di atas dashboard (pet bisa diklik),
 - kartu **G1–GN** berisi 4 pemain,
 - status **Sudah dicatat / Belum dicatat / Belum lengkap / Casual**,
-- skor match,
+- skor match atau detail set 1–3,
 - delta MMR per pemain (mis. `Budi +6`, `Rizky +8` vs `Andi -8`, `Dimas -6`),
 - auto-refresh tiap 15 detik + tombol refresh manual.
 

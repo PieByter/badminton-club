@@ -23,6 +23,7 @@ import {
   type SessionMatchDetail,
 } from "@/lib/queries";
 import { getGameNumberMap } from "@/lib/session-games";
+import { countSetWins, parseMatchSets } from "@/lib/match-sets";
 import { cn, formatDate } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Game Dashboard" };
@@ -39,6 +40,7 @@ type GameEntry = {
   key: string;
   gameNo: number;
   courtNo: number;
+  roundId: number | null;
   roundLabel: string;
   timeLabel: string;
   players: GamePlayer[];
@@ -108,6 +110,7 @@ export default async function GameDashboardPage({
           key: `${round.id}-${courtNo}`,
           gameNo: gameNumbers.get(`${round.id}-${courtNo}`) ?? 0,
           courtNo,
+          roundId: round.id,
           roundLabel: round.label || `Babak ${round.round_no}`,
           timeLabel:
             round.start_time || round.end_time
@@ -136,6 +139,7 @@ export default async function GameDashboardPage({
         key: `static-${courtNo}`,
         gameNo,
         courtNo,
+        roundId: null,
         roundLabel: "Lineup awal",
         timeLabel: "",
         players,
@@ -273,6 +277,10 @@ export default async function GameDashboardPage({
 
 function GameCard({ game, sessionId }: { game: GameEntry; sessionId: number }) {
   const match = game.match;
+  const sets = match ? parseMatchSets(match.sets) : [];
+  const setWins = countSetWins(sets);
+  const hasSets = sets.length > 0;
+  const hasScore = hasSets || (match ? match.team1_score !== 0 || match.team2_score !== 0 : false);
   const complete = game.players.length >= 4;
   const status = match
     ? match.ranked === 1
@@ -352,10 +360,23 @@ function GameCard({ game, sessionId }: { game: GameEntry; sessionId: number }) {
           </div>
           <div className="mt-2 flex items-center justify-between border-t border-white/5 pt-2 text-[9px] text-zinc-500">
             <span>
-              Skor {match.team1_score}–{match.team2_score}
+              {hasSets
+                ? `Set ${setWins.a}–${setWins.b}`
+                : hasScore
+                  ? `Skor ${match.team1_score}–${match.team2_score}`
+                  : "Tanpa skor"}
             </span>
             <span>{match.ranked === 1 ? "Ranked MMR" : "Casual · tanpa MMR"}</span>
           </div>
+          {hasSets && (
+            <div className="mt-1 flex flex-wrap gap-1">
+              {sets.map((set, index) => (
+                <span key={index} className="rounded bg-white/5 px-1 py-0.5 font-mono text-[7px] text-zinc-600">
+                  {set.a}–{set.b}
+                </span>
+              ))}
+            </div>
+          )}
         </>
       ) : (
         <>
@@ -375,7 +396,11 @@ function GameCard({ game, sessionId }: { game: GameEntry; sessionId: number }) {
           )}
           {complete && (
             <Link
-              href={`/admin/sessions/${sessionId}#catat-match`}
+              href={
+                game.roundId
+                  ? `/admin/sessions/${sessionId}?round=${game.roundId}&court=${game.courtNo}#catat-match`
+                  : `/admin/sessions/${sessionId}#catat-match`
+              }
               className="mt-2 inline-flex items-center gap-1 text-[9px] font-bold text-neon hover:underline"
             >
               <Users className="size-3" /> Catat hasil game ini →

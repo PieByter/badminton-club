@@ -264,11 +264,21 @@ export function EditSessionForm({
 
 type PlayerOption = { id: number; name: string; mmr: number };
 
-function PlayerSelect({ name, label, players }: { name: string; label: string; players: PlayerOption[] }) {
+function PlayerSelect({
+  name,
+  label,
+  players,
+  defaultValue,
+}: {
+  name: string;
+  label: string;
+  players: PlayerOption[];
+  defaultValue?: number | string;
+}) {
   return (
     <div>
       <label className="label">{label}</label>
-      <select name={name} className="field">
+      <select name={name} defaultValue={defaultValue} className="field">
         <option value="">Pilih pemain</option>
         {players.map((player) => (
           <option key={player.id} value={player.id}>
@@ -280,6 +290,25 @@ function PlayerSelect({ name, label, players }: { name: string; label: string; p
   );
 }
 
+function LockedPlayer({
+  name,
+  userId,
+  players,
+}: {
+  name: string;
+  userId: number;
+  players: PlayerOption[];
+}) {
+  const player = players.find((item) => item.id === userId);
+  return (
+    <div className="flex items-center justify-between gap-2 rounded-xl border border-white/5 bg-black/20 px-3 py-2">
+      <input type="hidden" name={name} value={userId} />
+      <span className="truncate text-xs font-semibold text-white">{player?.name ?? `Pemain #${userId}`}</span>
+      <span className="shrink-0 font-mono text-[10px] text-zinc-500">{player?.mmr ?? "—"}</span>
+    </div>
+  );
+}
+
 export function RecordMatchForm({
   sessionId,
   tournamentId,
@@ -287,6 +316,8 @@ export function RecordMatchForm({
   title = "Catat hasil match",
   courts = 0,
   allowCasual = false,
+  defaultPlayers,
+  defaultCourtNo,
 }: {
   sessionId?: number;
   tournamentId?: number;
@@ -294,35 +325,54 @@ export function RecordMatchForm({
   title?: string;
   courts?: number;
   allowCasual?: boolean;
+  defaultPlayers?: number[];
+  defaultCourtNo?: number;
 }) {
   const [state, formAction] = useActionState<ActionState, FormData>(recordMatchAction, null);
   const [format, setFormat] = useState<"singles" | "doubles">("doubles");
   const [ranked, setRanked] = useState(true);
   const casual = allowCasual && !ranked;
+  const lockedPlayers = Boolean(defaultPlayers && defaultPlayers.length > 0);
 
   return (
-    <form action={formAction} className="space-y-4">
+    <form
+      key={defaultPlayers?.join("-") ?? "manual"}
+      action={formAction}
+      className="space-y-4"
+    >
       {sessionId && <input type="hidden" name="sessionId" value={sessionId} />}
       {tournamentId && <input type="hidden" name="tournamentId" value={tournamentId} />}
       <input type="hidden" name="format" value={format} />
       <input type="hidden" name="ranked" value={ranked ? "1" : "0"} />
 
+      {defaultPlayers && defaultPlayers.length > 0 && (
+        <Alert tone="info">
+          Form terisi otomatis dari game yang dipilih. Pilih pemenang atau isi detail set, lalu simpan.
+        </Alert>
+      )}
+
       <div className="flex items-center justify-between">
         <p className="text-sm font-bold text-white">{title}</p>
-        <div className="inline-flex rounded-full border border-white/10 bg-black/20 p-0.5">
-          {(["singles", "doubles"] as const).map((item) => (
-            <button
-              key={item}
-              type="button"
-              onClick={() => setFormat(item)}
-              className={`rounded-full px-3 py-1 text-[11px] font-bold capitalize transition ${
-                format === item ? "bg-neon text-[#07110a]" : "text-zinc-400 hover:text-white"
-              }`}
-            >
-              {item}
-            </button>
-          ))}
-        </div>
+        {lockedPlayers ? (
+          <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[10px] font-bold text-zinc-400">
+            Doubles · 4 pemain
+          </span>
+        ) : (
+          <div className="inline-flex rounded-full border border-white/10 bg-black/20 p-0.5">
+            {(["singles", "doubles"] as const).map((item) => (
+              <button
+                key={item}
+                type="button"
+                onClick={() => setFormat(item)}
+                className={`rounded-full px-3 py-1 text-[11px] font-bold capitalize transition ${
+                  format === item ? "bg-neon text-[#07110a]" : "text-zinc-400 hover:text-white"
+                }`}
+              >
+                {item}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {allowCasual && (
@@ -348,15 +398,30 @@ export function RecordMatchForm({
             </button>
           </div>
           <p className="text-[10px] leading-relaxed text-zinc-500">
-            {ranked ? "Match ini mengubah MMR dan memberi poin." : "Skor opsional. Tanpa MMR dan tanpa poin."}
+            {ranked ? "MMR dihitung dari pemenang / detail set." : "Casual: tanpa MMR dan tanpa poin. Skor opsional."}
           </p>
         </div>
+      )}
+
+      {ranked ? (
+        <div>
+          <label htmlFor="match-winner" className="label">Pemenang (kalau tanpa skor)</label>
+          <select id="match-winner" name="winner" defaultValue="1" className="field text-xs">
+            <option value="1">Tim 1 menang</option>
+            <option value="2">Tim 2 menang</option>
+          </select>
+          <p className="mt-1.5 text-[10px] leading-relaxed text-zinc-600">
+            Kalau detail set diisi, pemenang dihitung otomatis dari set. Kalau skor akhir diisi, pemenang dihitung dari skor.
+          </p>
+        </div>
+      ) : (
+        <input type="hidden" name="winner" value="1" />
       )}
 
       {courts > 0 && (
         <div>
           <label htmlFor="match-court" className="label">Lapangan</label>
-          <select id="match-court" name="courtNo" defaultValue="1" className="field text-xs">
+          <select id="match-court" name="courtNo" defaultValue={defaultCourtNo ?? 1} className="field text-xs">
             {Array.from({ length: courts }, (_, index) => index + 1).map((courtNo) => (
               <option key={courtNo} value={courtNo}>Lapangan {courtNo}</option>
             ))}
@@ -373,19 +438,29 @@ export function RecordMatchForm({
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-3 rounded-xl border border-white/10 bg-white/[0.02] p-3">
           <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-neon">Tim 1</p>
-          <PlayerSelect name="team1p1" label="Pemain 1" players={players} />
-          {format === "doubles" && <PlayerSelect name="team1p2" label="Pemain 2" players={players} />}
+          {lockedPlayers && defaultPlayers ? (
+            <>
+              <LockedPlayer name="team1p1" userId={defaultPlayers[0]} players={players} />
+              <LockedPlayer name="team1p2" userId={defaultPlayers[1]} players={players} />
+            </>
+          ) : (
+            <>
+              <PlayerSelect name="team1p1" label="Pemain 1" players={players} defaultValue={defaultPlayers?.[0]} />
+              {format === "doubles" && (
+                <PlayerSelect name="team1p2" label="Pemain 2" players={players} defaultValue={defaultPlayers?.[1]} />
+              )}
+            </>
+          )}
           <div>
-            <label className="label">Skor {casual ? "(opsional)" : ""}</label>
+            <label className="label">Skor akhir (opsional)</label>
             <input
               key={ranked ? "score1-ranked" : "score1-casual"}
               name="score1"
               type="number"
               min={0}
               max={99}
-              required={ranked}
-              defaultValue={ranked ? 21 : ""}
-              placeholder={casual ? "Boleh kosong" : undefined}
+              defaultValue=""
+              placeholder="Opsional"
               className="field"
             />
           </div>
@@ -393,24 +468,69 @@ export function RecordMatchForm({
 
         <div className="space-y-3 rounded-xl border border-white/10 bg-white/[0.02] p-3">
           <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-zinc-400">Tim 2</p>
-          <PlayerSelect name="team2p1" label="Pemain 1" players={players} />
-          {format === "doubles" && <PlayerSelect name="team2p2" label="Pemain 2" players={players} />}
+          {lockedPlayers && defaultPlayers ? (
+            <>
+              <LockedPlayer name="team2p1" userId={defaultPlayers[2]} players={players} />
+              <LockedPlayer name="team2p2" userId={defaultPlayers[3]} players={players} />
+            </>
+          ) : (
+            <>
+              <PlayerSelect name="team2p1" label="Pemain 1" players={players} defaultValue={defaultPlayers?.[2]} />
+              {format === "doubles" && (
+                <PlayerSelect name="team2p2" label="Pemain 2" players={players} defaultValue={defaultPlayers?.[3]} />
+              )}
+            </>
+          )}
           <div>
-            <label className="label">Skor {casual ? "(opsional)" : ""}</label>
+            <label className="label">Skor akhir (opsional)</label>
             <input
               key={ranked ? "score2-ranked" : "score2-casual"}
               name="score2"
               type="number"
               min={0}
               max={99}
-              required={ranked}
-              defaultValue={ranked ? 18 : ""}
-              placeholder={casual ? "Boleh kosong" : undefined}
+              defaultValue=""
+              placeholder="Opsional"
               className="field"
             />
           </div>
         </div>
       </div>
+
+      <details className="rounded-xl border border-white/10 bg-black/20 p-3">
+        <summary className="cursor-pointer text-[10px] font-bold uppercase tracking-[0.16em] text-zinc-400">
+          Detail set (opsional)
+        </summary>
+        <p className="mt-1.5 text-[10px] leading-relaxed text-zinc-600">
+          Isi kalau mau mencatat set. Kosongkan kalau cukup memilih pemenang atau mengisi skor akhir.
+        </p>
+        <div className="mt-2 space-y-2">
+          {[1, 2, 3].map((setNo) => (
+            <div key={setNo} className="grid grid-cols-[2.5rem_minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
+              <span className="text-[10px] font-semibold text-zinc-500">Set {setNo}</span>
+              <input
+                name={`set${setNo}a`}
+                type="number"
+                min={0}
+                max={99}
+                inputMode="numeric"
+                placeholder="Tim 1"
+                className="field py-1.5 text-center text-xs"
+              />
+              <span className="text-[10px] text-zinc-600">–</span>
+              <input
+                name={`set${setNo}b`}
+                type="number"
+                min={0}
+                max={99}
+                inputMode="numeric"
+                placeholder="Tim 2"
+                className="field py-1.5 text-center text-xs"
+              />
+            </div>
+          ))}
+        </div>
+      </details>
 
       <div>
         <label htmlFor="note" className="label">Catatan (opsional)</label>
@@ -431,8 +551,8 @@ export function RecordMatchForm({
       </SubmitButton>
       <p className="text-[10px] leading-relaxed text-zinc-600">
         {casual
-          ? "Match casual tidak dihitung ke MMR/poin. Skor boleh dikosongkan."
-          : "MMR dihitung otomatis (Elo). Menang +25 poin, kalah +5 poin. Hadir sesi +10 poin."}
+          ? "Match casual tidak dihitung ke MMR/poin. Skor dan set opsional."
+          : "MMR dihitung dari pemenang (pilihan, skor akhir, atau detail set). Skor opsional. Menang +25 poin, kalah +5 poin."}
       </p>
     </form>
   );

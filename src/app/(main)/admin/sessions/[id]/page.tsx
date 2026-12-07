@@ -85,10 +85,10 @@ export default async function AdminSessionDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ ok?: string; error?: string }>;
+  searchParams: Promise<{ ok?: string; error?: string; round?: string; court?: string }>;
 }) {
   const { id } = await params;
-  const { ok, error } = await searchParams;
+  const { ok, error, round, court } = await searchParams;
   const session = getSession(Number(id));
   if (!session) notFound();
 
@@ -106,6 +106,16 @@ export default async function AdminSessionDetailPage({
   const rounds = getSessionRounds(session.id);
   const gameNumbers = getGameNumberMap(rounds, session.court_count);
   const totalGames = gameNumbers.size;
+  const selectedRound = round ? rounds.find((item) => String(item.id) === round) : undefined;
+  const selectedCourtNo = Number(court);
+  const prefillAssignments =
+    selectedRound && Number.isInteger(selectedCourtNo)
+      ? selectedRound.assignments
+          .filter((assignment) => assignment.court_no === selectedCourtNo)
+          .sort((a, b) => a.slot - b.slot)
+      : [];
+  const prefillPlayers = prefillAssignments.map((assignment) => assignment.user_id);
+  const prefillCourtNo = prefillPlayers.length === 4 ? selectedCourtNo : undefined;
   const courtAssignmentMap = new Map(
     courtAssignments.map((assignment) => [`${assignment.court_no}-${assignment.slot}`, assignment]),
   );
@@ -381,6 +391,7 @@ export default async function AdminSessionDetailPage({
             )}
           </section>
 
+          {rounds.length === 0 && (
           <section className="surface p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -470,6 +481,7 @@ export default async function AdminSessionDetailPage({
               </p>
             )}
           </section>
+          )}
 
           <section className="surface p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -477,9 +489,33 @@ export default async function AdminSessionDetailPage({
                 <RefreshCw className="size-4 text-sky-300" />
                 <h2 className="text-sm font-bold uppercase tracking-wider text-white">Game session</h2>
               </div>
-              <span className="text-xs text-zinc-500">
-                {rounds.length} slot · {totalGames} game
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs text-zinc-500">
+                  {rounds.length} slot · {totalGames} game · {session.court_count} lapangan
+                </span>
+                <form action={changeSessionCourtCountAction}>
+                  <input type="hidden" name="sessionId" value={session.id} />
+                  <input type="hidden" name="delta" value="-1" />
+                  <ConfirmSubmit
+                    message="Kurangi 1 lapangan? Assignment di lapangan terakhir akan dihapus."
+                    disabled={session.court_count <= 1}
+                    className="grid size-7 place-items-center rounded-full border border-white/10 bg-white/5 text-zinc-400 transition hover:bg-white/10 hover:text-white disabled:opacity-40"
+                  >
+                    <Minus className="size-3.5" />
+                  </ConfirmSubmit>
+                </form>
+                <form action={changeSessionCourtCountAction}>
+                  <input type="hidden" name="sessionId" value={session.id} />
+                  <input type="hidden" name="delta" value="1" />
+                  <button
+                    type="submit"
+                    disabled={session.court_count >= 12}
+                    className="inline-flex items-center gap-1 rounded-full border border-neon/30 bg-neon/10 px-2.5 py-1 text-[10px] font-bold text-neon transition hover:bg-neon/15 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <Plus className="size-3" /> Lapangan
+                  </button>
+                </form>
+              </div>
             </div>
             <p className="mt-1.5 text-[10px] leading-relaxed text-zinc-600">
               Untuk sistem gantian: buat slot/babak, isi 4 pemain per lapangan, lalu simpan.{" "}
@@ -583,6 +619,14 @@ export default async function AdminSessionDetailPage({
                                       );
                                     })}
                                   </div>
+                                  {round.assignments.some((assignment) => assignment.court_no === courtNo) && (
+                                    <Link
+                                      href={`/admin/sessions/${session.id}?round=${round.id}&court=${courtNo}#catat-match`}
+                                      className="mt-2 inline-flex items-center gap-1 text-[9px] font-bold text-neon hover:underline"
+                                    >
+                                      Catat hasil game ini →
+                                    </Link>
+                                  )}
                                 </div>
                               ),
                             )}
@@ -851,13 +895,19 @@ export default async function AdminSessionDetailPage({
           <section id="catat-match" className="surface scroll-mt-24 p-5">
             <div className="mb-4 flex items-center gap-2">
               <PlayCircle className="size-4 text-neon" />
-              <h2 className="text-sm font-bold uppercase tracking-wider text-white">Catat match</h2>
+              <h2 className="text-sm font-bold uppercase tracking-wider text-white">Catat hasil game</h2>
             </div>
+            <p className="mb-3 text-[10px] leading-relaxed text-zinc-600">
+              Klik <span className="text-zinc-400">Catat hasil game ini</span> di board game agar 4 pemain dan
+              lapangan terisi otomatis.
+            </p>
             <RecordMatchForm
               sessionId={session.id}
               players={matchPlayers}
               courts={session.court_count}
               allowCasual
+              defaultPlayers={prefillPlayers.length === 4 ? prefillPlayers : undefined}
+              defaultCourtNo={prefillCourtNo}
             />
           </section>
 

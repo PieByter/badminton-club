@@ -766,8 +766,8 @@ for (const [roundId, groups] of [
 }
 
 const insertMatch = db.prepare(
-  `INSERT INTO matches (session_id, tournament_id, format, court_no, ranked, team1_score, team2_score, winner_team, note, played_at, created_by)
-   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  `INSERT INTO matches (session_id, tournament_id, format, court_no, ranked, sets, team1_score, team2_score, winner_team, note, played_at, created_by)
+   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 );
 const insertMatchPlayer = db.prepare(
   `INSERT INTO match_players (match_id, user_id, team, mmr_before, mmr_after, delta, points_awarded)
@@ -787,6 +787,7 @@ function recordMatch({
   tournamentId = null,
   courtNo = null,
   ranked = true,
+  sets = [],
   note = "",
 }) {
   const winnerTeam = score1 > score2 ? 1 : 2;
@@ -821,6 +822,7 @@ function recordMatch({
       format,
       courtNo,
       ranked ? 1 : 0,
+      sets.length > 0 ? JSON.stringify(sets) : "",
       score1,
       score2,
       winnerTeam,

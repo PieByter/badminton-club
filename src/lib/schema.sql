@@ -281,6 +281,7 @@ CREATE TABLE IF NOT EXISTS matches (
   format TEXT NOT NULL CHECK (format IN ('singles', 'doubles')),
   court_no INTEGER,
   ranked INTEGER NOT NULL DEFAULT 1,
+  sets TEXT NOT NULL DEFAULT '',
   team1_score INTEGER NOT NULL,
   team2_score INTEGER NOT NULL,
   winner_team INTEGER NOT NULL CHECK (winner_team IN (1, 2)),
