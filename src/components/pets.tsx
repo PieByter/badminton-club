@@ -68,6 +68,7 @@ function PetArt({
           backgroundPosition: `-${variant.x}px -${rowY}px`,
           "--pet-start-x": `-${variant.x}px`,
           transform: `scale(${scale})${flip}`,
+          filter: variant.filter,
         } as CSSProperties
       }
       aria-hidden="true"

@@ -1,5 +1,5 @@
 export type PetVariant =
-  | { kind: "sheet"; name: string; x: number; y: number }
+  | { kind: "sheet"; name: string; x: number; y: number; filter?: string }
   | { kind: "image"; name: string; src: string };
 
 export type PetSpecies = {
@@ -147,9 +147,27 @@ export const PETS = {
     description: "4 varian mouse: brown mouse, field mouse, dark mouse, dan night mouse.",
     variants: [
       { kind: "sheet", name: "Brown Mouse", x: 0, y: 48 },
-      { kind: "sheet", name: "Field Mouse", x: 64, y: 48 },
-      { kind: "sheet", name: "Dark Mouse", x: 128, y: 48 },
-      { kind: "sheet", name: "Night Mouse", x: 192, y: 48 },
+      {
+        kind: "sheet",
+        name: "Field Mouse",
+        x: 0,
+        y: 48,
+        filter: "hue-rotate(18deg) saturate(0.7) brightness(1.08)",
+      },
+      {
+        kind: "sheet",
+        name: "Dark Mouse",
+        x: 0,
+        y: 48,
+        filter: "grayscale(1) brightness(0.55)",
+      },
+      {
+        kind: "sheet",
+        name: "Night Mouse",
+        x: 0,
+        y: 48,
+        filter: "hue-rotate(195deg) saturate(0.8) brightness(0.7)",
+      },
     ],
   },
   bear: {
