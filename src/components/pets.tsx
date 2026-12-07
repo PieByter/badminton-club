@@ -56,9 +56,8 @@ function PetArt({
 
   // Pakai side-view untuk semua tampilan. Front-view di sheet beberapa hewan
   // cuma berupa kepala/idle frame (mouse, snake), jadi terlihat rusak di
-  // ukuran kecil. Side-view selalu menampilkan badan penuh.
+  // ukuran kecil. Side-view selalu menampilkan badan penuh dan menghadap kanan.
   const rowY = variant.y;
-  const flip = pose === "side" ? " scaleX(-1)" : "";
 
   return (
     <span
@@ -68,7 +67,7 @@ function PetArt({
           backgroundImage: "url(/pets/tth-animals.png)",
           backgroundPosition: `-${variant.x}px -${rowY}px`,
           "--pet-start-x": `-${variant.x}px`,
-          transform: `scale(${scale})${flip}`,
+          transform: `scale(${scale})`,
           filter: variant.filter,
         } as CSSProperties
       }
