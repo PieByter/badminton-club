@@ -32,7 +32,7 @@ export function PetShopPreview({
               aria-label={`Preview varian ${variant.name}`}
               aria-pressed={index === activeIndex}
               className={cn(
-                "rounded-full border p-0.5 transition",
+                "rounded-full border p-1 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon/60",
                 index === activeIndex
                   ? "border-neon bg-neon/15 shadow-[0_0_10px_rgba(201,255,74,0.18)]"
                   : "border-white/10 bg-black/40 hover:border-white/30 hover:bg-white/10",
