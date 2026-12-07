@@ -712,6 +712,59 @@ for (const [courtIndex, players] of [
   });
 }
 
+const insertRound = db.prepare(
+  `INSERT INTO session_rounds (session_id, round_no, label, start_time, end_time, created_at, created_by)
+   VALUES (?, ?, ?, ?, ?, ?, ?)`,
+);
+const insertRoundAssignment = db.prepare(
+  `INSERT INTO session_round_assignments (round_id, court_no, slot, user_id)
+   VALUES (?, ?, ?, ?)`,
+);
+const roundOne = Number(
+  insertRound.run(
+    sessionA,
+    1,
+    "Babak 1 · pemanasan",
+    "19:00",
+    "20:00",
+    stamp(dateOffset(-14), "18:50:00"),
+    adminId,
+  ).lastInsertRowid,
+);
+const roundTwo = Number(
+  insertRound.run(
+    sessionA,
+    2,
+    "Babak 2 · gantian",
+    "20:00",
+    "21:00",
+    stamp(dateOffset(-14), "18:50:00"),
+    adminId,
+  ).lastInsertRowid,
+);
+for (const [roundId, groups] of [
+  [
+    roundOne,
+    [
+      ["budi", "rizky", "andi", "dimas"],
+      ["kevin", "fajar", "michael", "yoga"],
+    ],
+  ],
+  [
+    roundTwo,
+    [
+      ["siti", "putri", "budi", "andi"],
+      ["rizky", "dimas", "kevin", "fajar"],
+    ],
+  ],
+]) {
+  groups.forEach((players, courtIndex) => {
+    players.forEach((handle, slotIndex) => {
+      insertRoundAssignment.run(roundId, courtIndex + 1, slotIndex + 1, ids[handle]);
+    });
+  });
+}
+
 const insertMatch = db.prepare(
   `INSERT INTO matches (session_id, tournament_id, format, court_no, ranked, team1_score, team2_score, winner_team, note, played_at, created_by)
    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,

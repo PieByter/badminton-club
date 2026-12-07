@@ -356,6 +356,10 @@ export async function updateSessionAction(_prev: ActionState, formData: FormData
     sessionId,
     data.courtCount ?? 1,
   );
+  db.prepare(
+    `DELETE FROM session_round_assignments
+     WHERE court_no > ? AND round_id IN (SELECT id FROM session_rounds WHERE session_id = ?)`,
+  ).run(data.courtCount ?? 1, sessionId);
 
   revalidatePath("/sessions");
   revalidatePath(`/sessions/${sessionId}`);
@@ -471,6 +475,10 @@ export async function markNoShowAction(formData: FormData) {
     db.prepare(
       "DELETE FROM session_court_assignments WHERE session_id = ? AND user_id = ?",
     ).run(sessionId, userId);
+    db.prepare(
+      `DELETE FROM session_round_assignments
+       WHERE user_id = ? AND round_id IN (SELECT id FROM session_rounds WHERE session_id = ?)`,
+    ).run(userId, sessionId);
 
     if (session.no_show_fine > 0) {
       const existing = db
@@ -687,6 +695,10 @@ export async function changeSessionCourtCountAction(formData: FormData) {
         sessionId,
         nextCount,
       );
+      db.prepare(
+        `DELETE FROM session_round_assignments
+         WHERE court_no > ? AND round_id IN (SELECT id FROM session_rounds WHERE session_id = ?)`,
+      ).run(nextCount, sessionId);
     }
   });
 
@@ -697,6 +709,113 @@ export async function changeSessionCourtCountAction(formData: FormData) {
       delta === 1 ? `Lapangan ${nextCount} ditambahkan` : `Lapangan dikurangi ke ${nextCount}`,
     )}`,
   );
+}
+
+export async function createSessionRoundAction(formData: FormData) {
+  const admin = await requireAdmin();
+  const sessionId = Number(formData.get("sessionId"));
+  const label = String(formData.get("label") ?? "").trim().slice(0, 60);
+  const startTime = String(formData.get("startTime") ?? "").trim();
+  const endTime = String(formData.get("endTime") ?? "").trim();
+
+  const session = db
+    .prepare("SELECT id FROM play_sessions WHERE id = ?")
+    .get(sessionId) as { id: number } | undefined;
+  if (!session) redirect("/admin/sessions?error=Sesi+tidak+ditemukan");
+
+  const timePattern = /^\d{2}:\d{2}$/;
+  if ((startTime && !timePattern.test(startTime)) || (endTime && !timePattern.test(endTime))) {
+    redirect(`/admin/sessions/${sessionId}?error=Format+jam+babak+tidak+valid`);
+  }
+  if (startTime && endTime && startTime >= endTime) {
+    redirect(`/admin/sessions/${sessionId}?error=Jam+selesai+babak+harus+setelah+jam+mulai`);
+  }
+
+  const last = db
+    .prepare("SELECT COALESCE(MAX(round_no), 0) AS last_no FROM session_rounds WHERE session_id = ?")
+    .get(sessionId) as { last_no: number };
+  const roundNo = last.last_no + 1;
+
+  db.prepare(
+    `INSERT INTO session_rounds (session_id, round_no, label, start_time, end_time, created_by)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+  ).run(sessionId, roundNo, label || `Babak ${roundNo}`, startTime, endTime, admin.id);
+
+  revalidatePath(`/admin/sessions/${sessionId}`);
+  revalidatePath(`/sessions/${sessionId}`);
+  redirect(`/admin/sessions/${sessionId}?ok=${encodeURIComponent(`Babak ${roundNo} ditambahkan`)}`);
+}
+
+export async function deleteSessionRoundAction(formData: FormData) {
+  await requireAdmin();
+  const sessionId = Number(formData.get("sessionId"));
+  const roundId = Number(formData.get("roundId"));
+  db.prepare("DELETE FROM session_rounds WHERE id = ? AND session_id = ?").run(roundId, sessionId);
+  revalidatePath(`/admin/sessions/${sessionId}`);
+  revalidatePath(`/sessions/${sessionId}`);
+  redirect(`/admin/sessions/${sessionId}?ok=Babak+dihapus`);
+}
+
+export async function saveSessionRoundAssignmentsAction(formData: FormData) {
+  await requireAdmin();
+  const sessionId = Number(formData.get("sessionId"));
+  const roundId = Number(formData.get("roundId"));
+
+  const round = db
+    .prepare(
+      `SELECT r.id, ps.court_count
+       FROM session_rounds r
+       JOIN play_sessions ps ON ps.id = r.session_id
+       WHERE r.id = ? AND r.session_id = ?`,
+    )
+    .get(roundId, sessionId) as { id: number; court_count: number } | undefined;
+  if (!round) redirect(`/admin/sessions/${sessionId}?error=Babak+tidak+ditemukan`);
+
+  const eligibleRows = db
+    .prepare(
+      "SELECT user_id FROM session_players WHERE session_id = ? AND status IN ('joined', 'attended')",
+    )
+    .all(sessionId) as unknown as { user_id: number }[];
+  const eligible = new Set(eligibleRows.map((row) => row.user_id));
+
+  const assignments: Array<{ courtNo: number; slot: number; userId: number }> = [];
+  const used = new Set<number>();
+
+  for (let courtNo = 1; courtNo <= round.court_count; courtNo += 1) {
+    for (let slot = 1; slot <= 4; slot += 1) {
+      const raw = String(
+        formData.get(`round-${roundId}-court-${courtNo}-slot-${slot}`) ?? "",
+      ).trim();
+      if (!raw) continue;
+      const userId = Number(raw);
+      if (!Number.isInteger(userId) || !eligible.has(userId)) {
+        redirect(
+          `/admin/sessions/${sessionId}?error=${encodeURIComponent("Pemain rotasi harus peserta sesi yang terdaftar/hadir")}`,
+        );
+      }
+      if (used.has(userId)) {
+        redirect(
+          `/admin/sessions/${sessionId}?error=${encodeURIComponent("Satu pemain hanya boleh muncul sekali dalam satu babak")}`,
+        );
+      }
+      used.add(userId);
+      assignments.push({ courtNo, slot, userId });
+    }
+  }
+
+  transaction(() => {
+    db.prepare("DELETE FROM session_round_assignments WHERE round_id = ?").run(roundId);
+    for (const assignment of assignments) {
+      db.prepare(
+        `INSERT INTO session_round_assignments (round_id, court_no, slot, user_id)
+         VALUES (?, ?, ?, ?)`,
+      ).run(roundId, assignment.courtNo, assignment.slot, assignment.userId);
+    }
+  });
+
+  revalidatePath(`/admin/sessions/${sessionId}`);
+  revalidatePath(`/sessions/${sessionId}`);
+  redirect(`/admin/sessions/${sessionId}?ok=Rotasi+babak+disimpan`);
 }
 
 const expenseSchema = z.object({

@@ -30,6 +30,7 @@ import {
   getSessionCourtAssignments,
   getSessionExpenses,
   getSessionMatches,
+  getSessionRounds,
   getUserSessionFine,
 } from "@/lib/queries";
 import { FINE_STATUS_LABELS } from "@/lib/fines";
@@ -62,6 +63,7 @@ export default async function SessionDetailPage({
   const joinedPlayers = session.players.filter((p) => p.status === "joined" || p.status === "attended");
   const petCosmetics = getEquippedCosmeticsForUsers(joinedPlayers.map((player) => player.id));
   const courtAssignments = getSessionCourtAssignments(session.id);
+  const rounds = getSessionRounds(session.id);
   const petRacers = joinedPlayers.map((player) => ({
     id: player.id,
     name: player.name,
@@ -158,49 +160,108 @@ export default async function SessionDetailPage({
 
       <PetJungle racers={petRacers} sessionTitle={session.title} />
 
-      {courtAssignments.length > 0 && (
+      {(rounds.length > 0 || courtAssignments.length > 0) && (
         <section className="surface p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <LayoutGrid className="size-4 text-neon" />
-              <h2 className="text-sm font-bold uppercase tracking-wider text-white">Pembagian lapangan</h2>
+              <h2 className="text-sm font-bold uppercase tracking-wider text-white">
+                {rounds.length > 0 ? "Rotasi lapangan" : "Pembagian lapangan"}
+              </h2>
             </div>
-            <span className="text-xs text-zinc-500">{session.court_count} lapangan</span>
+            <span className="text-xs text-zinc-500">
+              {rounds.length > 0 ? `${rounds.length} babak · ${session.court_count} lapangan` : `${session.court_count} lapangan`}
+            </span>
           </div>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {Array.from({ length: session.court_count }, (_, index) => index + 1).map((courtNo) => {
-              const players = courtAssignments.filter((assignment) => assignment.court_no === courtNo);
-              return (
-                <div key={courtNo} className="rounded-xl border border-white/5 bg-white/[0.03] p-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-zinc-400">
-                      Lapangan {courtNo}
-                    </p>
-                    <span className="text-[9px] text-zinc-600">{players.length}/4</span>
+
+          {rounds.length > 0 ? (
+            <div className="mt-4 space-y-3">
+              {rounds.map((round) => (
+                <div key={round.id} className="rounded-xl border border-white/5 bg-white/[0.03] p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-full bg-white/5 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-zinc-400">
+                        Babak {round.round_no}
+                      </span>
+                      <p className="text-xs font-semibold text-white">{round.label || `Babak ${round.round_no}`}</p>
+                      {(round.start_time || round.end_time) && (
+                        <span className="text-[10px] text-zinc-500">
+                          {round.start_time || "—"}–{round.end_time || "—"}
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-[9px] text-zinc-600">{round.assignments.length} pemain</span>
                   </div>
-                  <div className="mt-2 space-y-1.5">
-                    {players.length > 0 ? (
-                      players.map((player) => (
-                        <Link
-                          key={player.id}
-                          href={`/players/${player.user_id}`}
-                          className="flex items-center gap-2 rounded-lg bg-black/20 px-2 py-1.5 text-xs text-zinc-300 transition hover:text-neon"
-                        >
-                          <Avatar name={player.user_name} color={player.avatar_color} size="xs" />
-                          <span className="min-w-0 flex-1 truncate font-semibold">{player.user_name}</span>
-                          <span className="font-mono text-[9px] text-zinc-600">{player.mmr}</span>
-                        </Link>
-                      ))
-                    ) : (
-                      <p className="rounded-lg border border-dashed border-white/5 py-3 text-center text-[10px] text-zinc-600">
-                        Belum diisi
-                      </p>
-                    )}
+                  <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                    {Array.from({ length: session.court_count }, (_, index) => index + 1).map((courtNo) => {
+                      const players = round.assignments.filter((assignment) => assignment.court_no === courtNo);
+                      return (
+                        <div key={courtNo} className="rounded-lg bg-black/20 p-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-zinc-500">
+                              Lapangan {courtNo}
+                            </p>
+                            <span className="text-[8px] text-zinc-600">{players.length}/4</span>
+                          </div>
+                          <div className="mt-1.5 space-y-1">
+                            {players.length > 0 ? (
+                              players.map((player) => (
+                                <Link
+                                  key={player.id}
+                                  href={`/players/${player.user_id}`}
+                                  className="flex items-center gap-1.5 rounded-md px-1 py-0.5 text-[10px] text-zinc-300 transition hover:text-neon"
+                                >
+                                  <Avatar name={player.user_name} color={player.avatar_color} size="xs" />
+                                  <span className="min-w-0 flex-1 truncate">{player.user_name}</span>
+                                </Link>
+                              ))
+                            ) : (
+                              <p className="py-1 text-[9px] text-zinc-700">Belum diisi</p>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
-              );
-            })}
-          </div>
+              ))}
+            </div>
+          ) : (
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {Array.from({ length: session.court_count }, (_, index) => index + 1).map((courtNo) => {
+                const players = courtAssignments.filter((assignment) => assignment.court_no === courtNo);
+                return (
+                  <div key={courtNo} className="rounded-xl border border-white/5 bg-white/[0.03] p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-zinc-400">
+                        Lapangan {courtNo}
+                      </p>
+                      <span className="text-[9px] text-zinc-600">{players.length}/4</span>
+                    </div>
+                    <div className="mt-2 space-y-1.5">
+                      {players.length > 0 ? (
+                        players.map((player) => (
+                          <Link
+                            key={player.id}
+                            href={`/players/${player.user_id}`}
+                            className="flex items-center gap-2 rounded-lg bg-black/20 px-2 py-1.5 text-xs text-zinc-300 transition hover:text-neon"
+                          >
+                            <Avatar name={player.user_name} color={player.avatar_color} size="xs" />
+                            <span className="min-w-0 flex-1 truncate font-semibold">{player.user_name}</span>
+                            <span className="font-mono text-[9px] text-zinc-600">{player.mmr}</span>
+                          </Link>
+                        ))
+                      ) : (
+                        <p className="rounded-lg border border-dashed border-white/5 py-3 text-center text-[10px] text-zinc-600">
+                          Belum diisi
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </section>
       )}
 

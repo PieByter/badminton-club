@@ -86,6 +86,28 @@ CREATE TABLE IF NOT EXISTS session_court_assignments (
   UNIQUE (session_id, user_id)
 );
 
+CREATE TABLE IF NOT EXISTS session_rounds (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  session_id INTEGER NOT NULL REFERENCES play_sessions(id) ON DELETE CASCADE,
+  round_no INTEGER NOT NULL,
+  label TEXT NOT NULL DEFAULT '',
+  start_time TEXT NOT NULL DEFAULT '',
+  end_time TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  created_by INTEGER REFERENCES users(id),
+  UNIQUE (session_id, round_no)
+);
+
+CREATE TABLE IF NOT EXISTS session_round_assignments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  round_id INTEGER NOT NULL REFERENCES session_rounds(id) ON DELETE CASCADE,
+  court_no INTEGER NOT NULL,
+  slot INTEGER NOT NULL CHECK (slot BETWEEN 1 AND 4),
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  UNIQUE (round_id, court_no, slot),
+  UNIQUE (round_id, user_id)
+);
+
 CREATE TABLE IF NOT EXISTS session_expenses (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   session_id INTEGER NOT NULL REFERENCES play_sessions(id) ON DELETE CASCADE,
@@ -338,6 +360,8 @@ CREATE INDEX IF NOT EXISTS idx_session_fines_session ON session_fines(session_id
 CREATE INDEX IF NOT EXISTS idx_session_fines_user ON session_fines(user_id);
 CREATE INDEX IF NOT EXISTS idx_session_fines_status ON session_fines(status);
 CREATE INDEX IF NOT EXISTS idx_session_courts_session ON session_court_assignments(session_id);
+CREATE INDEX IF NOT EXISTS idx_session_rounds_session ON session_rounds(session_id);
+CREATE INDEX IF NOT EXISTS idx_session_round_assignments_round ON session_round_assignments(round_id);
 CREATE INDEX IF NOT EXISTS idx_match_players_match ON match_players(match_id);
 CREATE INDEX IF NOT EXISTS idx_match_players_user ON match_players(user_id);
 CREATE INDEX IF NOT EXISTS idx_points_ledger_user ON points_ledger(user_id);

@@ -73,6 +73,10 @@ export async function leaveSessionAction(formData: FormData) {
     db.prepare(
       "DELETE FROM session_court_assignments WHERE session_id = ? AND user_id = ?",
     ).run(sessionId, user.id);
+    db.prepare(
+      `DELETE FROM session_round_assignments
+       WHERE user_id = ? AND round_id IN (SELECT id FROM session_rounds WHERE session_id = ?)`,
+    ).run(user.id, sessionId);
 
     if (row.status === "joined" || row.status === "attended") {
       const next = db

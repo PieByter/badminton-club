@@ -76,6 +76,27 @@ export type SessionCourtAssignment = {
   mmr: number;
 };
 
+export type SessionRoundAssignment = {
+  id: number;
+  round_id: number;
+  court_no: number;
+  slot: number;
+  user_id: number;
+  user_name: string;
+  avatar_color: string;
+  mmr: number;
+};
+
+export type SessionRound = {
+  id: number;
+  session_id: number;
+  round_no: number;
+  label: string;
+  start_time: string;
+  end_time: string;
+  assignments: SessionRoundAssignment[];
+};
+
 export type SessionFine = {
   id: number;
   session_id: number;
@@ -1066,6 +1087,36 @@ export function getSessionCourtAssignments(sessionId: number): SessionCourtAssig
        ORDER BY ca.court_no ASC, ca.slot ASC`,
     )
     .all(sessionId) as unknown as SessionCourtAssignment[];
+}
+
+export function getSessionRounds(sessionId: number): SessionRound[] {
+  const rounds = db
+    .prepare(
+      `SELECT id, session_id, round_no, label, start_time, end_time
+       FROM session_rounds
+       WHERE session_id = ?
+       ORDER BY round_no ASC`,
+    )
+    .all(sessionId) as unknown as Omit<SessionRound, "assignments">[];
+  if (rounds.length === 0) return [];
+
+  const roundIds = rounds.map((round) => round.id);
+  const placeholders = roundIds.map(() => "?").join(",");
+  const assignments = db
+    .prepare(
+      `SELECT ra.id, ra.round_id, ra.court_no, ra.slot, ra.user_id,
+              u.name AS user_name, u.avatar_color, u.mmr
+       FROM session_round_assignments ra
+       JOIN users u ON u.id = ra.user_id
+       WHERE ra.round_id IN (${placeholders})
+       ORDER BY ra.court_no ASC, ra.slot ASC`,
+    )
+    .all(...roundIds) as unknown as SessionRoundAssignment[];
+
+  return rounds.map((round) => ({
+    ...round,
+    assignments: assignments.filter((assignment) => assignment.round_id === round.id),
+  }));
 }
 
 export function getSessionFines(sessionId: number): SessionFine[] {

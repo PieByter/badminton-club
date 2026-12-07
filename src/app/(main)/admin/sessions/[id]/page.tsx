@@ -16,6 +16,7 @@ import {
   PlayCircle,
   Plus,
   ReceiptText,
+  RefreshCw,
   Settings2,
   ShieldCheck,
   Swords,
@@ -33,12 +34,15 @@ import { Alert, buttonStyles } from "@/components/ui";
 import {
   addSessionGuestAction,
   changeSessionCourtCountAction,
+  createSessionRoundAction,
   deleteSessionExpenseAction,
+  deleteSessionRoundAction,
   logSessionExpenseAction,
   markAttendanceAction,
   markNoShowAction,
   removeSessionGuestAction,
   saveCourtAssignmentsAction,
+  saveSessionRoundAssignmentsAction,
   setSessionFineStatusAction,
   setSessionNoShowFineAction,
   setSessionStatusAction,
@@ -51,6 +55,7 @@ import {
   getSessionFines,
   getSessionGuests,
   getSessionMatches,
+  getSessionRounds,
 } from "@/lib/queries";
 import { FINE_STATUS_LABELS, FINE_STATUS_STYLES } from "@/lib/fines";
 import { LEVEL_LABELS, SESSION_STATUS_LABELS } from "@/lib/tiers";
@@ -96,6 +101,7 @@ export default async function AdminSessionDetailPage({
   const guests = getSessionGuests(session.id);
   const fines = getSessionFines(session.id);
   const courtAssignments = getSessionCourtAssignments(session.id);
+  const rounds = getSessionRounds(session.id);
   const courtAssignmentMap = new Map(
     courtAssignments.map((assignment) => [`${assignment.court_no}-${assignment.slot}`, assignment]),
   );
@@ -400,6 +406,11 @@ export default async function AdminSessionDetailPage({
               </div>
             </div>
 
+            <p className="mt-2 text-[10px] leading-relaxed text-zinc-600">
+              Ini lineup awal/snapshot. Untuk sesi dengan pemain bergantian, gunakan panel{" "}
+              <span className="text-zinc-400">Rotasi babak</span> di bawah.
+            </p>
+
             {joined.length > 0 ? (
               <form action={saveCourtAssignmentsAction} className="mt-4 space-y-3">
                 <input type="hidden" name="sessionId" value={session.id} />
@@ -446,6 +457,134 @@ export default async function AdminSessionDetailPage({
             ) : (
               <p className="mt-4 rounded-xl border border-dashed border-white/10 py-6 text-center text-xs text-zinc-600">
                 Belum ada peserta terdaftar/hadir untuk ditempatkan di lapangan.
+              </p>
+            )}
+          </section>
+
+          <section className="surface p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <RefreshCw className="size-4 text-sky-300" />
+                <h2 className="text-sm font-bold uppercase tracking-wider text-white">Rotasi babak</h2>
+              </div>
+              <span className="text-xs text-zinc-500">{rounds.length} babak</span>
+            </div>
+            <p className="mt-1.5 text-[10px] leading-relaxed text-zinc-600">
+              Untuk sistem gantian: buat babak, isi 4 pemain per lapangan, lalu simpan. Pemain boleh berbeda di setiap babak.
+            </p>
+
+            <form action={createSessionRoundAction} className="mt-3 grid gap-2 rounded-xl border border-white/5 bg-black/20 p-3 sm:grid-cols-[minmax(0,1fr)_6.5rem_6.5rem_auto]">
+              <input type="hidden" name="sessionId" value={session.id} />
+              <div>
+                <label htmlFor="round-label" className="label">Label babak</label>
+                <input id="round-label" name="label" maxLength={60} placeholder="Babak 1 / 19:00–19:40" className="field text-xs" />
+              </div>
+              <div>
+                <label htmlFor="round-start" className="label">Mulai</label>
+                <input id="round-start" name="startTime" type="time" className="field text-xs" />
+              </div>
+              <div>
+                <label htmlFor="round-end" className="label">Selesai</label>
+                <input id="round-end" name="endTime" type="time" className="field text-xs" />
+              </div>
+              <button type="submit" className={buttonStyles.dark}>
+                <Plus className="size-3.5" /> Tambah babak
+              </button>
+            </form>
+
+            {rounds.length > 0 ? (
+              <div className="mt-3 space-y-2">
+                {rounds.map((round, index) => {
+                  const roundMap = new Map(
+                    round.assignments.map((assignment) => [
+                      `${assignment.court_no}-${assignment.slot}`,
+                      assignment,
+                    ]),
+                  );
+                  return (
+                    <details
+                      key={round.id}
+                      open={index === 0}
+                      className="rounded-xl border border-white/5 bg-white/[0.02]"
+                    >
+                      <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-3 py-2.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="rounded-full bg-white/5 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-zinc-400">
+                            Babak {round.round_no}
+                          </span>
+                          <p className="text-xs font-semibold text-white">{round.label || `Babak ${round.round_no}`}</p>
+                          {(round.start_time || round.end_time) && (
+                            <span className="text-[10px] text-zinc-500">
+                              {round.start_time || "—"}–{round.end_time || "—"}
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-[10px] text-zinc-500">{round.assignments.length} pemain</span>
+                      </summary>
+                      <div className="border-t border-white/5 p-3">
+                        <form action={saveSessionRoundAssignmentsAction} className="space-y-3">
+                          <input type="hidden" name="sessionId" value={session.id} />
+                          <input type="hidden" name="roundId" value={round.id} />
+                          <div className="grid gap-3 sm:grid-cols-2">
+                            {Array.from({ length: session.court_count }, (_, courtIndex) => courtIndex + 1).map(
+                              (courtNo) => (
+                                <div key={courtNo} className="rounded-xl border border-white/5 bg-white/[0.03] p-3">
+                                  <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-zinc-400">
+                                    Lapangan {courtNo}
+                                  </p>
+                                  <div className="mt-2 space-y-2">
+                                    {[1, 2, 3, 4].map((slot) => {
+                                      const current = roundMap.get(`${courtNo}-${slot}`);
+                                      return (
+                                        <div key={slot}>
+                                          <label className="mb-1 block text-[9px] font-semibold uppercase tracking-wide text-zinc-600">
+                                            Slot {slot}
+                                          </label>
+                                          <select
+                                            name={`round-${round.id}-court-${courtNo}-slot-${slot}`}
+                                            defaultValue={current?.user_id ?? ""}
+                                            className="field py-2 text-xs"
+                                          >
+                                            <option value="">Kosong</option>
+                                            {joined.map((player) => (
+                                              <option key={player.id} value={player.id}>
+                                                {player.name}
+                                              </option>
+                                            ))}
+                                          </select>
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              ),
+                            )}
+                          </div>
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <button type="submit" className={buttonStyles.primary}>
+                              <Check className="size-3.5" /> Simpan babak
+                            </button>
+                            <p className="text-[10px] text-zinc-600">Satu pemain hanya boleh muncul sekali per babak.</p>
+                          </div>
+                        </form>
+                        <form action={deleteSessionRoundAction} className="mt-2">
+                          <input type="hidden" name="sessionId" value={session.id} />
+                          <input type="hidden" name="roundId" value={round.id} />
+                          <ConfirmSubmit
+                            message={`Hapus ${round.label || `Babak ${round.round_no}`}?`}
+                            className={cn(buttonStyles.danger, "px-3 py-1.5 text-[10px]")}
+                          >
+                            <Trash2 className="size-3" /> Hapus babak
+                          </ConfirmSubmit>
+                        </form>
+                      </div>
+                    </details>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="mt-3 rounded-xl border border-dashed border-white/10 py-6 text-center text-xs text-zinc-600">
+                Belum ada babak. Tambahkan babak pertama untuk mulai mencatat rotasi.
               </p>
             )}
           </section>

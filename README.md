@@ -75,6 +75,7 @@ Isi `TURSO_DATABASE_URL` dan `TURSO_AUTH_TOKEN` di Vercel Project Settings → E
 - **Jadwal main** — lihat sesi terdekat, list pemain yang sudah join, sisa slot, waitlist, alamat lapangan, dan tombol buka Google Maps.
 - **Pemakaian lapangan manual** — admin menandai hadir/tidak hadir peserta terdaftar, menambah walk-in anggota, dan mencatat guest/non-anggota yang ikut main. Guest ikut dihitung saat biaya sesi dibagi.
 - **Pembagian lapangan** — setiap sesi punya jumlah lapangan (1–12). Admin menempatkan 4 pemain per lapangan; pembagian tampil di halaman publik sesi.
+- **Rotasi babak** — untuk sistem gantian, admin bisa membuat beberapa babak (mis. 19:00–20:00, 20:00–21:00), masing-masing berisi 4 pemain per lapangan. Pemain boleh berbeda di setiap babak.
 - **Match casual / skor opsional** — admin bisa mencatat match tanpa MMR. Skor boleh dikosongkan, tidak mengubah MMR/win rate/achievement/poin, dan tetap tercatat di riwayat sesi beserta nomor lapangan.
 - **Denda no-show** — nominal denda per sesi bisa diatur admin. Peserta yang sudah join tapi ditandai tidak hadir otomatis dapat denda; statusnya bisa belum bayar, lunas, atau dibebaskan. Member melihat dendanya di profil dan detail sesi.
 - **Join / leave sesi** — otomatis masuk waitlist saat penuh; slot waitlist naik saat ada yang keluar.
@@ -210,14 +211,18 @@ Seed demo menyertakan 2 guest di sesi Friday Night Smash dan 1 denda no-show Rp2
 
 - Jumlah lapangan diatur per sesi (1–12) saat membuat/mengedit sesi, atau langsung lewat tombol **+ Tambah lapangan** / **−** di panel pembagian lapangan.
 - Di halaman admin sesi, panel **Pembagian lapangan** menyediakan 4 slot pemain untuk tiap lapangan. Satu pemain hanya boleh masuk satu slot; pilihan divalidasi server.
-- Pembagian lapangan tampil di halaman publik sesi.
+- **Pembagian lapangan** adalah lineup awal/snapshot. Untuk sistem gantian (mis. 3 jam 1 lapangan dipakai beberapa kelompok), gunakan panel **Rotasi babak**:
+  - tambah babak dengan label dan jam mulai/selesai,
+  - isi 4 pemain per lapangan untuk babak tersebut,
+  - satu pemain hanya boleh muncul sekali dalam satu babak, tetapi boleh muncul di babak berbeda,
+  - halaman publik sesi menampilkan susunan rotasi per babak.
 - Saat mencatat match, admin bisa memilih **Lapangan 1–N**. Nomor lapangan tampil di kartu hasil match.
 - Toggle **Ranked MMR / Casual**:
   - **Ranked** — skor wajib, MMR/poin/achievement dihitung seperti biasa.
   - **Casual** — skor opsional (boleh dikosongkan), tidak mengubah MMR, win rate, achievement match, atau poin. Match tetap muncul di riwayat sesi dengan badge **Casual**.
 - Match casual tanpa skor akan ditampilkan sebagai **Tanpa skor** dan **Tanpa MMR**.
 
-Seed demo sesi Friday Night Smash punya pembagian 2 lapangan (4 pemain/lapangan) dan satu match casual di lapangan 2 tanpa skor.
+Seed demo sesi Friday Night Smash punya pembagian 2 lapangan (4 pemain/lapangan), 2 babak rotasi dengan pemain berbeda, dan satu match casual di lapangan 2 tanpa skor.
 
 ### Turnamen & template tim
 
