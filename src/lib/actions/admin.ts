@@ -620,7 +620,6 @@ export async function saveCourtAssignmentsAction(formData: FormData) {
     .prepare("SELECT id, court_count FROM play_sessions WHERE id = ?")
     .get(sessionId) as { id: number; court_count: number } | undefined;
   if (!session) redirect("/admin/sessions?error=Sesi+tidak+ditemukan");
-
   const eligibleRows = db
     .prepare(
       "SELECT user_id FROM session_players WHERE session_id = ? AND status IN ('joined', 'attended')",
@@ -664,6 +663,40 @@ export async function saveCourtAssignmentsAction(formData: FormData) {
   revalidatePath(`/admin/sessions/${sessionId}`);
   revalidatePath(`/sessions/${sessionId}`);
   redirect(`/admin/sessions/${sessionId}?ok=Pembagian+lapangan+disimpan`);
+}
+
+export async function changeSessionCourtCountAction(formData: FormData) {
+  await requireAdmin();
+  const sessionId = Number(formData.get("sessionId"));
+  const delta = Number(formData.get("delta"));
+
+  if (delta !== 1 && delta !== -1) {
+    redirect(`/admin/sessions/${sessionId}?error=Perubahan+lapangan+tidak+valid`);
+  }
+
+  const session = db
+    .prepare("SELECT id, court_count FROM play_sessions WHERE id = ?")
+    .get(sessionId) as { id: number; court_count: number } | undefined;
+  if (!session) redirect("/admin/sessions?error=Sesi+tidak+ditemukan");
+
+  const nextCount = Math.min(12, Math.max(1, session.court_count + delta));
+  transaction(() => {
+    db.prepare("UPDATE play_sessions SET court_count = ? WHERE id = ?").run(nextCount, sessionId);
+    if (nextCount < session.court_count) {
+      db.prepare("DELETE FROM session_court_assignments WHERE session_id = ? AND court_no > ?").run(
+        sessionId,
+        nextCount,
+      );
+    }
+  });
+
+  revalidatePath(`/admin/sessions/${sessionId}`);
+  revalidatePath(`/sessions/${sessionId}`);
+  redirect(
+    `/admin/sessions/${sessionId}?ok=${encodeURIComponent(
+      delta === 1 ? `Lapangan ${nextCount} ditambahkan` : `Lapangan dikurangi ke ${nextCount}`,
+    )}`,
+  );
 }
 
 const expenseSchema = z.object({

@@ -10,6 +10,7 @@ import {
   ExternalLink,
   LayoutGrid,
   MapPin,
+  Minus,
   Package,
   Pencil,
   PlayCircle,
@@ -31,6 +32,7 @@ import { MatchRow } from "@/components/match-card";
 import { Alert, buttonStyles } from "@/components/ui";
 import {
   addSessionGuestAction,
+  changeSessionCourtCountAction,
   deleteSessionExpenseAction,
   logSessionExpenseAction,
   markAttendanceAction,
@@ -372,6 +374,30 @@ export default async function AdminSessionDetailPage({
               <span className="text-xs text-zinc-500">
                 {session.court_count} lapangan · 4 pemain/lapangan
               </span>
+              <div className="flex items-center gap-1.5">
+                <form action={changeSessionCourtCountAction}>
+                  <input type="hidden" name="sessionId" value={session.id} />
+                  <input type="hidden" name="delta" value="-1" />
+                  <ConfirmSubmit
+                    message="Kurangi 1 lapangan? Assignment di lapangan terakhir akan dihapus."
+                    disabled={session.court_count <= 1}
+                    className="grid size-7 place-items-center rounded-full border border-white/10 bg-white/5 text-zinc-400 transition hover:bg-white/10 hover:text-white disabled:opacity-40"
+                  >
+                    <Minus className="size-3.5" />
+                  </ConfirmSubmit>
+                </form>
+                <form action={changeSessionCourtCountAction}>
+                  <input type="hidden" name="sessionId" value={session.id} />
+                  <input type="hidden" name="delta" value="1" />
+                  <button
+                    type="submit"
+                    disabled={session.court_count >= 12}
+                    className="inline-flex items-center gap-1 rounded-full border border-neon/30 bg-neon/10 px-2.5 py-1 text-[10px] font-bold text-neon transition hover:bg-neon/15 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <Plus className="size-3" /> Tambah lapangan
+                  </button>
+                </form>
+              </div>
             </div>
 
             {joined.length > 0 ? (

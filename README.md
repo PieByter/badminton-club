@@ -208,7 +208,7 @@ Seed demo menyertakan 2 guest di sesi Friday Night Smash dan 1 denda no-show Rp2
 
 ### Pembagian lapangan & match casual
 
-- Jumlah lapangan diatur per sesi (1–12) saat membuat/mengedit sesi.
+- Jumlah lapangan diatur per sesi (1–12) saat membuat/mengedit sesi, atau langsung lewat tombol **+ Tambah lapangan** / **−** di panel pembagian lapangan.
 - Di halaman admin sesi, panel **Pembagian lapangan** menyediakan 4 slot pemain untuk tiap lapangan. Satu pemain hanya boleh masuk satu slot; pilihan divalidasi server.
 - Pembagian lapangan tampil di halaman publik sesi.
 - Saat mencatat match, admin bisa memilih **Lapangan 1–N**. Nomor lapangan tampil di kartu hasil match.
