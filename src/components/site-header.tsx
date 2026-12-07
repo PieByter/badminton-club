@@ -18,6 +18,7 @@ export async function SiteHeader() {
         frame: equipped.frame?.payload,
         pet: equipped.pet?.payload,
         petName: equipped.pet?.name,
+        petVariant: equipped.pet?.variant,
         streak: streak?.current ?? 0,
       }
     : null;

@@ -6,6 +6,7 @@ import { z } from "zod";
 import { hashPassword, invalidateOtherSessions, requireUser, verifyPassword } from "@/lib/auth";
 import { db, transaction } from "@/lib/db";
 import { awardPoints } from "@/lib/points";
+import { getPet } from "@/lib/pets";
 import { AVATAR_COLOR_KEYS } from "@/lib/tiers";
 import { isInternalPath } from "@/lib/utils";
 import type { ActionState } from "./types";
@@ -185,6 +186,11 @@ function revalidateCosmetics(userId: number) {
   revalidatePath("/", "layout");
 }
 
+function withMessage(path: string, key: "ok" | "error", message: string) {
+  const separator = path.includes("?") ? "&" : "?";
+  return `${path}${separator}${key}=${encodeURIComponent(message)}`;
+}
+
 export async function purchaseCosmeticAction(formData: FormData) {
   const user = await requireUser();
   const rewardId = Number(formData.get("rewardId"));
@@ -259,7 +265,7 @@ export async function equipCosmeticAction(formData: FormData) {
     )
     .get(itemId, user.id) as { id: number; kind: "frame" | "title" | "pet" | "background"; name: string } | undefined;
 
-  if (!item) redirect(`${redirectTo}?error=Item+tidak+ditemukan`);
+  if (!item) redirect(withMessage(redirectTo, "error", "Item tidak ditemukan"));
 
   transaction(() => {
     if (equip) {
@@ -276,7 +282,52 @@ export async function equipCosmeticAction(formData: FormData) {
 
   revalidateCosmetics(user.id);
   redirect(
-    `${redirectTo}?ok=${encodeURIComponent(equip ? `${item.name} dipasang.` : `${item.name} dilepas.`)}`,
+    withMessage(redirectTo, "ok", equip ? `${item.name} dipasang.` : `${item.name} dilepas.`),
+  );
+}
+
+export async function setPetVariantAction(formData: FormData) {
+  const user = await requireUser();
+  const itemId = Number(formData.get("itemId"));
+  const variantRaw = Number(formData.get("variant"));
+  const redirectToRaw = String(formData.get("redirectTo") ?? "/profile");
+  const redirectTo = isInternalPath(redirectToRaw) ? redirectToRaw : "/profile";
+
+  const item = db
+    .prepare(
+      `SELECT ui.id, r.name, r.payload
+       FROM user_items ui
+       JOIN rewards r ON r.id = ui.reward_id
+       WHERE ui.id = ? AND ui.user_id = ? AND r.kind = 'pet'`,
+    )
+    .get(itemId, user.id) as { id: number; name: string; payload: string } | undefined;
+
+  if (!item) redirect(withMessage(redirectTo, "error", "Pet tidak ditemukan"));
+
+  const species = getPet(item.payload);
+  const count = species.variants.length;
+  if (count === 0) redirect(withMessage(redirectTo, "error", "Pet ini tidak punya varian"));
+
+  const variant = Number.isFinite(variantRaw)
+    ? Math.min(Math.max(0, Math.round(variantRaw)), count - 1)
+    : 0;
+
+  transaction(() => {
+    db.prepare(
+      `UPDATE user_items SET equipped = 0
+       WHERE user_id = ?
+         AND reward_id IN (SELECT id FROM rewards WHERE kind = 'pet')`,
+    ).run(user.id);
+    db.prepare("UPDATE user_items SET variant = ?, equipped = 1 WHERE id = ? AND user_id = ?").run(
+      variant,
+      item.id,
+      user.id,
+    );
+  });
+
+  revalidateCosmetics(user.id);
+  redirect(
+    withMessage(redirectTo, "ok", `${item.name}: ${species.variants[variant].name} dipasang.`),
   );
 }
 

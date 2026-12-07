@@ -258,6 +258,7 @@ export type UserItem = {
   user_id: number;
   reward_id: number;
   equipped: number;
+  variant: number;
   acquired_at: string;
   name: string;
   description: string;
@@ -498,7 +499,7 @@ export function getEquippedCosmeticsForUsers(userIds: number[]): Map<number, Equ
   const placeholders = userIds.map(() => "?").join(",");
   const rows = db
     .prepare(
-      `SELECT ui.user_id, r.id, r.name, r.kind, r.payload, r.rarity
+      `SELECT ui.user_id, ui.variant, r.id, r.name, r.kind, r.payload, r.rarity
        FROM user_items ui
        JOIN rewards r ON r.id = ui.reward_id
        WHERE ui.equipped = 1 AND ui.user_id IN (${placeholders})`,
@@ -510,6 +511,7 @@ export function getEquippedCosmeticsForUsers(userIds: number[]): Map<number, Equ
     kind: CosmeticKind;
     payload: string;
     rarity: CosmeticRarity;
+    variant: number;
   }[];
 
   for (const row of rows) {
@@ -519,6 +521,7 @@ export function getEquippedCosmeticsForUsers(userIds: number[]): Map<number, Equ
       name: row.name,
       payload: row.payload,
       rarity: row.rarity,
+      variant: row.variant ?? 0,
     };
     current[row.kind] = item;
     map.set(row.user_id, current);
@@ -714,7 +717,7 @@ export function getAllRedemptions(): Redemption[] {
 export function getUserItems(userId: number): UserItem[] {
   return db
     .prepare(
-      `SELECT ui.id, ui.user_id, ui.reward_id, ui.equipped, ui.acquired_at,
+      `SELECT ui.id, ui.user_id, ui.reward_id, ui.equipped, ui.variant, ui.acquired_at,
               r.name, r.description, r.kind, r.payload, r.rarity, r.cost_points
        FROM user_items ui
        JOIN rewards r ON r.id = ui.reward_id

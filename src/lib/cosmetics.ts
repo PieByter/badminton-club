@@ -6,6 +6,7 @@ export type EquippedItem = {
   name: string;
   payload: string;
   rarity: CosmeticRarity;
+  variant: number;
 };
 
 export type EquippedCosmetics = {

@@ -140,6 +140,7 @@ export default function HomePage() {
                         frameKey={leader.cosmetics?.frame?.payload}
                         petKey={leader.cosmetics?.pet?.payload}
                         petName={leader.cosmetics?.pet?.name}
+                        petVariant={leader.cosmetics?.pet?.variant}
                       />
                       <div>
                         <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Top rank</p>
@@ -316,6 +317,7 @@ export default function HomePage() {
                       frameKey={player.cosmetics?.frame?.payload}
                       petKey={player.cosmetics?.pet?.payload}
                       petName={player.cosmetics?.pet?.name}
+                      petVariant={player.cosmetics?.pet?.variant}
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">

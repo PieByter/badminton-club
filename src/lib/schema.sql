@@ -331,6 +331,7 @@ CREATE TABLE IF NOT EXISTS user_items (
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   reward_id INTEGER NOT NULL REFERENCES rewards(id) ON DELETE CASCADE,
   equipped INTEGER NOT NULL DEFAULT 0,
+  variant INTEGER NOT NULL DEFAULT 0,
   acquired_at TEXT NOT NULL DEFAULT (datetime('now')),
   UNIQUE (user_id, reward_id)
 );

@@ -76,6 +76,7 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
                       frameKey={player.cosmetics?.frame?.payload}
                       petKey={player.cosmetics?.pet?.payload}
                       petName={player.cosmetics?.pet?.name}
+                      petVariant={player.cosmetics?.pet?.variant}
                     />
                     <span
                       className={cn(
@@ -196,6 +197,7 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
                           frameKey={player.cosmetics?.frame?.payload}
                           petKey={player.cosmetics?.pet?.payload}
                           petName={player.cosmetics?.pet?.name}
+                          petVariant={player.cosmetics?.pet?.variant}
                         />
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-1.5">

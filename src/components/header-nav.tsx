@@ -23,6 +23,7 @@ type HeaderUser = Pick<SessionUser, "id" | "name" | "role" | "avatar_color" | "p
   frame?: string;
   pet?: string;
   petName?: string;
+  petVariant?: number;
   streak?: number;
 };
 import { logoutAction } from "@/lib/actions/auth";
@@ -128,6 +129,7 @@ export function HeaderNav({ user }: { user: HeaderUser | null }) {
                 frameKey={user.frame}
                 petKey={user.pet}
                 petName={user.petName}
+                petVariant={user.petVariant}
               />
               <span className="max-w-28 truncate text-sm font-semibold text-white">{user.name.split(" ")[0]}</span>
             </Link>
@@ -205,6 +207,7 @@ export function HeaderNav({ user }: { user: HeaderUser | null }) {
                   frameKey={user.frame}
                   petKey={user.pet}
                   petName={user.petName}
+                  petVariant={user.petVariant}
                 />
                 <span className="min-w-0 flex-1 truncate">{user.name}</span>
                 <span className="text-xs font-bold text-amber-300">{formatPoints(user.points)} poin</span>

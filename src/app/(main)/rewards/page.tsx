@@ -77,7 +77,7 @@ export default async function RewardsPage({
             )}
             {equipped.pet && (
               <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[10px] font-semibold text-zinc-300">
-                <PetSprite pet={equipped.pet.payload} size="sm" interactive seed={user?.name} /> {equipped.pet.name}
+                <PetSprite pet={equipped.pet.payload} size="sm" interactive seed={user?.name} variant={equipped.pet.variant} /> {equipped.pet.name}
               </span>
             )}
             {equipped.background && (
@@ -163,11 +163,16 @@ export default async function RewardsPage({
                             petKey={equipped.pet?.payload}
                             petInteractive
                             petName={equipped.pet?.name}
+                            petVariant={equipped.pet?.variant}
                           />
                         ) : reward.kind === "title" ? (
                           <TitleBadge title={reward.payload} rarity={reward.rarity} className="px-3 py-1 text-xs" />
                         ) : (
-                          <PetShopPreview pet={reward.payload} />
+                          <PetShopPreview
+                            pet={reward.payload}
+                            itemId={ownedItem?.id}
+                            initialVariant={ownedItem?.variant ?? 0}
+                          />
                         )}
                       </div>
                     </>
@@ -210,7 +215,13 @@ export default async function RewardsPage({
                         <input
                           type="hidden"
                           name="redirectTo"
-                          value={reward.kind === "background" ? "/profile" : "/rewards"}
+                          value={
+                            reward.kind === "background"
+                              ? "/profile"
+                              : reward.kind === "pet"
+                                ? "/rewards?kind=pet"
+                                : "/rewards"
+                          }
                         />
                         <input type="hidden" name="equip" value={isEquipped ? "0" : "1"} />
                         <button

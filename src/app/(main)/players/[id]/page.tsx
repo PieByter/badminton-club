@@ -83,6 +83,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
                 petKey={equipped.pet?.payload}
                 petInteractive
                 petName={equipped.pet?.name}
+                petVariant={equipped.pet?.variant}
               />
               <span className={cn("absolute -bottom-2 -right-2 z-10 grid size-10 place-items-center rounded-full border-4 border-panel bg-black text-sm font-extrabold", rank === 1 ? "text-neon" : "text-zinc-300")}>
                 #{rank}

@@ -13,6 +13,7 @@ export type PetRacer = {
   avatarColor: string;
   pet: string | null;
   petName: string | null;
+  petVariant: number;
   isMe: boolean;
 };
 
@@ -279,7 +280,14 @@ export function PetJungle({
                       isWinner && "pet-racer-winner",
                     )}
                   >
-                    <PetSprite pet={racer.pet ?? "🏸"} size="md" pose="side" interactive seed={racer.name} />
+                    <PetSprite
+                      pet={racer.pet ?? "🏸"}
+                      size="md"
+                      pose="side"
+                      interactive
+                      seed={racer.name}
+                      variant={racer.petVariant}
+                    />
                   </div>
                   {place && place <= 3 && (
                     <span className="absolute -right-3 -top-2 text-[10px]">

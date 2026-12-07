@@ -73,6 +73,7 @@ export default async function SessionDetailPage({
     avatarColor: player.avatar_color,
     pet: petCosmetics.get(player.id)?.pet?.payload ?? null,
     petName: petCosmetics.get(player.id)?.pet?.name ?? null,
+    petVariant: petCosmetics.get(player.id)?.pet?.variant ?? 0,
     isMe: player.id === user?.id,
   }));
   const waitlist = session.players.filter((p) => p.status === "waitlist");

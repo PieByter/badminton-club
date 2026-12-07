@@ -26,7 +26,8 @@ import { StreakPanel, StreakPill } from "@/components/streak";
 import { Alert, buttonStyles, PageHeader, StatCard } from "@/components/ui";
 import { buildAchievements, getPlayerProgress } from "@/lib/achievements";
 import { requireUser } from "@/lib/auth";
-import { equipCosmeticAction } from "@/lib/actions/member";
+import { equipCosmeticAction, setPetVariantAction } from "@/lib/actions/member";
+import { getPet } from "@/lib/pets";
 import {
   getEquippedCosmetics,
   getLeaderboard,
@@ -117,6 +118,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
               petKey={equipped.pet?.payload}
               petInteractive
               petName={equipped.pet?.name}
+              petVariant={equipped.pet?.variant}
             />
             <div>
               <div className="flex flex-wrap items-center gap-2">
@@ -198,7 +200,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             <BannerStudio items={backgroundItems} banner={banner} />
           </section>
 
-          <section className="surface p-5">
+          <section id="koleksi" className="surface scroll-mt-24 p-5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Palette className="size-4 text-neon" />
@@ -208,6 +210,10 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                 Toko item
               </Link>
             </div>
+            <p className="mt-1.5 text-[10px] leading-relaxed text-zinc-600">
+              Klik <span className="text-zinc-400">Pakai</span> untuk mengganti jenis pet, atau klik thumbnail skin
+              di bawah item pet untuk langsung memasang & menyimpan variannya tanpa tombol save.
+            </p>
 
             <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
               {(["frame", "title", "pet", "background"] as const).map((kind) => {
@@ -223,6 +229,14 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                         <div className="mt-1">
                           <RarityPill rarity={item.rarity} />
                         </div>
+                        {kind === "pet" && (
+                          <Link
+                            href="#koleksi"
+                            className="mt-1 inline-block text-[9px] font-bold text-neon hover:underline"
+                          >
+                            Ganti skin ↓
+                          </Link>
+                        )}
                       </>
                     ) : (
                       <p className="mt-1.5 text-[10px] leading-tight text-zinc-600">Belum dipasang</p>
@@ -234,47 +248,87 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
 
             {items.length > 0 ? (
               <div className="mt-4 grid gap-2 sm:grid-cols-2">
-                {items.map((item) => (
-                  <div
-                    key={item.id}
-                    className={cn(
-                      "flex items-center gap-2.5 rounded-xl border p-2.5",
-                      item.equipped ? "border-neon/25 bg-neon/[0.04]" : "border-white/5 bg-white/[0.03]",
-                    )}
-                  >
-                    <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-black/30">
-                      {item.kind === "frame" ? (
-                        <FramedAvatar name={user.name} color={user.avatar_color} size="xs" frameKey={item.payload} />
-                      ) : item.kind === "title" ? (
-                        <span className="text-sm">✨</span>
-                      ) : item.kind === "pet" ? (
-                        <PetSprite pet={item.payload} size="sm" interactive seed={user.name} />
-                      ) : (
-                        <span className="text-lg">{getBannerTheme(item.payload).emoji}</span>
+                {items.map((item) => {
+                  const pet = item.kind === "pet" ? getPet(item.payload) : null;
+                  const activeVariant = pet?.variants[item.variant];
+
+                  return (
+                    <div
+                      key={item.id}
+                      className={cn(
+                        "flex flex-col gap-2 rounded-xl border p-2.5",
+                        item.equipped ? "border-neon/25 bg-neon/[0.04]" : "border-white/5 bg-white/[0.03]",
                       )}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-[11px] font-bold text-white">{item.name}</p>
-                      <p className="text-[9px] text-zinc-500">{KIND_LABELS[item.kind]}</p>
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-black/30">
+                          {item.kind === "frame" ? (
+                            <FramedAvatar name={user.name} color={user.avatar_color} size="xs" frameKey={item.payload} />
+                          ) : item.kind === "title" ? (
+                            <span className="text-sm">✨</span>
+                          ) : item.kind === "pet" ? (
+                            <PetSprite pet={item.payload} size="sm" interactive variant={item.variant} />
+                          ) : (
+                            <span className="text-lg">{getBannerTheme(item.payload).emoji}</span>
+                          )}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[11px] font-bold text-white">
+                            {item.name}
+                            {item.equipped && activeVariant ? ` · ${activeVariant.name}` : ""}
+                          </p>
+                          <p className="text-[9px] text-zinc-500">{KIND_LABELS[item.kind]}</p>
+                        </div>
+                        <form action={equipCosmeticAction}>
+                          <input type="hidden" name="itemId" value={item.id} />
+                          <input type="hidden" name="redirectTo" value="/profile" />
+                          <input type="hidden" name="equip" value={item.equipped ? "0" : "1"} />
+                          <button
+                            type="submit"
+                            className={cn(
+                              "rounded-full px-2.5 py-1 text-[9px] font-bold uppercase tracking-wide transition",
+                              item.equipped
+                                ? "bg-white/5 text-zinc-400 hover:bg-white/10"
+                                : "bg-neon/10 text-neon ring-1 ring-neon/20 hover:bg-neon/15",
+                            )}
+                          >
+                            {item.equipped ? "Lepas" : "Pakai"}
+                          </button>
+                        </form>
+                      </div>
+
+                      {pet && pet.variants.length > 0 && (
+                        <div className="rounded-lg border border-white/5 bg-black/20 p-1.5">
+                          <p className="px-1 pb-1 text-[8px] font-bold uppercase tracking-wide text-zinc-600">
+                            Klik skin untuk langsung pakai
+                          </p>
+                          <form action={setPetVariantAction} className="flex flex-wrap items-center gap-1">
+                            <input type="hidden" name="itemId" value={item.id} />
+                            <input type="hidden" name="redirectTo" value="/profile" />
+                            {pet.variants.map((variant, index) => (
+                              <button
+                                key={variant.name}
+                                type="submit"
+                                name="variant"
+                                value={index}
+                                title={variant.name}
+                                aria-label={`Pakai skin ${variant.name}`}
+                                className={cn(
+                                  "rounded-full border p-1 transition",
+                                  item.equipped && item.variant === index
+                                    ? "border-neon bg-neon/15"
+                                    : "border-white/10 bg-black/40 hover:border-white/30",
+                                )}
+                              >
+                                <PetSprite pet={item.payload} variant={index} size="xs" />
+                              </button>
+                            ))}
+                          </form>
+                        </div>
+                      )}
                     </div>
-                    <form action={equipCosmeticAction}>
-                      <input type="hidden" name="itemId" value={item.id} />
-                      <input type="hidden" name="redirectTo" value="/profile" />
-                      <input type="hidden" name="equip" value={item.equipped ? "0" : "1"} />
-                      <button
-                        type="submit"
-                        className={cn(
-                          "rounded-full px-2.5 py-1 text-[9px] font-bold uppercase tracking-wide transition",
-                          item.equipped
-                            ? "bg-white/5 text-zinc-400 hover:bg-white/10"
-                            : "bg-neon/10 text-neon ring-1 ring-neon/20 hover:bg-neon/15",
-                        )}
-                      >
-                        {item.equipped ? "Lepas" : "Pakai"}
-                      </button>
-                    </form>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             ) : (
               <div className="mt-4 rounded-xl border border-dashed border-white/10 p-6 text-center">
