@@ -105,6 +105,7 @@ Isi `TURSO_DATABASE_URL` dan `TURSO_AUTH_TOKEN` di Vercel Project Settings → E
 - **Randomize tim** — pilih pool pemain, jumlah tim, format partai custom, lalu acak dengan snake draft per gender + balancing MMR. Hasil bisa di-reroll sebelum disimpan.
 - **Kelola gender** — admin bisa mengatur gender anggota di halaman Kelola Anggota; pemain juga bisa mengisi sendiri di profil.
 - **Cosmetics** — tambah item digital dengan tipe (frame/title/pet/background), rarity, style/teks/emoji/tema banner, harga poin, dan aktif/nonaktif. Buka **Atur nama & harga** di tiap item untuk mengubah harga/nama; item bawaan memakai nama default yang terkunci, tetapi harganya tetap bisa diubah.
+- **Admin owns all** — akun admin otomatis memiliki semua item cosmetics (termasuk item baru yang dibuat) dan bisa langsung memasangnya dari toko atau profil.
 - **Riwayat pembelian** — semua transaksi kosmetik tercatat otomatis; tidak perlu approval atau pengiriman.
 - **Membership & pembayaran** — verifikasi transfer/QRIS/cash, aktivasi paket otomatis, pantau masa aktif, dan riwayat invoice.
 - **Pencatatan bola & biaya** — catat pemakaian shuttlecock, sewa court, atau biaya lain per sesi; hitung total dan biaya per pemain.

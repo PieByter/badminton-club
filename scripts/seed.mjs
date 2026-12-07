@@ -1516,6 +1516,25 @@ seedPurchase("michael", "Bird", -1);
 seedPurchase("siti", "Net Ninja", -1);
 seedPurchase("yoga", "Net Ninja", -1);
 
+/* Admin memiliki semua cosmetics untuk testing & showcase. */
+db.prepare(
+  `INSERT OR IGNORE INTO user_items (user_id, reward_id, equipped)
+   SELECT ?, id, 0 FROM rewards`,
+).run(adminId);
+
+for (const showcase of ["Galaxy Legend", "Bird", "Black Hole 2D"]) {
+  const reward = rewards.find((item) => item.name === showcase);
+  if (!reward) continue;
+  db.prepare(
+    `UPDATE user_items SET equipped = 0
+     WHERE user_id = ? AND reward_id IN (SELECT id FROM rewards WHERE kind = ?)`,
+  ).run(adminId, reward.kind);
+  db.prepare("UPDATE user_items SET equipped = 1 WHERE user_id = ? AND reward_id = ?").run(
+    adminId,
+    rewardIds.get(showcase),
+  );
+}
+
 /* ---------------------------- memberships ------------------------------- */
 
 const insertPlan = db.prepare(

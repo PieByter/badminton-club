@@ -1127,7 +1127,7 @@ const rewardSchema = z.object({
 });
 
 export async function createRewardAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const parsed = rewardSchema.safeParse({
     name: formData.get("name"),
     description: formData.get("description"),
@@ -1155,15 +1155,23 @@ export async function createRewardAction(_prev: ActionState, formData: FormData)
     return { error: "Pilih tema background yang valid" };
   }
 
-  db.prepare(
-    "INSERT INTO rewards (name, description, kind, payload, rarity, cost_points) VALUES (?, ?, ?, ?, ?, ?)",
-  ).run(
-    getDefaultRewardName(data.kind, data.payload) ?? data.name,
-    data.description ?? "",
-    data.kind,
-    data.payload,
-    data.rarity,
-    data.costPoints,
+  const result = db
+    .prepare(
+      "INSERT INTO rewards (name, description, kind, payload, rarity, cost_points) VALUES (?, ?, ?, ?, ?, ?)",
+    )
+    .run(
+      getDefaultRewardName(data.kind, data.payload) ?? data.name,
+      data.description ?? "",
+      data.kind,
+      data.payload,
+      data.rarity,
+      data.costPoints,
+    );
+
+  // Admin otomatis memiliki setiap cosmetic yang dibuat.
+  db.prepare("INSERT OR IGNORE INTO user_items (user_id, reward_id, equipped) VALUES (?, ?, 0)").run(
+    admin.id,
+    Number(result.lastInsertRowid),
   );
 
   revalidatePath("/admin/rewards");
