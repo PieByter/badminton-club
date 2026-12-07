@@ -235,7 +235,8 @@ Seed demo sesi Friday Night Smash punya pembagian 2 lapangan (4 pemain/lapangan)
 Admin bisa membuka **Dashboard game** dari halaman kelola sesi (`/admin/sessions/[id]/dashboard`). Tampilannya:
 
 - kolom per lapangan,
-- kartu **Game 1–N** berisi 4 pemain,
+- strip **Pemain & pet** di atas dashboard (pet bisa diklik),
+- kartu **G1–GN** berisi 4 pemain,
 - status **Sudah dicatat / Belum dicatat / Belum lengkap / Casual**,
 - skor match,
 - delta MMR per pemain (mis. `Budi +6`, `Rizky +8` vs `Andi -8`, `Dimas -6`),

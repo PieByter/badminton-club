@@ -12,8 +12,10 @@ import {
   XCircle,
 } from "lucide-react";
 import { DashboardRefresh } from "@/components/dashboard-refresh";
+import { PetSprite } from "@/components/pets";
 import { EmptyState, PageHeader, buttonStyles } from "@/components/ui";
 import {
+  getEquippedCosmeticsForUsers,
   getSession,
   getSessionCourtAssignments,
   getSessionMatchDetails,
@@ -59,6 +61,15 @@ export default async function GameDashboardPage({
   const rounds = getSessionRounds(session.id);
   const courtAssignments = getSessionCourtAssignments(session.id);
   const matches = getSessionMatchDetails(session.id);
+  const joinedPlayers = session.players.filter(
+    (player) => player.status === "joined" || player.status === "attended",
+  );
+  const cosmetics = getEquippedCosmeticsForUsers(joinedPlayers.map((player) => player.id));
+  const petPlayers = joinedPlayers.map((player) => ({
+    id: player.id,
+    name: player.name,
+    pet: cosmetics.get(player.id)?.pet?.payload ?? null,
+  }));
   const orderedMatches = [...matches].sort(
     (a, b) => a.played_at.localeCompare(b.played_at) || a.id - b.id,
   );
@@ -185,8 +196,31 @@ export default async function GameDashboardPage({
         </div>
       </div>
 
+      {petPlayers.length > 0 && (
+        <section className="surface p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Users className="size-4 text-neon" />
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-zinc-400">Pemain & pet</p>
+            </div>
+            <span className="text-[10px] text-zinc-600">{petPlayers.length} pemain · klik pet untuk aksi</span>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {petPlayers.map((player) => (
+              <div
+                key={player.id}
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/5 bg-black/20 py-0.5 pl-0.5 pr-2.5"
+              >
+                <PetSprite pet={player.pet ?? "🏸"} size="sm" interactive />
+                <span className="text-[10px] font-semibold text-zinc-300">{player.name}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {games.length > 0 ? (
-        <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {courts.map((courtNo) => {
             const courtGames = games.filter((game) => game.courtNo === courtNo);
             return (
@@ -265,7 +299,12 @@ function GameCard({ game, sessionId }: { game: GameEntry; sessionId: number }) {
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-zinc-400">Game {game.gameNo}</p>
+          <p
+            title={`Game ${game.gameNo}`}
+            className="text-[11px] font-black uppercase tracking-[0.12em] text-white"
+          >
+            G{game.gameNo}
+          </p>
           <p className="mt-0.5 truncate text-[9px] text-zinc-600">
             {game.roundLabel}
             {game.timeLabel ? ` · ${game.timeLabel}` : ""}
@@ -358,21 +397,21 @@ function PlayerDelta({
   return (
     <div className="flex items-center justify-between gap-2 text-[10px]">
       <span className="truncate text-zinc-300">{player.name}</span>
-      <span
-        className={cn(
-          "shrink-0 font-mono font-bold",
-          !ranked
-            ? "text-zinc-600"
-            : player.delta > 0
+      {ranked && (
+        <span
+          className={cn(
+            "shrink-0 font-mono font-bold",
+            player.delta > 0
               ? "text-emerald-400"
               : player.delta < 0
                 ? "text-rose-400"
                 : "text-zinc-500",
-        )}
-      >
-        {!ranked ? "—" : `${player.delta >= 0 ? "+" : ""}${player.delta}`}
-        {ranked && <span className="ml-0.5 text-[7px] font-medium text-zinc-600">MMR</span>}
-      </span>
+          )}
+        >
+          {player.delta >= 0 ? "+" : ""}
+          {player.delta}
+        </span>
+      )}
     </div>
   );
 }
