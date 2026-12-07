@@ -82,25 +82,7 @@ export function SiteFooter() {
           >
             CC BY 4.0
           </a>
-          ;{" "}
-          <a
-            href="https://opengameart.org/content/cute-pixel-animals"
-            target="_blank"
-            rel="noreferrer"
-            className="text-zinc-400 underline decoration-white/20 underline-offset-2 transition hover:text-neon"
-          >
-            Cute Pixel Animals
-          </a>{" "}
-          by hoanglam.bk57 (simplepixelart.com), CC BY 4.0;{" "}
-          <a
-            href="https://rainloaf.itch.io/capybara-sprite-sheet"
-            target="_blank"
-            rel="noreferrer"
-            className="text-zinc-400 underline decoration-white/20 underline-offset-2 transition hover:text-neon"
-          >
-            Capybara
-          </a>{" "}
-          by Rainloaf. Dimodifikasi: crop, recolor, scale, dan animasi.
+          . Dimodifikasi: crop, scale, dan animasi.
         </p>
       </div>
     </footer>

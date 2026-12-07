@@ -83,7 +83,7 @@ Isi `TURSO_DATABASE_URL` dan `TURSO_AUTH_TOKEN` di Vercel Project Settings → E
 - **Ranking & MMR** — leaderboard dengan level klub **A1–D2**, statistik match, win rate.
 - **Poin & cosmetics** — kumpulkan poin, beli **frame avatar**, **special title**, **pet animasi**, dan **banner profil**. Item langsung masuk koleksi, otomatis terpasang, dan tampil di header, profil, serta leaderboard.
 - **Banner profil** — seperti banner LinkedIn tapi lebih playful: upload foto sendiri, atur posisi vertikal, lalu timpa dengan animasi **Grass Shadow**, **Black Hole 2D**, **Aurora Drift**, **Sakura Breeze**, **Star Dust**, atau **Retro Grid**.
-- **Pet interaktif** — 17 item pet dengan aturan rarity: bundle lebih dari 3 varian berstatus **legendary** (Bird 11, Cat 5, Dog 6, Snake 9, Mouse 4, Aquatic 6, Critters 8); bundle 3 varian atau kurang berstatus **epic** (Sheep 3, Bear 3, Monkey 3, Capybara 2, Corgi 1); pet statis solo berstatus **uncommon** (Eagle, Penguin, Moose, Mammoth); **Dodo** rare. Satu pembelian per spesies mencakup semua variannya. Di toko, klik thumbnail varian untuk preview besar; klik pet untuk animasi spesial + speech bubble.
+- **Pet interaktif** — hanya pet dengan frame animasi gerak yang dijual: **Bird** (pigeon, flying pigeon, seagull, flying seagull), **Dog** (6 varian), **Snake** (8 varian), **Mouse** (4 varian), **Bear** (3 varian), dan **Sheep** (2 varian). Bundle lebih dari 3 varian berstatus **legendary**, 3 varian atau kurang **epic**. Pet gambar statis tidak dimasukkan karena cuma bisa bob, bukan berjalan. Di toko, klik thumbnail varian untuk preview besar; klik pet untuk animasi spesial + speech bubble.
 - **Pet Jungle Sprint** — di detail sesi, semua pet peserta kumpul di scene hutan, lengkap dengan nama pemain. Bisa mulai lomba lari, reroll pemenang, dan klik pet untuk lihat aksi spesialnya.
 - **Tema website** — 5 pilihan: Court Green, Midnight Blue, Sakura, Cyber Violet, Ember. Ganti lewat ikon palet di header; tersimpan di cookie + profil.
 - **Achievements & session streak** — 27 achievement otomatis dari kehadiran, streak, match, upset, partner unik, dan progress MMR. Api streak membesar tiap milestone 5/10/20/30/50 minggu.
@@ -125,7 +125,7 @@ Isi `TURSO_DATABASE_URL` dan `TURSO_AUTH_TOKEN` di Vercel Project Settings → E
 | --- | --- | --- |
 | Frame avatar | Neon Circuit, Golden Ace, Galaxy Legend | Border gradien + glow di avatar |
 | Special title | Net Ninja, Court Wizard, Smash King | Badge title di kartu pemain & ranking |
-| Pet | 🐦 Bird, 🦅 Eagle, 🦤 Dodo, 🐧 Penguin, 🐱 Cat, 🐶 Dog, 🐕 Corgi, 🐍 Snake, 🐵 Monkey, 🦫 Capybara, 🐭 Mouse, 🐻 Bear, 🐑 Sheep, 🦌 Moose, 🐟 Aquatic, 🐾 Critters, 🦣 Mammoth | Satu item = semua varian spesies; varian tampil otomatis per member, klik untuk animasi spesial |
+| Pet | 🐦 Bird, 🐶 Dog, 🐍 Snake, 🐭 Mouse, 🐻 Bear, 🐑 Sheep | Sprite beranimasi dengan walk/fly/slither cycle; satu item = semua varian spesies |
 | Banner profil | 🌿 Grass Shadow, 🕳️ Black Hole 2D, 🌌 Aurora Drift, 🌸 Sakura Breeze, ✨ Star Dust, 🟪 Retro Grid | Background foto upload + overlay animasi di header profil dan profil publik |
 
 Setiap pemain hanya bisa memakai satu item per slot. Pembelian langsung memotong poin, menambahkan item ke koleksi, dan memasangnya otomatis. Item bisa dilepas/dipasang ulang kapan saja dari halaman Profil.
@@ -362,10 +362,7 @@ scripts/seed.mjs       # data demo
 
 ## Credits aset
 
-- **Pet sprites (Tiny, Tiny Heroes – Animals)** — by **Kacper Woźniak**, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Source: [thkaspar.itch.io/tth-animals](https://thkaspar.itch.io/tth-animals). Dimodifikasi: crop frame 16×16, scale, dan animasi CSS.
-- **Pet sprites (Cute Pixel Animals)** — by **hoanglam.bk57 / simplepixelart.com**, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Source: [OpenGameArt](https://opengameart.org/content/cute-pixel-animals). Dipakai untuk varian cat, parrot, cockatoo, monkey, gorilla, chimpanzee, dan corgi.
-- **Capybara sprite** — by **Rainloaf**, from [Simple Capybara Sprite Sheet](https://rainloaf.itch.io/capybara-sprite-sheet). Dipakai dengan kredit sesuai terms of use; crop dan recolour untuk varian albino.
-- File aset: `public/pets/`; detail di `public/pets/CREDITS.md`.
+- **Pet sprites** — [Tiny, Tiny Heroes – Animals](https://thkaspar.itch.io/tth-animals) by **Kacper Woźniak**, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Dimodifikasi: crop frame 16×16, scale, animasi CSS, dan color filter untuk varian mouse. File: `public/pets/tth-animals.png`; detail di `public/pets/CREDITS.md`.
 
 ## Catatan untuk produksi
 
