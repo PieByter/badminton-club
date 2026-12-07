@@ -5,6 +5,7 @@ import { BannerBackdrop } from "@/components/banner-backdrop";
 import { ConfirmSubmit } from "@/components/confirm-submit";
 import { FramedAvatar, PetBubble, RarityPill, TitleBadge } from "@/components/cosmetics";
 import { PetSprite } from "@/components/pets";
+import { PetShopPreview } from "@/components/pet-shop-preview";
 import { Alert, buttonStyles, EmptyState, PageHeader } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
 import { equipCosmeticAction, purchaseCosmeticAction } from "@/lib/actions/member";
@@ -12,7 +13,6 @@ import { getEquippedCosmetics, getRewards, getUserItems } from "@/lib/queries";
 import { getBannerTheme } from "@/lib/banners";
 import { KIND_LABELS, RARITY_LABELS } from "@/lib/cosmetics";
 import type { CosmeticKind } from "@/lib/cosmetics";
-import { getPet } from "@/lib/pets";
 import { cn, formatPoints } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Cosmetic Shop" };
@@ -167,26 +167,7 @@ export default async function RewardsPage({
                         ) : reward.kind === "title" ? (
                           <TitleBadge title={reward.payload} rarity={reward.rarity} className="px-3 py-1 text-xs" />
                         ) : (
-                          <div className="flex flex-col items-center gap-2">
-                            <PetSprite pet={reward.payload} size="3xl" interactive />
-                            {(() => {
-                              const species = getPet(reward.payload);
-                              if (species.variants.length <= 1) return null;
-                              return (
-                                <div className="flex flex-wrap items-center justify-center gap-1">
-                                  {species.variants.map((variant, index) => (
-                                    <span
-                                      key={variant.name}
-                                      title={variant.name}
-                                      className="rounded-full border border-white/10 bg-black/40 p-0.5"
-                                    >
-                                      <PetSprite pet={reward.payload} variant={index} size="xs" />
-                                    </span>
-                                  ))}
-                                </div>
-                              );
-                            })()}
-                          </div>
+                          <PetShopPreview pet={reward.payload} />
                         )}
                       </div>
                     </>
