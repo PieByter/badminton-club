@@ -735,6 +735,30 @@ html[data-theme="ember"] {
   place-items: center;
 }
 
+.pet-racer-idle {
+  animation-name: pet-racer-idle-patrol;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+@keyframes pet-racer-idle-patrol {
+  0% {
+    transform: translateX(calc(var(--pet-roam, 14px) * -1)) scaleX(1);
+  }
+  45% {
+    transform: translateX(var(--pet-roam, 14px)) scaleX(1);
+  }
+  50% {
+    transform: translateX(var(--pet-roam, 14px)) scaleX(-1);
+  }
+  95% {
+    transform: translateX(calc(var(--pet-roam, 14px) * -1)) scaleX(-1);
+  }
+  100% {
+    transform: translateX(calc(var(--pet-roam, 14px) * -1)) scaleX(1);
+  }
+}
+
 .pet-racer-running {
   animation: pet-racer-bounce 0.36s ease-in-out infinite alternate;
 }
@@ -771,6 +795,7 @@ html[data-theme="ember"] {
   .pet-jungle-vine,
   .pet-jungle-firefly,
   .pet-jungle-bush,
+  .pet-racer-idle,
   .pet-racer-running,
   .pet-racer-winner {
     animation: none !important;

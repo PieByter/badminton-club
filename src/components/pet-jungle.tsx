@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Crown, Flag, Leaf, Play, RotateCcw, Sparkles, Trophy } from "lucide-react";
 import { PetSprite } from "@/components/pets";
 import { buttonStyles } from "@/components/ui";
@@ -66,8 +66,8 @@ function slotFor(index: number, total: number) {
   const row = Math.floor(index / columns);
   const top = rows === 1 ? 50 : 18 + (row / (rows - 1)) * 64;
   return {
-    startLeft: 4 + column * (columns === 1 ? 0 : 6.4),
-    finishLeft: 70 + column * (columns === 1 ? 0 : 7.2),
+    startLeft: 4 + column * (columns === 1 ? 0 : 8.2),
+    finishLeft: 70 + column * (columns === 1 ? 0 : 8),
     top,
   };
 }
@@ -259,7 +259,7 @@ export function PetJungle({
                 transitionDelay: phase === "racing" && result ? `${result.delay}ms` : "0ms",
               }}
             >
-              <div className="flex w-20 flex-col items-center">
+              <div className="flex w-16 flex-col items-center">
                 <span
                   className={cn(
                     "hidden max-w-full truncate text-[9px] font-bold sm:block",
@@ -276,9 +276,19 @@ export function PetJungle({
                   <div
                     className={cn(
                       "pet-racer",
+                      phase === "ready" && "pet-racer-idle",
                       phase === "racing" && "pet-racer-running",
                       isWinner && "pet-racer-winner",
                     )}
+                    style={
+                      phase === "ready"
+                        ? ({
+                            "--pet-roam": `${16 + (index % 3) * 6}px`,
+                            animationDuration: `${4.4 + (index % 4) * 0.65}s`,
+                            animationDelay: `${(index % 6) * -0.7}s`,
+                          } as CSSProperties)
+                        : undefined
+                    }
                   >
                     <PetSprite
                       pet={racer.pet ?? "🏸"}
