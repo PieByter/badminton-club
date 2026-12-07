@@ -14,6 +14,7 @@ export type PetRacer = {
   pet: string | null;
   petName: string | null;
   petVariant: number;
+  flying: boolean;
   isMe: boolean;
 };
 
@@ -59,12 +60,21 @@ const VINES = [
   { left: "93%", height: "36%", delay: "-1.8s" },
 ];
 
-function slotFor(index: number, total: number) {
+function slotFor(racer: PetRacer, racers: PetRacer[]) {
+  const band = racers.filter((item) => item.flying === racer.flying);
+  const index = band.findIndex((item) => item.id === racer.id);
+  const total = band.length;
   const columns = Math.min(COLUMNS, Math.max(1, total));
   const rows = Math.max(1, Math.ceil(total / columns));
   const column = index % columns;
   const row = Math.floor(index / columns);
-  const top = rows === 1 ? 50 : 18 + (row / (rows - 1)) * 64;
+  const top = racer.flying
+    ? rows === 1
+      ? 30
+      : 22 + (row / (rows - 1)) * 16
+    : rows === 1
+      ? 76
+      : 70 + (row / (rows - 1)) * 12;
   return {
     startLeft: 4 + column * (columns === 1 ? 0 : 8.2),
     finishLeft: 70 + column * (columns === 1 ? 0 : 8),
@@ -84,8 +94,19 @@ export function PetJungle({
   const [winnerId, setWinnerId] = useState<number | null>(null);
   const timers = useRef<number[]>([]);
 
-  const rows = Math.max(1, Math.ceil(racers.length / COLUMNS));
-  const sceneHeight = Math.max(260, rows * 60 + 50);
+  const flyingRacers = racers.filter((racer) => racer.flying);
+  const groundRacers = racers.filter((racer) => !racer.flying);
+  const airRows = Math.max(1, Math.ceil(flyingRacers.length / COLUMNS));
+  const groundRows = Math.max(1, Math.ceil(groundRacers.length / COLUMNS));
+  const sceneHeight = Math.max(300, (airRows + groundRows) * 48 + 80);
+  const laneTops = [
+    ...Array.from({ length: flyingRacers.length > 0 ? airRows : 0 }, (_, index) =>
+      airRows === 1 ? 30 : 22 + (index / (airRows - 1)) * 16,
+    ),
+    ...Array.from({ length: groundRacers.length > 0 ? groundRows : 0 }, (_, index) =>
+      groundRows === 1 ? 76 : 70 + (index / (groundRows - 1)) * 12,
+    ),
+  ];
   const winner = racers.find((racer) => racer.id === winnerId) ?? null;
   const resultMap = new Map((results ?? []).map((result) => [result.id, result]));
   const canRace = racers.length >= 2;
@@ -102,8 +123,8 @@ export function PetJungle({
   }
 
   function beginRace() {
-    const generated = racers.map((racer, index) => {
-      const slot = slotFor(index, racers.length);
+    const generated = racers.map((racer) => {
+      const slot = slotFor(racer, racers);
       return {
         id: racer.id,
         duration: 2600 + Math.random() * 2200,
@@ -148,8 +169,8 @@ export function PetJungle({
           </p>
           <h2 className="display mt-1 text-3xl leading-none text-white">Jungle Sprint</h2>
           <p className="mt-1.5 max-w-xl text-xs leading-relaxed text-zinc-400">
-            Semua pet peserta sesi ini kumpul di hutan. Klik pet buat lihat aksinya, lalu mulai lomba lari.
-            {racers.some((racer) => !racer.pet) && " Pemain tanpa pet ikut sebagai Shuttle Rookie."}
+            Semua peserta yang punya pet kumpul di hutan. Burung terbang di udara, hewan darat berjalan di
+            lantai. Klik pet buat lihat aksinya, lalu mulai lomba lari.
           </p>
         </div>
         <div className="flex flex-col items-end gap-2">
@@ -171,7 +192,7 @@ export function PetJungle({
             {phase === "racing" ? "Lomba berjalan..." : phase === "finished" ? "Lomba lagi" : "Mulai lomba"}
           </button>
           {!canRace && (
-            <p className="text-[10px] text-zinc-600">Ajak minimal 2 peserta untuk memulai lomba.</p>
+            <p className="text-[10px] text-zinc-600">Minimal 2 peserta dengan pet untuk memulai lomba.</p>
           )}
         </div>
       </div>
@@ -227,10 +248,9 @@ export function PetJungle({
         ))}
         <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-black/20 to-transparent" />
 
-        {Array.from({ length: rows }, (_, index) => {
-          const top = rows === 1 ? 50 : 18 + (index / (rows - 1)) * 64;
-          return <div key={index} className="pet-jungle-lane" style={{ top: `${top}%` }} />;
-        })}
+        {laneTops.map((top, index) => (
+          <div key={index} className="pet-jungle-lane" style={{ top: `${top}%` }} />
+        ))}
         <div className="pet-jungle-start-line" />
         <div className="pet-jungle-finish-line" />
         <span className="absolute left-3 top-3 z-10 rounded-full border border-white/10 bg-black/35 px-2 py-0.5 text-[8px] font-bold uppercase tracking-[0.2em] text-white/60">
@@ -241,7 +261,7 @@ export function PetJungle({
         </span>
 
         {racers.map((racer, index) => {
-          const slot = slotFor(index, racers.length);
+          const slot = slotFor(racer, racers);
           const result = resultMap.get(racer.id);
           const moving = Boolean(result && (phase === "racing" || phase === "finished"));
           const left = moving && result ? result.finishLeft : slot.startLeft;
@@ -297,6 +317,7 @@ export function PetJungle({
                       interactive
                       seed={racer.name}
                       variant={racer.petVariant}
+                      flying={racer.flying}
                     />
                   </div>
                   {place && place <= 3 && (

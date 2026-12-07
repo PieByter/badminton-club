@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
+  getFlyingVariantIndex,
   getPet,
   petVariantIndex,
   resolvePetKey,
@@ -82,6 +83,7 @@ export function PetSprite({
   pose = "front",
   variant,
   seed,
+  flying = false,
   interactive = false,
   className,
   showLabel = false,
@@ -91,6 +93,7 @@ export function PetSprite({
   pose?: PetPose;
   variant?: number | null;
   seed?: string | number | null;
+  flying?: boolean;
   interactive?: boolean;
   className?: string;
   showLabel?: boolean;
@@ -100,7 +103,9 @@ export function PetSprite({
   const data = getPet(pet);
   const key = resolvePetKey(pet);
   const variants = data.variants;
-  const variantIndex = petVariantIndex(variants.length, seed, variant);
+  const baseVariantIndex = petVariantIndex(variants.length, seed, variant);
+  const variantIndex =
+    flying && key ? getFlyingVariantIndex(key, baseVariantIndex) : baseVariantIndex;
   const chosen = key ? variants[variantIndex] : null;
   const displayName = chosen ? `${data.name} · ${chosen.name}` : data.name;
 

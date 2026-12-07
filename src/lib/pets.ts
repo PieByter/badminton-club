@@ -125,6 +125,26 @@ export const PETS = {
 export type PetKey = keyof typeof PETS;
 export const PET_KEYS = Object.keys(PETS) as PetKey[];
 
+const FLYING_PET_KEYS = new Set<PetKey>(["bird"]);
+
+export function isFlyingPet(value: string | null | undefined): boolean {
+  const key = resolvePetKey(value);
+  return key ? FLYING_PET_KEYS.has(key) : false;
+}
+
+/**
+ * Di Pet Jungle, burung selalu memakai frame terbang walau skin yang dipilih
+ * adalah pigeon/seagull versi jalan.
+ */
+export function getFlyingVariantIndex(key: PetKey, index: number): number {
+  if (key !== "bird") return index;
+  const chosen = PETS.bird.variants[index];
+  if (!chosen) return index;
+  if (chosen.name === "Pigeon") return 1;
+  if (chosen.name === "Seagull") return 3;
+  return index;
+}
+
 /**
  * Payload lama tetap dikenali supaya koleksi member yang sudah terlanjur
  * membeli pet versi sebelumnya tidak hilang setelah katalog dirapikan.

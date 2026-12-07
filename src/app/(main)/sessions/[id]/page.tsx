@@ -20,9 +20,10 @@ import {
 } from "lucide-react";
 import { Avatar } from "@/components/avatar";
 import { MatchRow } from "@/components/match-card";
-import { PetJungle } from "@/components/pet-jungle";
+import { PetJungle, type PetRacer } from "@/components/pet-jungle";
 import { Alert, buttonStyles } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
+import { isFlyingPet } from "@/lib/pets";
 import { joinSessionAction, leaveSessionAction } from "@/lib/actions/member";
 import {
   getEquippedCosmeticsForUsers,
@@ -67,15 +68,22 @@ export default async function SessionDetailPage({
   const rounds = getSessionRounds(session.id);
   const gameNumbers = getGameNumberMap(rounds, session.court_count);
   const totalGames = gameNumbers.size;
-  const petRacers = joinedPlayers.map((player) => ({
-    id: player.id,
-    name: player.name,
-    avatarColor: player.avatar_color,
-    pet: petCosmetics.get(player.id)?.pet?.payload ?? null,
-    petName: petCosmetics.get(player.id)?.pet?.name ?? null,
-    petVariant: petCosmetics.get(player.id)?.pet?.variant ?? 0,
-    isMe: player.id === user?.id,
-  }));
+  const petRacers: PetRacer[] = joinedPlayers.flatMap((player) => {
+    const pet = petCosmetics.get(player.id)?.pet;
+    if (!pet) return [];
+    return [
+      {
+        id: player.id,
+        name: player.name,
+        avatarColor: player.avatar_color,
+        pet: pet.payload,
+        petName: pet.name,
+        petVariant: pet.variant ?? 0,
+        flying: isFlyingPet(pet.payload),
+        isMe: player.id === user?.id,
+      },
+    ];
+  });
   const waitlist = session.players.filter((p) => p.status === "waitlist");
   const myEntry = user ? session.players.find((p) => p.id === user.id) : undefined;
   const myFine = user ? getUserSessionFine(session.id, user.id) : null;
