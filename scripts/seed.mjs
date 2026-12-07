@@ -1332,7 +1332,7 @@ const rewards = [
   },
   {
     name: "Bird",
-    description: "Semua varian burung: pigeon, seagull, parrot, dan cockatoo. Beli sekali, semua varian ikut.",
+    description: "Semua varian burung: pigeon, seagull, parrot, cockatoo, dan eagle. Beli sekali, semua varian ikut.",
     kind: "pet",
     payload: "bird",
     rarity: "common",

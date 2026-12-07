@@ -9,8 +9,9 @@ cropped, scaled, recolored, and/or animated for Smash Club.
 - Source: https://thkaspar.itch.io/tth-animals
 - License: CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
 - File: `tth-animals.png`
-- Used for: bird (pigeon, seagull), dog (husky, black lab, shiba), snake
-  (green python, red cobra, blue cobra).
+- Used for: bird (pigeon, seagull, eagle — eagle is a recolored flying
+  seagull frame), dog (husky, black lab, shiba), snake (green python, red
+  cobra, blue cobra).
 
 Changes: cropped individual 16×16 frames from the original 256×480
 spritesheet, scaled and animated them in CSS, and reused palette variants as

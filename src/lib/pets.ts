@@ -21,12 +21,13 @@ export const PETS = {
     emoji: "🐦",
     special: "Chirp!",
     accent: "#93c5fd",
-    description: "Semua varian burung: pigeon, seagull, parrot, dan cockatoo. Beli sekali, semua varian ikut.",
+    description: "Semua varian burung: pigeon, seagull, parrot, cockatoo, dan eagle. Beli sekali, semua varian ikut.",
     variants: [
       { kind: "sheet", name: "Pigeon", x: 0, y: 240 },
       { kind: "sheet", name: "Seagull", x: 128, y: 240 },
       { kind: "image", name: "Parrot", src: "/pets/cute/parrot.png" },
       { kind: "image", name: "Cockatoo", src: "/pets/cute/cockatoo.png" },
+      { kind: "image", name: "Eagle", src: "/pets/cute/eagle.png" },
     ],
   },
   cat: {
