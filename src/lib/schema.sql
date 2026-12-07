@@ -320,7 +320,7 @@ CREATE TABLE IF NOT EXISTS rewards (
   description TEXT NOT NULL DEFAULT '',
   kind TEXT NOT NULL DEFAULT 'title' CHECK (kind IN ('frame', 'title', 'pet', 'background')),
   payload TEXT NOT NULL DEFAULT '',
-  rarity TEXT NOT NULL DEFAULT 'common' CHECK (rarity IN ('common', 'rare', 'epic', 'legendary')),
+  rarity TEXT NOT NULL DEFAULT 'common' CHECK (rarity IN ('common', 'uncommon', 'rare', 'epic', 'legendary')),
   cost_points INTEGER NOT NULL,
   active INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))

@@ -83,7 +83,7 @@ Isi `TURSO_DATABASE_URL` dan `TURSO_AUTH_TOKEN` di Vercel Project Settings → E
 - **Ranking & MMR** — leaderboard dengan level klub **A1–D2**, statistik match, win rate.
 - **Poin & cosmetics** — kumpulkan poin, beli **frame avatar**, **special title**, **pet animasi**, dan **banner profil**. Item langsung masuk koleksi, otomatis terpasang, dan tampil di header, profil, serta leaderboard.
 - **Banner profil** — seperti banner LinkedIn tapi lebih playful: upload foto sendiri, atur posisi vertikal, lalu timpa dengan animasi **Grass Shadow**, **Black Hole 2D**, **Aurora Drift**, **Sakura Breeze**, **Star Dust**, atau **Retro Grid**.
-- **Pet interaktif** — 6 spesies dengan banyak varian: **Bird** (pigeon, seagull, parrot, cockatoo, eagle), **Cat** (orange, calico, siamese), **Dog** (husky, black lab, shiba, corgi), **Snake** (green python, red cobra, blue cobra), **Monkey** (monkey, gorilla, chimpanzee), dan **Capybara** (brown, albino). Satu pembelian per spesies mencakup semua variannya. Di toko, klik thumbnail varian untuk preview besar; klik pet untuk animasi spesial + speech bubble.
+- **Pet interaktif** — 17 item pet dengan banyak varian: **Bird** (11 varian), **Eagle** (uncommon), **Dodo** (rare), **Penguin** (legendary), **Cat** (5), **Dog** (6), **Corgi** (epic), **Snake** (9), **Monkey** (3), **Capybara** (2), **Mouse** (4), **Bear** (3, legendary), **Sheep** (3, rare), **Moose** (epic), **Aquatic** (6), **Critters** (8), dan **Mammoth** (legendary). Satu pembelian per spesies mencakup semua variannya. Di toko, klik thumbnail varian untuk preview besar; klik pet untuk animasi spesial + speech bubble.
 - **Pet Jungle Sprint** — di detail sesi, semua pet peserta kumpul di scene hutan, lengkap dengan nama pemain. Bisa mulai lomba lari, reroll pemenang, dan klik pet untuk lihat aksi spesialnya.
 - **Tema website** — 5 pilihan: Court Green, Midnight Blue, Sakura, Cyber Violet, Ember. Ganti lewat ikon palet di header; tersimpan di cookie + profil.
 - **Achievements & session streak** — 27 achievement otomatis dari kehadiran, streak, match, upset, partner unik, dan progress MMR. Api streak membesar tiap milestone 5/10/20/30/50 minggu.
@@ -104,7 +104,7 @@ Isi `TURSO_DATABASE_URL` dan `TURSO_AUTH_TOKEN` di Vercel Project Settings → E
 - **Kelola tim** — buat tim, tambah/keluarkan anggota, atur seed, catat hasil team match, lihat klasemen tim.
 - **Randomize tim** — pilih pool pemain, jumlah tim, format partai custom, lalu acak dengan snake draft per gender + balancing MMR. Hasil bisa di-reroll sebelum disimpan.
 - **Kelola gender** — admin bisa mengatur gender anggota di halaman Kelola Anggota; pemain juga bisa mengisi sendiri di profil.
-- **Cosmetics** — CRUD item digital dengan tipe (frame/title/pet/background), rarity, style/teks/emoji/tema banner, harga poin, dan aktif/nonaktif.
+- **Cosmetics** — tambah item digital dengan tipe (frame/title/pet/background), rarity, style/teks/emoji/tema banner, harga poin, dan aktif/nonaktif. Buka **Atur nama & harga** di tiap item untuk mengubah harga/nama; item bawaan memakai nama default yang terkunci, tetapi harganya tetap bisa diubah.
 - **Riwayat pembelian** — semua transaksi kosmetik tercatat otomatis; tidak perlu approval atau pengiriman.
 - **Membership & pembayaran** — verifikasi transfer/QRIS/cash, aktivasi paket otomatis, pantau masa aktif, dan riwayat invoice.
 - **Pencatatan bola & biaya** — catat pemakaian shuttlecock, sewa court, atau biaya lain per sesi; hitung total dan biaya per pemain.
@@ -125,7 +125,7 @@ Isi `TURSO_DATABASE_URL` dan `TURSO_AUTH_TOKEN` di Vercel Project Settings → E
 | --- | --- | --- |
 | Frame avatar | Neon Circuit, Golden Ace, Galaxy Legend | Border gradien + glow di avatar |
 | Special title | Net Ninja, Court Wizard, Smash King | Badge title di kartu pemain & ranking |
-| Pet | 🐦 Bird, 🐱 Cat, 🐶 Dog, 🐍 Snake, 🐵 Monkey, 🦫 Capybara | Satu item = semua varian spesies; varian tampil otomatis per member, klik untuk animasi spesial |
+| Pet | 🐦 Bird, 🦅 Eagle, 🦤 Dodo, 🐧 Penguin, 🐱 Cat, 🐶 Dog, 🐕 Corgi, 🐍 Snake, 🐵 Monkey, 🦫 Capybara, 🐭 Mouse, 🐻 Bear, 🐑 Sheep, 🦌 Moose, 🐟 Aquatic, 🐾 Critters, 🦣 Mammoth | Satu item = semua varian spesies; varian tampil otomatis per member, klik untuk animasi spesial |
 | Banner profil | 🌿 Grass Shadow, 🕳️ Black Hole 2D, 🌌 Aurora Drift, 🌸 Sakura Breeze, ✨ Star Dust, 🟪 Retro Grid | Background foto upload + overlay animasi di header profil dan profil publik |
 
 Setiap pemain hanya bisa memakai satu item per slot. Pembelian langsung memotong poin, menambahkan item ke koleksi, dan memasangnya otomatis. Item bisa dilepas/dipasang ulang kapan saja dari halaman Profil.

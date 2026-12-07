@@ -1,5 +1,5 @@
 export type CosmeticKind = "frame" | "title" | "pet" | "background";
-export type CosmeticRarity = "common" | "rare" | "epic" | "legendary";
+export type CosmeticRarity = "common" | "uncommon" | "rare" | "epic" | "legendary";
 
 export type EquippedItem = {
   id: number;
@@ -24,6 +24,7 @@ export const KIND_LABELS: Record<CosmeticKind, string> = {
 
 export const RARITY_LABELS: Record<CosmeticRarity, string> = {
   common: "Common",
+  uncommon: "Uncommon",
   rare: "Rare",
   epic: "Epic",
   legendary: "Legendary",
@@ -38,6 +39,12 @@ export const RARITY_STYLES: Record<
     text: "text-zinc-300",
     glow: "shadow-[0_0_24px_-8px_rgba(161,161,170,0.4)]",
     dot: "bg-zinc-400",
+  },
+  uncommon: {
+    badge: "border-emerald-400/30 bg-emerald-400/10 text-emerald-300",
+    text: "text-emerald-300",
+    glow: "shadow-[0_0_24px_-8px_rgba(52,211,153,0.45)]",
+    dot: "bg-emerald-400",
   },
   rare: {
     badge: "border-sky-400/30 bg-sky-400/10 text-sky-300",

@@ -7,7 +7,9 @@ import { requireAdmin } from "@/lib/auth";
 import { db, transaction } from "@/lib/db";
 import { isBannerTheme } from "@/lib/banners";
 import { FRAME_KEYS } from "@/lib/cosmetics";
+import type { CosmeticKind } from "@/lib/cosmetics";
 import { isPetKey } from "@/lib/pets";
+import { getDefaultRewardName } from "@/lib/reward-defaults";
 import { countSetWins, serializeMatchSets, type MatchSet } from "@/lib/match-sets";
 import { calculateMmr } from "@/lib/mmr";
 import { awardPoints } from "@/lib/points";
@@ -1120,7 +1122,7 @@ const rewardSchema = z.object({
   description: z.string().trim().max(200).optional(),
   kind: z.enum(["frame", "title", "pet", "background"]),
   payload: z.string().trim().min(1, "Preview item wajib diisi").max(60),
-  rarity: z.enum(["common", "rare", "epic", "legendary"]),
+  rarity: z.enum(["common", "uncommon", "rare", "epic", "legendary"]),
   costPoints: z.coerce.number().int().min(10, "Minimal 10 poin").max(100000),
 });
 
@@ -1155,7 +1157,14 @@ export async function createRewardAction(_prev: ActionState, formData: FormData)
 
   db.prepare(
     "INSERT INTO rewards (name, description, kind, payload, rarity, cost_points) VALUES (?, ?, ?, ?, ?, ?)",
-  ).run(data.name, data.description ?? "", data.kind, data.payload, data.rarity, data.costPoints);
+  ).run(
+    getDefaultRewardName(data.kind, data.payload) ?? data.name,
+    data.description ?? "",
+    data.kind,
+    data.payload,
+    data.rarity,
+    data.costPoints,
+  );
 
   revalidatePath("/admin/rewards");
   revalidatePath("/rewards");
@@ -1169,6 +1178,45 @@ export async function toggleRewardAction(formData: FormData) {
   revalidatePath("/admin/rewards");
   revalidatePath("/rewards");
   redirect("/admin/rewards?ok=Status+item+diperbarui");
+}
+
+const updateRewardSchema = z.object({
+  rewardId: z.coerce.number().int().positive(),
+  name: z.string().trim().min(2, "Nama minimal 2 karakter").max(60),
+  costPoints: z.coerce.number().int().min(0, "Harga tidak boleh negatif").max(100000),
+});
+
+export async function updateRewardAction(formData: FormData) {
+  await requireAdmin();
+  const parsed = updateRewardSchema.safeParse({
+    rewardId: formData.get("rewardId"),
+    name: formData.get("name"),
+    costPoints: formData.get("costPoints"),
+  });
+
+  if (!parsed.success) {
+    redirect(`/admin/rewards?error=${encodeURIComponent(parsed.error.issues[0]?.message ?? "Data item tidak valid")}`);
+  }
+
+  const reward = db
+    .prepare("SELECT id, kind, payload, name FROM rewards WHERE id = ?")
+    .get(parsed.data.rewardId) as
+    | { id: number; kind: CosmeticKind; payload: string; name: string }
+    | undefined;
+  if (!reward) redirect("/admin/rewards?error=Item+tidak+ditemukan");
+
+  const defaultName = getDefaultRewardName(reward.kind, reward.payload);
+  const name = defaultName ?? parsed.data.name;
+
+  db.prepare("UPDATE rewards SET name = ?, cost_points = ? WHERE id = ?").run(
+    name,
+    parsed.data.costPoints,
+    reward.id,
+  );
+
+  revalidatePath("/admin/rewards");
+  revalidatePath("/rewards");
+  redirect("/admin/rewards?ok=Item+berhasil+diperbarui");
 }
 
 /* ------------------------------ tournaments ------------------------------ */

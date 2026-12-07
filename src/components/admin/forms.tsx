@@ -851,6 +851,9 @@ export function CreateRewardForm() {
       <div>
         <label htmlFor="r-name" className="label">Nama item</label>
         <input id="r-name" name="name" required placeholder="Golden Ace / Net Ninja / Bird" className="field" />
+        <p className="mt-1.5 text-[10px] leading-relaxed text-zinc-600">
+          Kalau payload punya nama bawaan (frame, pet, banner, atau title seed), nama otomatis memakai nama bawaan.
+        </p>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
