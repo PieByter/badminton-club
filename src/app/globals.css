@@ -735,28 +735,38 @@ html[data-theme="ember"] {
   place-items: center;
 }
 
-.pet-racer-idle {
-  animation-name: pet-racer-idle-patrol;
-  animation-timing-function: ease-in-out;
+.pet-roam-right {
+  animation-name: pet-roam-right;
+  animation-timing-function: linear;
   animation-iteration-count: infinite;
 }
 
-@keyframes pet-racer-idle-patrol {
-  0% {
-    transform: translateX(calc(var(--pet-roam, 14px) * -1)) scaleX(1);
+.pet-roam-left {
+  animation-name: pet-roam-left;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes pet-roam-right {
+  from {
+    left: -8%;
   }
-  45% {
-    transform: translateX(var(--pet-roam, 14px)) scaleX(1);
+  to {
+    left: 108%;
   }
-  50% {
-    transform: translateX(var(--pet-roam, 14px)) scaleX(-1);
+}
+
+@keyframes pet-roam-left {
+  from {
+    left: 108%;
   }
-  95% {
-    transform: translateX(calc(var(--pet-roam, 14px) * -1)) scaleX(-1);
+  to {
+    left: -8%;
   }
-  100% {
-    transform: translateX(calc(var(--pet-roam, 14px) * -1)) scaleX(1);
-  }
+}
+
+.pet-facing-left {
+  transform: scaleX(-1);
 }
 
 .pet-racer-running {
@@ -795,7 +805,8 @@ html[data-theme="ember"] {
   .pet-jungle-vine,
   .pet-jungle-firefly,
   .pet-jungle-bush,
-  .pet-racer-idle,
+  .pet-roam-right,
+  .pet-roam-left,
   .pet-racer-running,
   .pet-racer-winner {
     animation: none !important;

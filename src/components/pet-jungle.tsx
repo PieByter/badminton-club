@@ -1,5 +1,4 @@
 import { Leaf } from "lucide-react";
-import type { CSSProperties } from "react";
 import { PetSprite } from "@/components/pets";
 import { AVATAR_COLORS } from "@/lib/tiers";
 import { cn } from "@/lib/utils";
@@ -15,7 +14,6 @@ export type PetRacer = {
   isMe: boolean;
 };
 
-const COLUMNS = 4;
 const LEAVES = [
   { left: "-3%", top: "-7%", rotate: "-18deg", scale: 1.2, delay: "0s" },
   { left: "11%", top: "-10%", rotate: "22deg", scale: 0.9, delay: "-1.2s" },
@@ -50,12 +48,9 @@ const VINES = [
 function slotFor(racer: PetRacer, racers: PetRacer[]) {
   const band = racers.filter((item) => item.flying === racer.flying);
   const index = band.findIndex((item) => item.id === racer.id);
-  const total = band.length;
-  const columns = Math.min(COLUMNS, Math.max(1, total));
-  const rows = Math.max(1, Math.ceil(total / columns));
-  const column = index % columns;
-  const row = Math.floor(index / columns);
-  const left = columns === 1 ? 50 : 12 + (column / (columns - 1)) * 64;
+  const perRow = racer.flying ? 2 : 3;
+  const rows = Math.max(1, Math.ceil(band.length / perRow));
+  const row = Math.floor(index / perRow);
   const top = racer.flying
     ? rows === 1
       ? 32
@@ -64,7 +59,7 @@ function slotFor(racer: PetRacer, racers: PetRacer[]) {
       ? 78
       : 71 + (row / (rows - 1)) * 9;
 
-  return { left, top };
+  return { top, direction: index % 2 === 0 ? ("right" as const) : ("left" as const) };
 }
 
 export function PetJungle({
@@ -76,8 +71,8 @@ export function PetJungle({
 }) {
   const flyingCount = racers.filter((racer) => racer.flying).length;
   const groundCount = racers.length - flyingCount;
-  const airRows = Math.max(1, Math.ceil(flyingCount / COLUMNS));
-  const groundRows = Math.max(1, Math.ceil(groundCount / COLUMNS));
+  const airRows = Math.max(1, Math.ceil(flyingCount / 2));
+  const groundRows = Math.max(1, Math.ceil(groundCount / 3));
   const sceneHeight = Math.max(340, (airRows + groundRows) * 54 + 90);
 
   return (
@@ -164,8 +159,16 @@ export function PetJungle({
           return (
             <div
               key={racer.id}
-              className="absolute z-[3] -translate-x-1/2 -translate-y-1/2"
-              style={{ left: `${slot.left}%`, top: `${slot.top}%` }}
+              className={cn(
+                "absolute z-[3] -translate-x-1/2 -translate-y-1/2",
+                slot.direction === "right" ? "pet-roam-right" : "pet-roam-left",
+              )}
+              style={{
+                left: `${18 + (index % 4) * 20}%`,
+                top: `${slot.top}%`,
+                animationDuration: `${7 + (index % 5) * 1.1}s`,
+                animationDelay: `${(index % 7) * -1.1}s`,
+              }}
             >
               <div className="flex w-20 flex-col items-center">
                 <span
@@ -178,16 +181,7 @@ export function PetJungle({
                   {racer.name}
                 </span>
                 <div className="relative mt-0.5 flex items-center justify-center">
-                  <div
-                    className="pet-racer pet-racer-idle"
-                    style={
-                      {
-                        "--pet-roam": `${16 + (index % 3) * 6}px`,
-                        animationDuration: `${4.4 + (index % 4) * 0.65}s`,
-                        animationDelay: `${(index % 6) * -0.7}s`,
-                      } as CSSProperties
-                    }
-                  >
+                  <div className={cn("pet-racer", slot.direction === "left" && "pet-facing-left")}>
                     <PetSprite
                       pet={racer.pet ?? "🏸"}
                       size="lg"
