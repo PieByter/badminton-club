@@ -84,7 +84,7 @@ Isi `TURSO_DATABASE_URL` dan `TURSO_AUTH_TOKEN` di Vercel Project Settings → E
 - **Poin & cosmetics** — kumpulkan poin, beli **frame avatar**, **special title**, **pet animasi**, dan **banner profil**. Item langsung masuk koleksi, otomatis terpasang, dan tampil di header, profil, serta leaderboard.
 - **Banner profil** — seperti banner LinkedIn tapi lebih playful: upload foto sendiri, atur posisi vertikal, lalu timpa dengan animasi **Grass Shadow**, **Black Hole 2D**, **Aurora Drift**, **Sakura Breeze**, **Star Dust**, atau **Retro Grid**.
 - **Pet interaktif** — hanya pet dengan frame animasi gerak yang dijual: **Bird** (pigeon, flying pigeon, seagull, flying seagull), **Dog** (6 varian), **Snake** (8 varian), **Mouse** (4 varian), **Bear** (3 varian), dan **Sheep** (2 varian). Bundle lebih dari 3 varian berstatus **legendary**, 3 varian atau kurang **epic**. Pet gambar statis tidak dimasukkan karena cuma bisa bob, bukan berjalan. Di toko, klik thumbnail varian untuk preview besar; di **Profil → Koleksi Cosmetics**, klik thumbnail skin untuk langsung memasang & menyimpan varian tanpa tombol save.
-- **Pet Jungle Sprint** — di detail sesi, hanya peserta yang punya pet yang ikut. Burung terbang di band udara, hewan darat berjalan di lantai. Saat idle, tiap pet berjalan kanan-kiri di lane-nya sendiri (arah menghadap mengikuti gerakan). Bisa mulai lomba lari, reroll pemenang, dan klik pet untuk lihat aksi spesialnya.
+- **Pet Playground** — di detail sesi, hanya peserta yang punya pet yang tampil di satu kotak besar. Burung terbang di udara, hewan darat berjalan di lantai. Saat idle, tiap pet berjalan kanan-kiri (arah menghadap mengikuti gerakan). Klik pet untuk lihat aksi spesialnya. Tidak ada lomba lari.
 - **Tema website** — 5 pilihan: Court Green, Midnight Blue, Sakura, Cyber Violet, Ember. Ganti lewat ikon palet di header; tersimpan di cookie + profil.
 - **Achievements & session streak** — 27 achievement otomatis dari kehadiran, streak, match, upset, partner unik, dan progress MMR. Api streak membesar tiap milestone 5/10/20/30/50 minggu.
 - **Membership** — Basic gratis, Club, dan Pro. Benefit aktif setelah pembayaran diverifikasi admin; masa aktif dihitung otomatis.
@@ -142,18 +142,17 @@ Banner adalah cosmetic yang bisa di-redeem dengan poin. Setelah membeli salah sa
 
 Foto disimpan sebagai data URL terkompresi di tabel `user_banners`, bukan di tabel `users`, supaya query leaderboard/admin tidak ikut memuat gambar besar. Overlay partikel memakai **tsParticles** (`@tsparticles/engine` + `@tsparticles/slim`); efek grass, black hole, aurora, dan grid dibuat dengan CSS/SVG agar tetap ringan. Banner tampil di halaman **Profil Saya** dan **profil publik pemain**.
 
-#### Pet Jungle Sprint
+#### Pet Playground
 
-Detail setiap sesi punya scene **Jungle Sprint**:
+Detail setiap sesi punya satu kotak besar **Pet Playground**:
 
-- Mengumpulkan pet dari semua peserta sesi (joined/attended) beserta nama pemain.
-- Peserta yang belum punya pet ikut sebagai **Shuttle Rookie** 🏸.
-- Tombol **Mulai lomba** membuat semua pet berlari dari start ke finish dengan kecepatan acak.
-- Pemenang ditampilkan dengan crown, medali 🥇🥈🥉, dan banner juara.
-- **Lomba lagi** mengacak ulang kecepatan dan pemenang.
+- Hanya peserta yang punya pet (sedang dipasang) yang ditampilkan.
+- Burung terbang di band atas; hewan darat berjalan di lantai.
+- Saat idle, tiap pet berjalan kanan-kiri dengan arah menghadap mengikuti gerakan.
 - Pet tetap interaktif: klik untuk memicu animasi spesial + speech bubble.
+- Tidak ada tombol lomba, start/finish, pemenang, atau hasil lomba.
 
-Scene dibuat dengan CSS (canopy, vines, fireflies, bushes, lane lines) dan `PetSprite` yang sudah ada. Tidak ada data hasil lomba yang disimpan—ini murni animasi sosial per sesi.
+Scene dibuat dengan CSS (canopy, vines, fireflies, bushes, ground) dan `PetSprite` yang sudah ada. Ini murni area sosial per sesi, bukan minigame lomba.
 
 ### Tema
 
@@ -340,7 +339,7 @@ src/
     banner-backdrop.tsx # banner foto + efek tema
     banner-particles.tsx # partikel tsParticles
     banner-studio.tsx  # upload & atur banner
-    pet-jungle.tsx     # scene kumpul pet + lomba lari per sesi
+    pet-jungle.tsx     # Pet Playground: area besar tempat pet idle
     streak.tsx         # flame, pill, streak panel
     ui/                # modal custom, alert, tombol, stat card
   lib/
