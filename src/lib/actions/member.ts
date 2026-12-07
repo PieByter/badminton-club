@@ -70,6 +70,9 @@ export async function leaveSessionAction(formData: FormData) {
 
   transaction(() => {
     db.prepare("UPDATE session_players SET status = 'cancelled' WHERE id = ?").run(row.id);
+    db.prepare(
+      "DELETE FROM session_court_assignments WHERE session_id = ? AND user_id = ?",
+    ).run(sessionId, user.id);
 
     if (row.status === "joined" || row.status === "attended") {
       const next = db
@@ -86,6 +89,7 @@ export async function leaveSessionAction(formData: FormData) {
   revalidatePath("/");
   revalidatePath("/sessions");
   revalidatePath(`/sessions/${sessionId}`);
+  revalidatePath(`/admin/sessions/${sessionId}`);
   redirect(`/sessions/${sessionId}?ok=Kamu+keluar+dari+sesi.+Slot+diberikan+ke+waitlist+berikutnya.`);
 }
 

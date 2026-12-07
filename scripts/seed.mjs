@@ -491,8 +491,8 @@ const VENUE_INFO = {
 };
 
 const insertSession = db.prepare(
-  `INSERT INTO play_sessions (title, date, start_time, end_time, venue, court, address, map_url, capacity, no_show_fine, level, notes, status, created_by, created_at)
-   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  `INSERT INTO play_sessions (title, date, start_time, end_time, venue, court, address, map_url, capacity, court_count, no_show_fine, level, notes, status, created_by, created_at)
+   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 );
 
 function createSession(data) {
@@ -508,6 +508,7 @@ function createSession(data) {
       data.address ?? venueInfo.address,
       data.mapUrl ?? venueInfo.mapUrl,
       data.capacity,
+      data.courtCount ?? 2,
       data.noShowFine ?? 25000,
       data.level ?? "all",
       data.notes ?? "",
@@ -554,6 +555,7 @@ const sessionC = createSession({
   venue: "GOR Angkasa",
   court: "Court 1",
   capacity: 8,
+  courtCount: 1,
   level: "intermediate",
   status: "completed",
   notes: "Sparing intensif untuk persiapan Monthly Smash.",
@@ -568,6 +570,7 @@ const sessionD = createSession({
   venue: "GOR Angkasa",
   court: "Court 1–3",
   capacity: 12,
+  courtCount: 3,
   status: "open",
   notes: "Sesi santai, semua level. Bawa shuttlecock sendiri kalau punya.",
   createdDaysAgo: 6,
@@ -592,6 +595,7 @@ const sessionF = createSession({
   venue: "GOR PBSI Medan",
   court: "Court 5",
   capacity: 10,
+  courtCount: 1,
   level: "beginner",
   status: "open",
   noShowFine: 0,
@@ -688,9 +692,29 @@ insertFine.run(
   adminId,
 );
 
+const insertCourtAssignment = db.prepare(
+  `INSERT INTO session_court_assignments (session_id, court_no, slot, user_id, created_at, created_by)
+   VALUES (?, ?, ?, ?, ?, ?)`,
+);
+for (const [courtIndex, players] of [
+  ["budi", "rizky", "andi", "dimas"],
+  ["kevin", "fajar", "michael", "yoga"],
+].entries()) {
+  players.forEach((handle, slotIndex) => {
+    insertCourtAssignment.run(
+      sessionA,
+      courtIndex + 1,
+      slotIndex + 1,
+      ids[handle],
+      stamp(dateOffset(-14), "19:05:00"),
+      adminId,
+    );
+  });
+}
+
 const insertMatch = db.prepare(
-  `INSERT INTO matches (session_id, tournament_id, format, team1_score, team2_score, winner_team, note, played_at, created_by)
-   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  `INSERT INTO matches (session_id, tournament_id, format, court_no, ranked, team1_score, team2_score, winner_team, note, played_at, created_by)
+   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 );
 const insertMatchPlayer = db.prepare(
   `INSERT INTO match_players (match_id, user_id, team, mmr_before, mmr_after, delta, points_awarded)
@@ -698,7 +722,20 @@ const insertMatchPlayer = db.prepare(
 );
 const getMmr = db.prepare("SELECT mmr FROM users WHERE id = ?");
 
-function recordMatch({ date, time = "20:00:00", format, team1, team2, score1, score2, sessionId = null, tournamentId = null, note = "" }) {
+function recordMatch({
+  date,
+  time = "20:00:00",
+  format,
+  team1,
+  team2,
+  score1,
+  score2,
+  sessionId = null,
+  tournamentId = null,
+  courtNo = null,
+  ranked = true,
+  note = "",
+}) {
   const winnerTeam = score1 > score2 ? 1 : 2;
   const t1 = team1.map((handle) => ({ userId: ids[handle], rating: getMmr.get(ids[handle]).mmr }));
   const t2 = team2.map((handle) => ({ userId: ids[handle], rating: getMmr.get(ids[handle]).mmr }));
@@ -707,18 +744,20 @@ function recordMatch({ date, time = "20:00:00", format, team1, team2, score1, sc
   const k = format === "singles" ? 32 : 24;
 
   const results = [];
-  for (const [team, players, opponentAvg] of [
-    [1, t1, avg2],
-    [2, t2, avg1],
-  ]) {
-    const actual = winnerTeam === team ? 1 : 0;
-    for (const player of players) {
-      const expected = 1 / (1 + 10 ** ((opponentAvg - player.rating) / 400));
-      let delta = Math.round(k * (actual - expected));
-      if (actual === 1) delta = Math.max(1, delta);
-      if (actual === 0) delta = Math.min(-1, delta);
-      const after = Math.max(100, player.rating + delta);
-      results.push({ userId: player.userId, team, before: player.rating, after, delta: after - player.rating });
+  if (ranked) {
+    for (const [team, players, opponentAvg] of [
+      [1, t1, avg2],
+      [2, t2, avg1],
+    ]) {
+      const actual = winnerTeam === team ? 1 : 0;
+      for (const player of players) {
+        const expected = 1 / (1 + 10 ** ((opponentAvg - player.rating) / 400));
+        let delta = Math.round(k * (actual - expected));
+        if (actual === 1) delta = Math.max(1, delta);
+        if (actual === 0) delta = Math.min(-1, delta);
+        const after = Math.max(100, player.rating + delta);
+        results.push({ userId: player.userId, team, before: player.rating, after, delta: after - player.rating });
+      }
     }
   }
 
@@ -727,6 +766,8 @@ function recordMatch({ date, time = "20:00:00", format, team1, team2, score1, sc
       sessionId,
       tournamentId,
       format,
+      courtNo,
+      ranked ? 1 : 0,
       score1,
       score2,
       winnerTeam,
@@ -736,15 +777,26 @@ function recordMatch({ date, time = "20:00:00", format, team1, team2, score1, sc
     ).lastInsertRowid,
   );
 
-  for (const result of results) {
-    db.prepare("UPDATE users SET mmr = ? WHERE id = ?").run(result.after, result.userId);
-    const points = result.team === winnerTeam ? 25 : 5;
-    insertMatchPlayer.run(matchId, result.userId, result.team, result.before, result.after, result.delta, points);
-    award(result.userId, points, result.team === winnerTeam ? "win" : "loss", "Hasil match", {
-      matchId,
-      sessionId,
-      createdAt: stamp(date, "20:05:00"),
-    });
+  if (ranked) {
+    for (const result of results) {
+      db.prepare("UPDATE users SET mmr = ? WHERE id = ?").run(result.after, result.userId);
+      const points = result.team === winnerTeam ? 25 : 5;
+      insertMatchPlayer.run(matchId, result.userId, result.team, result.before, result.after, result.delta, points);
+      award(result.userId, points, result.team === winnerTeam ? "win" : "loss", "Hasil match", {
+        matchId,
+        sessionId,
+        createdAt: stamp(date, "20:05:00"),
+      });
+    }
+  } else {
+    for (const [team, players] of [
+      [1, t1],
+      [2, t2],
+    ]) {
+      for (const player of players) {
+        insertMatchPlayer.run(matchId, player.userId, team, player.rating, player.rating, 0, 0);
+      }
+    }
   }
 }
 
@@ -752,6 +804,19 @@ recordMatch({ date: dateOffset(-14), format: "doubles", team1: ["budi", "rizky"]
 recordMatch({ date: dateOffset(-14), format: "doubles", team1: ["kevin", "fajar"], team2: ["michael", "yoga"], score1: 21, score2: 15, sessionId: sessionA });
 recordMatch({ date: dateOffset(-14), format: "doubles", team1: ["siti", "putri"], team2: ["yoga", "michael"], score1: 21, score2: 19, sessionId: sessionA });
 recordMatch({ date: dateOffset(-14), format: "doubles", team1: ["budi", "andi"], team2: ["rizky", "dimas"], score1: 19, score2: 21, sessionId: sessionA, note: "Comeback dramatis di game terakhir." });
+recordMatch({
+  date: dateOffset(-14),
+  time: "21:00:00",
+  format: "doubles",
+  team1: ["siti", "putri"],
+  team2: ["kevin", "fajar"],
+  score1: 0,
+  score2: 0,
+  sessionId: sessionA,
+  courtNo: 2,
+  ranked: false,
+  note: "Main santai setelah sesi utama. Skor tidak dicatat, tanpa MMR.",
+});
 
 recordMatch({ date: dateOffset(-7), format: "doubles", team1: ["rizky", "kevin"], team2: ["budi", "fajar"], score1: 21, score2: 16, sessionId: sessionB });
 recordMatch({ date: dateOffset(-7), format: "doubles", team1: ["siti", "nadia"], team2: ["putri", "intan"], score1: 21, score2: 12, sessionId: sessionB, note: "Siti tampil dominan di depan net." });

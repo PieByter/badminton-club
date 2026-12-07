@@ -8,6 +8,7 @@ import {
   Check,
   Clock,
   ExternalLink,
+  LayoutGrid,
   MapPin,
   Package,
   Pencil,
@@ -35,6 +36,7 @@ import {
   markAttendanceAction,
   markNoShowAction,
   removeSessionGuestAction,
+  saveCourtAssignmentsAction,
   setSessionFineStatusAction,
   setSessionNoShowFineAction,
   setSessionStatusAction,
@@ -42,6 +44,7 @@ import {
 import {
   getApprovedUsers,
   getSession,
+  getSessionCourtAssignments,
   getSessionExpenses,
   getSessionFines,
   getSessionGuests,
@@ -90,6 +93,10 @@ export default async function AdminSessionDetailPage({
   const expenses = getSessionExpenses(session.id);
   const guests = getSessionGuests(session.id);
   const fines = getSessionFines(session.id);
+  const courtAssignments = getSessionCourtAssignments(session.id);
+  const courtAssignmentMap = new Map(
+    courtAssignments.map((assignment) => [`${assignment.court_no}-${assignment.slot}`, assignment]),
+  );
   const fineByUser = new Map(fines.map((fine) => [fine.user_id, fine]));
   const unpaidFines = fines.filter((fine) => fine.status === "unpaid");
   const unpaidFineTotal = unpaidFines.reduce((sum, fine) => sum + fine.amount, 0);
@@ -359,6 +366,67 @@ export default async function AdminSessionDetailPage({
           <section className="surface p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
+                <LayoutGrid className="size-4 text-neon" />
+                <h2 className="text-sm font-bold uppercase tracking-wider text-white">Pembagian lapangan</h2>
+              </div>
+              <span className="text-xs text-zinc-500">
+                {session.court_count} lapangan · 4 pemain/lapangan
+              </span>
+            </div>
+
+            {joined.length > 0 ? (
+              <form action={saveCourtAssignmentsAction} className="mt-4 space-y-3">
+                <input type="hidden" name="sessionId" value={session.id} />
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {Array.from({ length: session.court_count }, (_, index) => index + 1).map((courtNo) => (
+                    <div key={courtNo} className="rounded-xl border border-white/5 bg-white/[0.03] p-3">
+                      <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-zinc-400">
+                        Lapangan {courtNo}
+                      </p>
+                      <div className="mt-2 space-y-2">
+                        {[1, 2, 3, 4].map((slot) => {
+                          const current = courtAssignmentMap.get(`${courtNo}-${slot}`);
+                          return (
+                            <div key={slot}>
+                              <label className="mb-1 block text-[9px] font-semibold uppercase tracking-wide text-zinc-600">
+                                Slot {slot}
+                              </label>
+                              <select
+                                name={`court-${courtNo}-slot-${slot}`}
+                                defaultValue={current?.user_id ?? ""}
+                                className="field py-2 text-xs"
+                              >
+                                <option value="">Kosong</option>
+                                {joined.map((player) => (
+                                  <option key={player.id} value={player.id}>
+                                    {player.name}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <p className="text-[10px] leading-relaxed text-zinc-600">
+                  Isi 4 pemain per lapangan. Satu pemain hanya boleh masuk satu slot. Kosongkan slot kalau belum lengkap.
+                </p>
+                <button type="submit" className={cn(buttonStyles.primary, "w-full sm:w-auto")}>
+                  <LayoutGrid className="size-4" /> Simpan pembagian lapangan
+                </button>
+              </form>
+            ) : (
+              <p className="mt-4 rounded-xl border border-dashed border-white/10 py-6 text-center text-xs text-zinc-600">
+                Belum ada peserta terdaftar/hadir untuk ditempatkan di lapangan.
+              </p>
+            )}
+          </section>
+
+          <section className="surface p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
                 <Banknote className="size-4 text-amber-300" />
                 <h2 className="text-sm font-bold uppercase tracking-wider text-white">Denda no-show</h2>
               </div>
@@ -593,7 +661,12 @@ export default async function AdminSessionDetailPage({
               <PlayCircle className="size-4 text-neon" />
               <h2 className="text-sm font-bold uppercase tracking-wider text-white">Catat match</h2>
             </div>
-            <RecordMatchForm sessionId={session.id} players={matchPlayers} />
+            <RecordMatchForm
+              sessionId={session.id}
+              players={matchPlayers}
+              courts={session.court_count}
+              allowCasual
+            />
           </section>
 
           <section className="surface-soft p-5">
@@ -604,6 +677,9 @@ export default async function AdminSessionDetailPage({
             <div className="mt-3 space-y-2 text-xs">
               <p className="flex justify-between text-zinc-500">
                 <span>Kapasitas</span><span className="text-white">{session.capacity} pemain</span>
+              </p>
+              <p className="flex justify-between text-zinc-500">
+                <span>Lapangan</span><span className="text-white">{session.court_count}</span>
               </p>
               <p className="flex justify-between text-zinc-500">
                 <span>Waitlist</span><span className="text-white">{session.waitlistCount}</span>

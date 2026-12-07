@@ -41,6 +41,7 @@ export type PlaySession = {
   address: string;
   map_url: string;
   capacity: number;
+  court_count: number;
   no_show_fine: number;
   level: "all" | "beginner" | "intermediate" | "advanced";
   notes: string;
@@ -62,6 +63,17 @@ export type SessionGuest = {
   note: string;
   created_at: string;
   created_by: number | null;
+};
+
+export type SessionCourtAssignment = {
+  id: number;
+  session_id: number;
+  court_no: number;
+  slot: number;
+  user_id: number;
+  user_name: string;
+  avatar_color: string;
+  mmr: number;
 };
 
 export type SessionFine = {
@@ -100,6 +112,8 @@ export type MatchCard = {
   session_id: number | null;
   tournament_id: number | null;
   format: "singles" | "doubles";
+  court_no: number | null;
+  ranked: number;
   team1_score: number;
   team2_score: number;
   winner_team: 1 | 2;
@@ -484,11 +498,11 @@ export function getLeaderboard(limit?: number): LeaderboardRow[] {
   const limitSql = limit ? "LIMIT ?" : "";
   const statement = db.prepare(
     `SELECT u.id, u.name, u.caption, u.avatar_color, u.mmr, u.points, u.role,
-            COUNT(mp.id) AS matches,
+            COUNT(m.id) AS matches,
             COALESCE(SUM(CASE WHEN m.winner_team = mp.team THEN 1 ELSE 0 END), 0) AS wins
      FROM users u
      LEFT JOIN match_players mp ON mp.user_id = u.id
-     LEFT JOIN matches m ON m.id = mp.match_id
+     LEFT JOIN matches m ON m.id = mp.match_id AND m.ranked = 1
      WHERE u.status = 'approved'
      GROUP BY u.id
      ORDER BY u.mmr DESC, wins DESC, u.points DESC
@@ -518,7 +532,7 @@ export function getUserStats(userId: number) {
               COALESCE(SUM(CASE WHEN m.winner_team = mp.team THEN 1 ELSE 0 END) * 100.0 / NULLIF(COUNT(*), 0), 0) AS win_rate
        FROM match_players mp
        JOIN matches m ON m.id = mp.match_id
-       WHERE mp.user_id = ?`,
+       WHERE mp.user_id = ? AND m.ranked = 1`,
     )
     .get(userId) as { matches: number; wins: number; losses: number; win_rate: number };
   return {
@@ -533,7 +547,7 @@ export function getUserMatches(userId: number, limit = 10): MatchCard[] {
   return db
     .prepare(
       `SELECT m.id, m.session_id, m.tournament_id, m.format, m.team1_score, m.team2_score,
-              m.winner_team, m.note, m.played_at,
+              m.winner_team, m.ranked, m.court_no, m.note, m.played_at,
               (SELECT group_concat(u2.name, ' & ') FROM match_players mp2 JOIN users u2 ON u2.id = mp2.user_id
                WHERE mp2.match_id = m.id AND mp2.team = 1) AS team1_names,
               (SELECT group_concat(u2.name, ' & ') FROM match_players mp2 JOIN users u2 ON u2.id = mp2.user_id
@@ -551,7 +565,7 @@ export function getSessionMatches(sessionId: number): MatchCard[] {
   return db
     .prepare(
       `SELECT m.id, m.session_id, m.tournament_id, m.format, m.team1_score, m.team2_score,
-              m.winner_team, m.note, m.played_at,
+              m.winner_team, m.ranked, m.court_no, m.note, m.played_at,
               (SELECT group_concat(u2.name, ' & ') FROM match_players mp2 JOIN users u2 ON u2.id = mp2.user_id
                WHERE mp2.match_id = m.id AND mp2.team = 1) AS team1_names,
               (SELECT group_concat(u2.name, ' & ') FROM match_players mp2 JOIN users u2 ON u2.id = mp2.user_id
@@ -567,7 +581,7 @@ export function getRecentMatches(limit = 6): MatchCard[] {
   return db
     .prepare(
       `SELECT m.id, m.session_id, m.tournament_id, m.format, m.team1_score, m.team2_score,
-              m.winner_team, m.note, m.played_at,
+              m.winner_team, m.ranked, m.court_no, m.note, m.played_at,
               (SELECT group_concat(u2.name, ' & ') FROM match_players mp2 JOIN users u2 ON u2.id = mp2.user_id
                WHERE mp2.match_id = m.id AND mp2.team = 1) AS team1_names,
               (SELECT group_concat(u2.name, ' & ') FROM match_players mp2 JOIN users u2 ON u2.id = mp2.user_id
@@ -794,7 +808,7 @@ export function getTournamentMatches(tournamentId: number): MatchCard[] {
   return db
     .prepare(
       `SELECT m.id, m.session_id, m.tournament_id, m.format, m.team1_score, m.team2_score,
-              m.winner_team, m.note, m.played_at,
+              m.winner_team, m.ranked, m.court_no, m.note, m.played_at,
               (SELECT group_concat(u2.name, ' & ') FROM match_players mp2 JOIN users u2 ON u2.id = mp2.user_id
                WHERE mp2.match_id = m.id AND mp2.team = 1) AS team1_names,
               (SELECT group_concat(u2.name, ' & ') FROM match_players mp2 JOIN users u2 ON u2.id = mp2.user_id
@@ -813,7 +827,7 @@ export function getTournamentStandings(tournamentId: number): Standing[] {
       `SELECT m.id, m.winner_team, m.team1_score, m.team2_score, mp.user_id, mp.team
        FROM matches m
        JOIN match_players mp ON mp.match_id = m.id
-       WHERE m.tournament_id = ?`,
+       WHERE m.tournament_id = ? AND m.ranked = 1`,
     )
     .all(tournamentId) as unknown as {
     id: number;
@@ -1039,6 +1053,19 @@ export function getSessionGuests(sessionId: number): SessionGuest[] {
   return db
     .prepare("SELECT * FROM session_guests WHERE session_id = ? ORDER BY created_at ASC, id ASC")
     .all(sessionId) as unknown as SessionGuest[];
+}
+
+export function getSessionCourtAssignments(sessionId: number): SessionCourtAssignment[] {
+  return db
+    .prepare(
+      `SELECT ca.id, ca.session_id, ca.court_no, ca.slot, ca.user_id,
+              u.name AS user_name, u.avatar_color, u.mmr
+       FROM session_court_assignments ca
+       JOIN users u ON u.id = ca.user_id
+       WHERE ca.session_id = ?
+       ORDER BY ca.court_no ASC, ca.slot ASC`,
+    )
+    .all(sessionId) as unknown as SessionCourtAssignment[];
 }
 
 export function getSessionFines(sessionId: number): SessionFine[] {

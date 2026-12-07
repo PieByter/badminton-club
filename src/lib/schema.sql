@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS play_sessions (
   address TEXT NOT NULL DEFAULT '',
   map_url TEXT NOT NULL DEFAULT '',
   capacity INTEGER NOT NULL DEFAULT 12,
+  court_count INTEGER NOT NULL DEFAULT 1,
   no_show_fine INTEGER NOT NULL DEFAULT 0,
   level TEXT NOT NULL DEFAULT 'all' CHECK (level IN ('all', 'beginner', 'intermediate', 'advanced')),
   notes TEXT NOT NULL DEFAULT '',
@@ -70,6 +71,18 @@ CREATE TABLE IF NOT EXISTS session_fines (
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   paid_at TEXT,
   created_by INTEGER REFERENCES users(id),
+  UNIQUE (session_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS session_court_assignments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  session_id INTEGER NOT NULL REFERENCES play_sessions(id) ON DELETE CASCADE,
+  court_no INTEGER NOT NULL,
+  slot INTEGER NOT NULL CHECK (slot BETWEEN 1 AND 4),
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  created_by INTEGER REFERENCES users(id),
+  UNIQUE (session_id, court_no, slot),
   UNIQUE (session_id, user_id)
 );
 
@@ -244,6 +257,8 @@ CREATE TABLE IF NOT EXISTS matches (
   session_id INTEGER REFERENCES play_sessions(id) ON DELETE SET NULL,
   tournament_id INTEGER REFERENCES tournaments(id) ON DELETE SET NULL,
   format TEXT NOT NULL CHECK (format IN ('singles', 'doubles')),
+  court_no INTEGER,
+  ranked INTEGER NOT NULL DEFAULT 1,
   team1_score INTEGER NOT NULL,
   team2_score INTEGER NOT NULL,
   winner_team INTEGER NOT NULL CHECK (winner_team IN (1, 2)),
@@ -322,6 +337,7 @@ CREATE INDEX IF NOT EXISTS idx_session_guests_session ON session_guests(session_
 CREATE INDEX IF NOT EXISTS idx_session_fines_session ON session_fines(session_id);
 CREATE INDEX IF NOT EXISTS idx_session_fines_user ON session_fines(user_id);
 CREATE INDEX IF NOT EXISTS idx_session_fines_status ON session_fines(status);
+CREATE INDEX IF NOT EXISTS idx_session_courts_session ON session_court_assignments(session_id);
 CREATE INDEX IF NOT EXISTS idx_match_players_match ON match_players(match_id);
 CREATE INDEX IF NOT EXISTS idx_match_players_user ON match_players(user_id);
 CREATE INDEX IF NOT EXISTS idx_points_ledger_user ON points_ledger(user_id);

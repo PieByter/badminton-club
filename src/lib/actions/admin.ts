@@ -221,6 +221,7 @@ const sessionSchema = z
     address: z.string().trim().max(200, "Alamat maksimal 200 karakter").optional(),
     mapUrl: z.string().trim().max(500, "Link maps terlalu panjang").optional(),
     capacity: z.coerce.number().int().min(2, "Kapasitas minimal 2").max(60, "Kapasitas maksimal 60"),
+    courtCount: z.coerce.number().int().min(1, "Jumlah lapangan minimal 1").max(12, "Maksimal 12 lapangan").optional(),
     noShowFine: z.coerce.number().int().min(0, "Denda tidak boleh negatif").max(1_000_000).optional(),
     level: z.enum(["all", "beginner", "intermediate", "advanced"]),
     notes: z.string().trim().max(500).optional(),
@@ -242,6 +243,7 @@ export async function createSessionAction(_prev: ActionState, formData: FormData
     address: formData.get("address"),
     mapUrl: formData.get("mapUrl"),
     capacity: formData.get("capacity"),
+    courtCount: formData.get("courtCount") || 1,
     noShowFine: formData.get("noShowFine") || 0,
     level: formData.get("level"),
     notes: formData.get("notes"),
@@ -259,8 +261,8 @@ export async function createSessionAction(_prev: ActionState, formData: FormData
 
   const result = db
     .prepare(
-      `INSERT INTO play_sessions (title, date, start_time, end_time, venue, court, address, map_url, capacity, no_show_fine, level, notes, created_by)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO play_sessions (title, date, start_time, end_time, venue, court, address, map_url, capacity, court_count, no_show_fine, level, notes, created_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       data.title,
@@ -272,6 +274,7 @@ export async function createSessionAction(_prev: ActionState, formData: FormData
       data.address ?? "",
       mapUrl,
       data.capacity,
+      data.courtCount ?? 1,
       data.noShowFine ?? 0,
       data.level,
       data.notes ?? "",
@@ -301,6 +304,7 @@ export async function updateSessionAction(_prev: ActionState, formData: FormData
     address: formData.get("address"),
     mapUrl: formData.get("mapUrl"),
     capacity: formData.get("capacity"),
+    courtCount: formData.get("courtCount") || 1,
     noShowFine: formData.get("noShowFine") || 0,
     level: formData.get("level"),
     notes: formData.get("notes"),
@@ -329,7 +333,7 @@ export async function updateSessionAction(_prev: ActionState, formData: FormData
   db.prepare(
     `UPDATE play_sessions
      SET title = ?, date = ?, start_time = ?, end_time = ?, venue = ?, court = ?,
-         address = ?, map_url = ?, capacity = ?, no_show_fine = ?, level = ?, notes = ?
+         address = ?, map_url = ?, capacity = ?, court_count = ?, no_show_fine = ?, level = ?, notes = ?
      WHERE id = ?`,
   ).run(
     data.title,
@@ -341,10 +345,16 @@ export async function updateSessionAction(_prev: ActionState, formData: FormData
     data.address ?? "",
     mapUrl,
     data.capacity,
+    data.courtCount ?? 1,
     data.noShowFine ?? 0,
     data.level,
     data.notes ?? "",
     sessionId,
+  );
+
+  db.prepare("DELETE FROM session_court_assignments WHERE session_id = ? AND court_no > ?").run(
+    sessionId,
+    data.courtCount ?? 1,
   );
 
   revalidatePath("/sessions");
@@ -458,6 +468,9 @@ export async function markNoShowAction(formData: FormData) {
 
   transaction(() => {
     db.prepare("UPDATE session_players SET status = 'absent' WHERE id = ?").run(player.id);
+    db.prepare(
+      "DELETE FROM session_court_assignments WHERE session_id = ? AND user_id = ?",
+    ).run(sessionId, userId);
 
     if (session.no_show_fine > 0) {
       const existing = db
@@ -599,6 +612,60 @@ export async function setSessionFineStatusAction(formData: FormData) {
   redirect(`/admin/sessions/${sessionId}?ok=Status+denda+diperbarui`);
 }
 
+export async function saveCourtAssignmentsAction(formData: FormData) {
+  const admin = await requireAdmin();
+  const sessionId = Number(formData.get("sessionId"));
+
+  const session = db
+    .prepare("SELECT id, court_count FROM play_sessions WHERE id = ?")
+    .get(sessionId) as { id: number; court_count: number } | undefined;
+  if (!session) redirect("/admin/sessions?error=Sesi+tidak+ditemukan");
+
+  const eligibleRows = db
+    .prepare(
+      "SELECT user_id FROM session_players WHERE session_id = ? AND status IN ('joined', 'attended')",
+    )
+    .all(sessionId) as unknown as { user_id: number }[];
+  const eligible = new Set(eligibleRows.map((row) => row.user_id));
+
+  const assignments: Array<{ courtNo: number; slot: number; userId: number }> = [];
+  const used = new Set<number>();
+
+  for (let courtNo = 1; courtNo <= session.court_count; courtNo += 1) {
+    for (let slot = 1; slot <= 4; slot += 1) {
+      const raw = String(formData.get(`court-${courtNo}-slot-${slot}`) ?? "").trim();
+      if (!raw) continue;
+      const userId = Number(raw);
+      if (!Number.isInteger(userId) || !eligible.has(userId)) {
+        redirect(
+          `/admin/sessions/${sessionId}?error=${encodeURIComponent("Pemain lapangan harus peserta sesi yang terdaftar/hadir")}`,
+        );
+      }
+      if (used.has(userId)) {
+        redirect(
+          `/admin/sessions/${sessionId}?error=${encodeURIComponent("Satu pemain hanya bisa masuk satu slot lapangan")}`,
+        );
+      }
+      used.add(userId);
+      assignments.push({ courtNo, slot, userId });
+    }
+  }
+
+  transaction(() => {
+    db.prepare("DELETE FROM session_court_assignments WHERE session_id = ?").run(sessionId);
+    for (const assignment of assignments) {
+      db.prepare(
+        `INSERT INTO session_court_assignments (session_id, court_no, slot, user_id, created_by)
+         VALUES (?, ?, ?, ?, ?)`,
+      ).run(sessionId, assignment.courtNo, assignment.slot, assignment.userId, admin.id);
+    }
+  });
+
+  revalidatePath(`/admin/sessions/${sessionId}`);
+  revalidatePath(`/sessions/${sessionId}`);
+  redirect(`/admin/sessions/${sessionId}?ok=Pembagian+lapangan+disimpan`);
+}
+
 const expenseSchema = z.object({
   sessionId: z.coerce.number().int().positive(),
   kind: z.enum(["shuttlecock", "court", "other"]),
@@ -673,8 +740,7 @@ const matchSchema = z.object({
   team1p2: z.coerce.number().int().positive().optional(),
   team2p1: z.coerce.number().int().positive(),
   team2p2: z.coerce.number().int().positive().optional(),
-  score1: z.coerce.number().int().min(0).max(99),
-  score2: z.coerce.number().int().min(0).max(99),
+  courtNo: z.coerce.number().int().positive().optional(),
   note: z.string().trim().max(200).optional(),
 });
 
@@ -688,8 +754,7 @@ export async function recordMatchAction(_prev: ActionState, formData: FormData):
     team1p2: formData.get("team1p2") || undefined,
     team2p1: formData.get("team2p1") || undefined,
     team2p2: formData.get("team2p2") || undefined,
-    score1: formData.get("score1"),
-    score2: formData.get("score2"),
+    courtNo: formData.get("courtNo") || undefined,
     note: formData.get("note"),
   });
 
@@ -698,6 +763,50 @@ export async function recordMatchAction(_prev: ActionState, formData: FormData):
   }
 
   const data = parsed.data;
+  const ranked = String(formData.get("ranked") ?? "1") !== "0";
+  const score1Raw = String(formData.get("score1") ?? "").trim();
+  const score2Raw = String(formData.get("score2") ?? "").trim();
+  let score1: number | null = null;
+  let score2: number | null = null;
+
+  if (score1Raw !== "" || score2Raw !== "") {
+    if (score1Raw === "" || score2Raw === "") {
+      return { error: "Isi kedua skor atau kosongkan keduanya untuk match casual" };
+    }
+    score1 = Number(score1Raw);
+    score2 = Number(score2Raw);
+    if (
+      !Number.isInteger(score1) ||
+      !Number.isInteger(score2) ||
+      score1 < 0 ||
+      score1 > 99 ||
+      score2 < 0 ||
+      score2 > 99
+    ) {
+      return { error: "Skor harus angka 0–99" };
+    }
+    if (score1 === score2) {
+      return { error: "Skor tidak boleh seri" };
+    }
+  }
+
+  if (ranked && (score1 === null || score2 === null)) {
+    return { error: "Skor wajib diisi untuk match yang dihitung ke MMR" };
+  }
+
+  let courtNo: number | null = data.courtNo ?? null;
+  if (data.sessionId) {
+    const session = db.prepare("SELECT id, court_count FROM play_sessions WHERE id = ?").get(data.sessionId) as
+      | { id: number; court_count: number }
+      | undefined;
+    if (!session) return { error: "Sesi tidak ditemukan" };
+    if (courtNo && (courtNo < 1 || courtNo > session.court_count)) {
+      return { error: `Lapangan harus antara 1 dan ${session.court_count}` };
+    }
+  } else {
+    courtNo = null;
+  }
+
   const team1 = [data.team1p1, data.team1p2].filter((id): id is number => Boolean(id));
   const team2 = [data.team2p1, data.team2p2].filter((id): id is number => Boolean(id));
 
@@ -706,9 +815,6 @@ export async function recordMatchAction(_prev: ActionState, formData: FormData):
   }
   if (data.format === "doubles" && (team1.length !== 2 || team2.length !== 2)) {
     return { error: "Match doubles harus punya 2 pemain per tim" };
-  }
-  if (data.score1 === data.score2) {
-    return { error: "Skor tidak boleh seri" };
   }
 
   const allIds = [...team1, ...team2];
@@ -725,43 +831,63 @@ export async function recordMatchAction(_prev: ActionState, formData: FormData):
     return { error: "Ada pemain yang tidak ditemukan atau belum di-approve" };
   }
 
-  const winnerTeam = data.score1 > data.score2 ? 1 : 2;
+  const effectiveScore1 = score1 ?? 0;
+  const effectiveScore2 = score2 ?? 0;
+  const winnerTeam = score1 === null || score2 === null ? 1 : effectiveScore1 > effectiveScore2 ? 1 : 2;
   const byId = new Map(players.map((player) => [player.id, player]));
-  const t1 = team1.map((id) => ({ userId: id, rating: byId.get(id)!.mmr }));
-  const t2 = team2.map((id) => ({ userId: id, rating: byId.get(id)!.mmr }));
-  const mmrResults = calculateMmr(t1, t2, winnerTeam, data.format);
+  const mmrResults = ranked
+    ? calculateMmr(
+        team1.map((id) => ({ userId: id, rating: byId.get(id)!.mmr })),
+        team2.map((id) => ({ userId: id, rating: byId.get(id)!.mmr })),
+        winnerTeam,
+        data.format,
+      )
+    : [];
 
   const matchId = transaction(() => {
     const result = db
       .prepare(
-        `INSERT INTO matches (session_id, tournament_id, format, team1_score, team2_score, winner_team, note, created_by)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO matches (session_id, tournament_id, format, court_no, ranked, team1_score, team2_score, winner_team, note, created_by)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         data.sessionId || null,
         data.tournamentId || null,
         data.format,
-        data.score1,
-        data.score2,
+        courtNo,
+        ranked ? 1 : 0,
+        effectiveScore1,
+        effectiveScore2,
         winnerTeam,
         data.note ?? "",
         admin.id,
       );
     const id = Number(result.lastInsertRowid);
 
-    for (const row of mmrResults) {
-      const team = team1.includes(row.userId) ? 1 : 2;
-      const points = team === winnerTeam ? 25 : 5;
-      db.prepare("UPDATE users SET mmr = ? WHERE id = ?").run(row.after, row.userId);
-      db.prepare(
-        `INSERT INTO match_players (match_id, user_id, team, mmr_before, mmr_after, delta, points_awarded)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      ).run(id, row.userId, team, row.before, row.after, row.delta, points);
-      awardPoints(row.userId, points, team === winnerTeam ? "win" : "loss", "Hasil match", {
-        matchId: id,
-        sessionId: data.sessionId || null,
-        createdBy: admin.id,
-      });
+    if (ranked) {
+      for (const row of mmrResults) {
+        const team = team1.includes(row.userId) ? 1 : 2;
+        const points = team === winnerTeam ? 25 : 5;
+        db.prepare("UPDATE users SET mmr = ? WHERE id = ?").run(row.after, row.userId);
+        db.prepare(
+          `INSERT INTO match_players (match_id, user_id, team, mmr_before, mmr_after, delta, points_awarded)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        ).run(id, row.userId, team, row.before, row.after, row.delta, points);
+        awardPoints(row.userId, points, team === winnerTeam ? "win" : "loss", "Hasil match", {
+          matchId: id,
+          sessionId: data.sessionId || null,
+          createdBy: admin.id,
+        });
+      }
+    } else {
+      for (const userId of allIds) {
+        const team = team1.includes(userId) ? 1 : 2;
+        const mmr = byId.get(userId)!.mmr;
+        db.prepare(
+          `INSERT INTO match_players (match_id, user_id, team, mmr_before, mmr_after, delta, points_awarded)
+           VALUES (?, ?, ?, ?, ?, 0, 0)`,
+        ).run(id, userId, team, mmr, mmr);
+      }
     }
     return id;
   });
@@ -777,6 +903,12 @@ export async function recordMatchAction(_prev: ActionState, formData: FormData):
   revalidatePath("/leaderboard");
   revalidatePath("/");
   revalidatePath("/admin");
+
+  if (!ranked) {
+    return {
+      success: `Match casual #${matchId} tercatat${courtNo ? ` di lapangan ${courtNo}` : ""}. Tanpa MMR & poin.`,
+    };
+  }
 
   const deltas = mmrResults
     .map((row) => `${byId.get(row.userId)?.name.split(" ")[0]} ${row.delta >= 0 ? "+" : ""}${row.delta}`)

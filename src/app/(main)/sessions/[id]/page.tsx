@@ -9,6 +9,7 @@ import {
   Crown,
   ExternalLink,
   ListOrdered,
+  LayoutGrid,
   MapPin,
   Package,
   Settings2,
@@ -23,7 +24,14 @@ import { PetJungle } from "@/components/pet-jungle";
 import { Alert, buttonStyles } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
 import { joinSessionAction, leaveSessionAction } from "@/lib/actions/member";
-import { getEquippedCosmeticsForUsers, getSession, getSessionExpenses, getSessionMatches, getUserSessionFine } from "@/lib/queries";
+import {
+  getEquippedCosmeticsForUsers,
+  getSession,
+  getSessionCourtAssignments,
+  getSessionExpenses,
+  getSessionMatches,
+  getUserSessionFine,
+} from "@/lib/queries";
 import { FINE_STATUS_LABELS } from "@/lib/fines";
 import { LEVEL_LABELS, SESSION_STATUS_LABELS } from "@/lib/tiers";
 import { cn, dateParts, formatDate, formatRupiah, formatTime, relativeDay } from "@/lib/utils";
@@ -53,6 +61,7 @@ export default async function SessionDetailPage({
   const parts = dateParts(session.date);
   const joinedPlayers = session.players.filter((p) => p.status === "joined" || p.status === "attended");
   const petCosmetics = getEquippedCosmeticsForUsers(joinedPlayers.map((player) => player.id));
+  const courtAssignments = getSessionCourtAssignments(session.id);
   const petRacers = joinedPlayers.map((player) => ({
     id: player.id,
     name: player.name,
@@ -148,6 +157,52 @@ export default async function SessionDetailPage({
       </section>
 
       <PetJungle racers={petRacers} sessionTitle={session.title} />
+
+      {courtAssignments.length > 0 && (
+        <section className="surface p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <LayoutGrid className="size-4 text-neon" />
+              <h2 className="text-sm font-bold uppercase tracking-wider text-white">Pembagian lapangan</h2>
+            </div>
+            <span className="text-xs text-zinc-500">{session.court_count} lapangan</span>
+          </div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: session.court_count }, (_, index) => index + 1).map((courtNo) => {
+              const players = courtAssignments.filter((assignment) => assignment.court_no === courtNo);
+              return (
+                <div key={courtNo} className="rounded-xl border border-white/5 bg-white/[0.03] p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-zinc-400">
+                      Lapangan {courtNo}
+                    </p>
+                    <span className="text-[9px] text-zinc-600">{players.length}/4</span>
+                  </div>
+                  <div className="mt-2 space-y-1.5">
+                    {players.length > 0 ? (
+                      players.map((player) => (
+                        <Link
+                          key={player.id}
+                          href={`/players/${player.user_id}`}
+                          className="flex items-center gap-2 rounded-lg bg-black/20 px-2 py-1.5 text-xs text-zinc-300 transition hover:text-neon"
+                        >
+                          <Avatar name={player.user_name} color={player.avatar_color} size="xs" />
+                          <span className="min-w-0 flex-1 truncate font-semibold">{player.user_name}</span>
+                          <span className="font-mono text-[9px] text-zinc-600">{player.mmr}</span>
+                        </Link>
+                      ))
+                    ) : (
+                      <p className="rounded-lg border border-dashed border-white/5 py-3 text-center text-[10px] text-zinc-600">
+                        Belum diisi
+                      </p>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-[1.4fr_0.6fr]">
         <div className="space-y-6">

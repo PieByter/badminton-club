@@ -141,6 +141,7 @@ export function getPlayerProgress(userId: number): PlayerProgress {
        FROM matches m
        JOIN match_players me ON me.match_id = m.id AND me.user_id = ?
        JOIN match_players opp ON opp.match_id = m.id AND opp.team != me.team
+       WHERE m.ranked = 1
        GROUP BY m.id
        ORDER BY m.played_at ASC, m.id ASC`,
     )
@@ -183,6 +184,7 @@ export function getPlayerProgress(userId: number): PlayerProgress {
     .prepare(
       `SELECT COUNT(DISTINCT partner.user_id) AS count
        FROM match_players me
+       JOIN matches m ON m.id = me.match_id AND m.ranked = 1
        JOIN match_players partner
          ON partner.match_id = me.match_id
         AND partner.team = me.team

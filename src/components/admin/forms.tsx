@@ -56,8 +56,8 @@ export function CreateSessionForm({ defaultDate }: { defaultDate: string }) {
       </div>
 
       <div>
-        <label htmlFor="court" className="label">Court (opsional)</label>
-        <input id="court" name="court" placeholder="Court 3–4" className="field" />
+        <label htmlFor="court" className="label">Label lapangan (opsional)</label>
+        <input id="court" name="court" placeholder="Court 1–2" className="field" />
       </div>
 
       <div>
@@ -89,6 +89,19 @@ export function CreateSessionForm({ defaultDate }: { defaultDate: string }) {
             <option value="intermediate">Intermediate</option>
             <option value="advanced">Advanced</option>
           </select>
+        </div>
+        <div>
+          <label htmlFor="courtCount" className="label">Jumlah lapangan</label>
+          <input
+            id="courtCount"
+            name="courtCount"
+            type="number"
+            min={1}
+            max={12}
+            defaultValue={2}
+            required
+            className="field"
+          />
         </div>
       </div>
 
@@ -137,6 +150,7 @@ export function EditSessionForm({
     address: string;
     map_url: string;
     capacity: number;
+    court_count: number;
     no_show_fine: number;
     level: string;
     notes: string;
@@ -174,7 +188,7 @@ export function EditSessionForm({
       </div>
 
       <div>
-        <label htmlFor="edit-court" className="label">Court (opsional)</label>
+        <label htmlFor="edit-court" className="label">Label lapangan (opsional)</label>
         <input id="edit-court" name="court" defaultValue={session.court} className="field" />
       </div>
 
@@ -201,6 +215,19 @@ export function EditSessionForm({
             <option value="intermediate">Intermediate</option>
             <option value="advanced">Advanced</option>
           </select>
+        </div>
+        <div>
+          <label htmlFor="edit-court-count" className="label">Jumlah lapangan</label>
+          <input
+            id="edit-court-count"
+            name="courtCount"
+            type="number"
+            min={1}
+            max={12}
+            required
+            defaultValue={session.court_count}
+            className="field"
+          />
         </div>
       </div>
 
@@ -258,19 +285,27 @@ export function RecordMatchForm({
   tournamentId,
   players,
   title = "Catat hasil match",
+  courts = 0,
+  allowCasual = false,
 }: {
   sessionId?: number;
   tournamentId?: number;
   players: PlayerOption[];
   title?: string;
+  courts?: number;
+  allowCasual?: boolean;
 }) {
   const [state, formAction] = useActionState<ActionState, FormData>(recordMatchAction, null);
   const [format, setFormat] = useState<"singles" | "doubles">("doubles");
+  const [ranked, setRanked] = useState(true);
+  const casual = allowCasual && !ranked;
 
   return (
     <form action={formAction} className="space-y-4">
       {sessionId && <input type="hidden" name="sessionId" value={sessionId} />}
       {tournamentId && <input type="hidden" name="tournamentId" value={tournamentId} />}
+      <input type="hidden" name="format" value={format} />
+      <input type="hidden" name="ranked" value={ranked ? "1" : "0"} />
 
       <div className="flex items-center justify-between">
         <p className="text-sm font-bold text-white">{title}</p>
@@ -289,7 +324,45 @@ export function RecordMatchForm({
           ))}
         </div>
       </div>
-      <input type="hidden" name="format" value={format} />
+
+      {allowCasual && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/20 p-2.5">
+          <div className="inline-flex rounded-full border border-white/10 bg-white/[0.03] p-0.5">
+            <button
+              type="button"
+              onClick={() => setRanked(true)}
+              className={`rounded-full px-3 py-1 text-[10px] font-bold transition ${
+                ranked ? "bg-neon text-[#07110a]" : "text-zinc-400 hover:text-white"
+              }`}
+            >
+              Ranked MMR
+            </button>
+            <button
+              type="button"
+              onClick={() => setRanked(false)}
+              className={`rounded-full px-3 py-1 text-[10px] font-bold transition ${
+                !ranked ? "bg-sky-400 text-[#07110a]" : "text-zinc-400 hover:text-white"
+              }`}
+            >
+              Casual
+            </button>
+          </div>
+          <p className="text-[10px] leading-relaxed text-zinc-500">
+            {ranked ? "Match ini mengubah MMR dan memberi poin." : "Skor opsional. Tanpa MMR dan tanpa poin."}
+          </p>
+        </div>
+      )}
+
+      {courts > 0 && (
+        <div>
+          <label htmlFor="match-court" className="label">Lapangan</label>
+          <select id="match-court" name="courtNo" defaultValue="1" className="field text-xs">
+            {Array.from({ length: courts }, (_, index) => index + 1).map((courtNo) => (
+              <option key={courtNo} value={courtNo}>Lapangan {courtNo}</option>
+            ))}
+          </select>
+        </div>
+      )}
 
       {players.length < (format === "singles" ? 2 : 4) ? (
         <Alert tone="info">
@@ -303,8 +376,18 @@ export function RecordMatchForm({
           <PlayerSelect name="team1p1" label="Pemain 1" players={players} />
           {format === "doubles" && <PlayerSelect name="team1p2" label="Pemain 2" players={players} />}
           <div>
-            <label className="label">Skor</label>
-            <input name="score1" type="number" min={0} max={99} required defaultValue={21} className="field" />
+            <label className="label">Skor {casual ? "(opsional)" : ""}</label>
+            <input
+              key={ranked ? "score1-ranked" : "score1-casual"}
+              name="score1"
+              type="number"
+              min={0}
+              max={99}
+              required={ranked}
+              defaultValue={ranked ? 21 : ""}
+              placeholder={casual ? "Boleh kosong" : undefined}
+              className="field"
+            />
           </div>
         </div>
 
@@ -313,16 +396,32 @@ export function RecordMatchForm({
           <PlayerSelect name="team2p1" label="Pemain 1" players={players} />
           {format === "doubles" && <PlayerSelect name="team2p2" label="Pemain 2" players={players} />}
           <div>
-            <label className="label">Skor</label>
-            <input name="score2" type="number" min={0} max={99} required defaultValue={18} className="field" />
+            <label className="label">Skor {casual ? "(opsional)" : ""}</label>
+            <input
+              key={ranked ? "score2-ranked" : "score2-casual"}
+              name="score2"
+              type="number"
+              min={0}
+              max={99}
+              required={ranked}
+              defaultValue={ranked ? 18 : ""}
+              placeholder={casual ? "Boleh kosong" : undefined}
+              className="field"
+            />
           </div>
         </div>
       </div>
 
       <div>
         <label htmlFor="note" className="label">Catatan (opsional)</label>
-        <input id="note" name="note" placeholder="Match seru, rubber set!" className="field" />
+        <input id="note" name="note" placeholder={casual ? "Main santai, skor tidak dicatat..." : "Match seru, rubber set!"} className="field" />
       </div>
+
+      {casual && (
+        <Alert tone="info">
+          Match casual tetap tercatat di riwayat sesi, tapi tidak mengubah MMR, win rate, achievement match, atau poin.
+        </Alert>
+      )}
 
       {state?.error && <Alert tone="error">{state.error}</Alert>}
       {state?.success && <Alert tone="success">{state.success}</Alert>}
@@ -331,7 +430,9 @@ export function RecordMatchForm({
         <Save className="size-4" /> Simpan hasil match
       </SubmitButton>
       <p className="text-[10px] leading-relaxed text-zinc-600">
-        MMR dihitung otomatis (Elo). Menang +25 poin, kalah +5 poin. Hadir sesi +10 poin.
+        {casual
+          ? "Match casual tidak dihitung ke MMR/poin. Skor boleh dikosongkan."
+          : "MMR dihitung otomatis (Elo). Menang +25 poin, kalah +5 poin. Hadir sesi +10 poin."}
       </p>
     </form>
   );

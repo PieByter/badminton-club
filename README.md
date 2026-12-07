@@ -74,6 +74,8 @@ Isi `TURSO_DATABASE_URL` dan `TURSO_AUTH_TOKEN` di Vercel Project Settings → E
 - **Profil & caption** — edit nama, caption, warna avatar; ganti password.
 - **Jadwal main** — lihat sesi terdekat, list pemain yang sudah join, sisa slot, waitlist, alamat lapangan, dan tombol buka Google Maps.
 - **Pemakaian lapangan manual** — admin menandai hadir/tidak hadir peserta terdaftar, menambah walk-in anggota, dan mencatat guest/non-anggota yang ikut main. Guest ikut dihitung saat biaya sesi dibagi.
+- **Pembagian lapangan** — setiap sesi punya jumlah lapangan (1–12). Admin menempatkan 4 pemain per lapangan; pembagian tampil di halaman publik sesi.
+- **Match casual / skor opsional** — admin bisa mencatat match tanpa MMR. Skor boleh dikosongkan, tidak mengubah MMR/win rate/achievement/poin, dan tetap tercatat di riwayat sesi beserta nomor lapangan.
 - **Denda no-show** — nominal denda per sesi bisa diatur admin. Peserta yang sudah join tapi ditandai tidak hadir otomatis dapat denda; statusnya bisa belum bayar, lunas, atau dibebaskan. Member melihat dendanya di profil dan detail sesi.
 - **Join / leave sesi** — otomatis masuk waitlist saat penuh; slot waitlist naik saat ada yang keluar.
 - **Ranking & MMR** — leaderboard dengan level klub **A1–D2**, statistik match, win rate.
@@ -203,6 +205,19 @@ Di halaman admin detail sesi:
 - Member melihat denda di halaman **Profil → Denda sesi** dan sebagai alert di detail sesi terkait.
 
 Seed demo menyertakan 2 guest di sesi Friday Night Smash dan 1 denda no-show Rp25.000 untuk Nadia.
+
+### Pembagian lapangan & match casual
+
+- Jumlah lapangan diatur per sesi (1–12) saat membuat/mengedit sesi.
+- Di halaman admin sesi, panel **Pembagian lapangan** menyediakan 4 slot pemain untuk tiap lapangan. Satu pemain hanya boleh masuk satu slot; pilihan divalidasi server.
+- Pembagian lapangan tampil di halaman publik sesi.
+- Saat mencatat match, admin bisa memilih **Lapangan 1–N**. Nomor lapangan tampil di kartu hasil match.
+- Toggle **Ranked MMR / Casual**:
+  - **Ranked** — skor wajib, MMR/poin/achievement dihitung seperti biasa.
+  - **Casual** — skor opsional (boleh dikosongkan), tidak mengubah MMR, win rate, achievement match, atau poin. Match tetap muncul di riwayat sesi dengan badge **Casual**.
+- Match casual tanpa skor akan ditampilkan sebagai **Tanpa skor** dan **Tanpa MMR**.
+
+Seed demo sesi Friday Night Smash punya pembagian 2 lapangan (4 pemain/lapangan) dan satu match casual di lapangan 2 tanpa skor.
 
 ### Turnamen & template tim
 
