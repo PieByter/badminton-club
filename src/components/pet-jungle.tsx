@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Leaf } from "lucide-react";
 import { PetSprite } from "@/components/pets";
 import { AVATAR_COLORS } from "@/lib/tiers";
@@ -12,6 +15,12 @@ export type PetRacer = {
   petVariant: number;
   flying: boolean;
   isMe: boolean;
+};
+
+type MotionState = {
+  x: number;
+  direction: 1 | -1;
+  speed: number;
 };
 
 const LEAVES = [
@@ -51,6 +60,7 @@ function slotFor(racer: PetRacer, racers: PetRacer[]) {
   const perRow = racer.flying ? 2 : 3;
   const rows = Math.max(1, Math.ceil(band.length / perRow));
   const row = Math.floor(index / perRow);
+  const x = band.length === 1 ? 50 : 10 + (index / (band.length - 1)) * 80;
   const top = racer.flying
     ? rows === 1
       ? 32
@@ -59,7 +69,7 @@ function slotFor(racer: PetRacer, racers: PetRacer[]) {
       ? 78
       : 71 + (row / (rows - 1)) * 9;
 
-  return { top, direction: index % 2 === 0 ? ("right" as const) : ("left" as const) };
+  return { x, top, direction: index % 2 === 0 ? ("right" as const) : ("left" as const) };
 }
 
 export function PetJungle({
@@ -75,6 +85,69 @@ export function PetJungle({
   const groundRows = Math.max(1, Math.ceil(groundCount / 3));
   const sceneHeight = Math.max(340, (airRows + groundRows) * 54 + 90);
 
+  const [directions, setDirections] = useState<Record<number, 1 | -1>>(() => {
+    const initial: Record<number, 1 | -1> = {};
+    for (const racer of racers) {
+      const slot = slotFor(racer, racers);
+      initial[racer.id] = slot.direction === "right" ? 1 : -1;
+    }
+    return initial;
+  });
+  const motionRef = useRef<Map<number, MotionState>>(new Map());
+  const itemRefs = useRef<Map<number, HTMLDivElement>>(new Map());
+
+  useEffect(() => {
+    const motions = motionRef.current;
+
+    racers.forEach((racer, index) => {
+      if (!motions.has(racer.id)) {
+        const slot = slotFor(racer, racers);
+        motions.set(racer.id, {
+          x: slot.x,
+          direction: slot.direction === "right" ? 1 : -1,
+          speed: 7 + (index % 4) * 1.2,
+        });
+      }
+    });
+    for (const id of [...motions.keys()]) {
+      if (!racers.some((racer) => racer.id === id)) motions.delete(id);
+    }
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    let frame = 0;
+    let last = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+
+      for (const racer of racers) {
+        const motion = motions.get(racer.id);
+        const element = itemRefs.current.get(racer.id);
+        if (!motion || !element) continue;
+
+        motion.x += motion.direction * motion.speed * dt;
+        if (motion.x > 106) motion.x = -6;
+        else if (motion.x < -6) motion.x = 106;
+        element.style.left = `${motion.x}%`;
+      }
+
+      frame = window.requestAnimationFrame(tick);
+    };
+
+    frame = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(frame);
+  }, [racers]);
+
+  function reverseDirection(racerId: number) {
+    const motion = motionRef.current.get(racerId);
+    if (motion) motion.direction = motion.direction === 1 ? -1 : 1;
+    setDirections((prev) => ({
+      ...prev,
+      [racerId]: (prev[racerId] ?? 1) === 1 ? -1 : 1,
+    }));
+  }
+
   return (
     <section className="surface overflow-hidden">
       <div className="flex flex-wrap items-start justify-between gap-4 p-5">
@@ -85,7 +158,7 @@ export function PetJungle({
           <h2 className="display mt-1 text-3xl leading-none text-white">Pet Playground</h2>
           <p className="mt-1.5 max-w-xl text-xs leading-relaxed text-zinc-400">
             Semua peserta yang punya pet nongkrong di satu area besar. Burung terbang di udara, hewan darat
-            berjalan di lantai. Klik pet buat lihat aksinya.
+            berjalan di lantai. Klik pet buat balik arah + lihat aksinya.
           </p>
         </div>
         <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[10px] font-bold text-zinc-300">
@@ -153,22 +226,24 @@ export function PetJungle({
           </div>
         )}
 
-        {racers.map((racer, index) => {
+        {racers.map((racer) => {
           const slot = slotFor(racer, racers);
+          const direction = directions[racer.id] ?? (slot.direction === "right" ? 1 : -1);
 
           return (
             <div
               key={racer.id}
-              className={cn(
-                "absolute z-[3] -translate-x-1/2 -translate-y-1/2",
-                slot.direction === "right" ? "pet-roam-right" : "pet-roam-left",
-              )}
-              style={{
-                left: `${18 + (index % 4) * 20}%`,
-                top: `${slot.top}%`,
-                animationDuration: `${7 + (index % 5) * 1.1}s`,
-                animationDelay: `${(index % 7) * -1.1}s`,
+              ref={(element) => {
+                if (element) itemRefs.current.set(racer.id, element);
+                else itemRefs.current.delete(racer.id);
               }}
+              className="pet-roam-item absolute z-[3] -translate-x-1/2 -translate-y-1/2"
+              style={
+                {
+                  "--pet-start-x": `${slot.x}%`,
+                  top: `${slot.top}%`,
+                } as CSSProperties
+              }
             >
               <div className="flex w-20 flex-col items-center">
                 <span
@@ -181,7 +256,7 @@ export function PetJungle({
                   {racer.name}
                 </span>
                 <div className="relative mt-0.5 flex items-center justify-center">
-                  <div className={cn("pet-racer", slot.direction === "left" && "pet-facing-left")}>
+                  <div className={cn("pet-racer", direction === -1 && "pet-facing-left")}>
                     <PetSprite
                       pet={racer.pet ?? "🏸"}
                       size="lg"
@@ -190,6 +265,7 @@ export function PetJungle({
                       seed={racer.name}
                       variant={racer.petVariant}
                       flying={racer.flying}
+                      onClick={() => reverseDirection(racer.id)}
                     />
                   </div>
                 </div>

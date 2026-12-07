@@ -735,34 +735,8 @@ html[data-theme="ember"] {
   place-items: center;
 }
 
-.pet-roam-right {
-  animation-name: pet-roam-right;
-  animation-timing-function: linear;
-  animation-iteration-count: infinite;
-}
-
-.pet-roam-left {
-  animation-name: pet-roam-left;
-  animation-timing-function: linear;
-  animation-iteration-count: infinite;
-}
-
-@keyframes pet-roam-right {
-  from {
-    left: -8%;
-  }
-  to {
-    left: 108%;
-  }
-}
-
-@keyframes pet-roam-left {
-  from {
-    left: 108%;
-  }
-  to {
-    left: -8%;
-  }
+.pet-roam-item {
+  left: var(--pet-start-x, 50%);
 }
 
 .pet-facing-left {
@@ -805,8 +779,6 @@ html[data-theme="ember"] {
   .pet-jungle-vine,
   .pet-jungle-firefly,
   .pet-jungle-bush,
-  .pet-roam-right,
-  .pet-roam-left,
   .pet-racer-running,
   .pet-racer-winner {
     animation: none !important;

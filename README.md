@@ -84,7 +84,7 @@ Isi `TURSO_DATABASE_URL` dan `TURSO_AUTH_TOKEN` di Vercel Project Settings → E
 - **Poin & cosmetics** — kumpulkan poin, beli **frame avatar**, **special title**, **pet animasi**, dan **banner profil**. Item langsung masuk koleksi, otomatis terpasang, dan tampil di header, profil, serta leaderboard.
 - **Banner profil** — seperti banner LinkedIn tapi lebih playful: upload foto sendiri, atur posisi vertikal, lalu timpa dengan animasi **Grass Shadow**, **Black Hole 2D**, **Aurora Drift**, **Sakura Breeze**, **Star Dust**, atau **Retro Grid**.
 - **Pet interaktif** — hanya pet dengan frame animasi gerak yang dijual: **Bird** (pigeon, flying pigeon, seagull, flying seagull), **Dog** (6 varian), **Snake** (8 varian), **Mouse** (4 varian), **Bear** (3 varian), dan **Sheep** (2 varian). Bundle lebih dari 3 varian berstatus **legendary**, 3 varian atau kurang **epic**. Pet gambar statis tidak dimasukkan karena cuma bisa bob, bukan berjalan. Di toko, klik thumbnail varian untuk preview besar; di **Profil → Koleksi Cosmetics**, klik thumbnail skin untuk langsung memasang & menyimpan varian tanpa tombol save.
-- **Pet Playground** — di detail sesi, hanya peserta yang punya pet yang tampil di satu kotak besar. Burung terbang di udara, hewan darat berjalan di lantai. Pet bergerak bebas sepanjang lebar area (bukan kotak per pemain); saat mencapai dinding kanan, pet muncul lagi dari kiri, dan sebaliknya. Klik pet untuk lihat aksi spesialnya. Tidak ada lomba lari.
+- **Pet Playground** — di detail sesi, hanya peserta yang punya pet yang tampil di satu kotak besar. Burung terbang di udara, hewan darat berjalan di lantai. Pet bergerak bebas sepanjang lebar area (bukan kotak per pemain); saat mencapai dinding kanan, pet muncul lagi dari kiri, dan sebaliknya. Klik pet untuk membalik arah + memicu aksi spesial. Tidak ada lomba lari.
 - **Tema website** — 5 pilihan: Court Green, Midnight Blue, Sakura, Cyber Violet, Ember. Ganti lewat ikon palet di header; tersimpan di cookie + profil.
 - **Achievements & session streak** — 27 achievement otomatis dari kehadiran, streak, match, upset, partner unik, dan progress MMR. Api streak membesar tiap milestone 5/10/20/30/50 minggu.
 - **Membership** — Basic gratis, Club, dan Pro. Benefit aktif setelah pembayaran diverifikasi admin; masa aktif dihitung otomatis.
@@ -150,7 +150,7 @@ Detail setiap sesi punya satu kotak besar **Pet Playground**:
 - Burung terbang di band atas; hewan darat berjalan di lantai.
 - Pet bergerak bebas sepanjang lebar kotak, bukan terkurung di kolom pemain.
 - Saat mencapai dinding kanan, pet respawn di kiri; sebaliknya untuk arah kiri.
-- Pet tetap interaktif: klik untuk memicu animasi spesial + speech bubble.
+- Klik pet untuk membalik arah geraknya + memicu animasi spesial.
 - Tidak ada tombol lomba, start/finish, pemenang, atau hasil lomba.
 
 Scene dibuat dengan CSS (canopy, vines, fireflies, bushes, ground) dan `PetSprite` yang sudah ada. Ini murni area sosial per sesi, bukan minigame lomba.

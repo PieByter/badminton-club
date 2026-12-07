@@ -84,6 +84,7 @@ export function PetSprite({
   seed,
   flying = false,
   interactive = false,
+  onClick,
   className,
   showLabel = false,
 }: {
@@ -94,6 +95,7 @@ export function PetSprite({
   seed?: string | number | null;
   flying?: boolean;
   interactive?: boolean;
+  onClick?: () => void;
   className?: string;
   showLabel?: boolean;
 }) {
@@ -160,6 +162,7 @@ export function PetSprite({
           event.preventDefault();
           event.stopPropagation();
           trigger();
+          onClick?.();
         }}
         className={cn("pet-interactive relative inline-grid shrink-0 place-items-center", className)}
         aria-label={`Main dengan ${displayName}`}
