@@ -12,6 +12,7 @@ import { getEquippedCosmetics, getRewards, getUserItems } from "@/lib/queries";
 import { getBannerTheme } from "@/lib/banners";
 import { KIND_LABELS, RARITY_LABELS } from "@/lib/cosmetics";
 import type { CosmeticKind } from "@/lib/cosmetics";
+import { getPet } from "@/lib/pets";
 import { cn, formatPoints } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Cosmetic Shop" };
@@ -44,7 +45,7 @@ export default async function RewardsPage({
       <PageHeader
         eyebrow="Cosmetic shop"
         title="Toko Item"
-        description="Poinmu hanya untuk item digital: frame avatar, special title, pet, dan banner profil animasi. Beli sekali, pakai selamanya."
+        description="Poinmu hanya untuk item digital: frame avatar, special title, pet, dan banner profil animasi. Beli sekali, pakai selamanya. Satu item pet mencakup semua varian spesiesnya."
         action={
           <div className="flex items-center gap-3 rounded-2xl border border-amber-400/20 bg-amber-400/5 px-5 py-3">
             <Wallet className="size-5 text-amber-300" />
@@ -76,7 +77,7 @@ export default async function RewardsPage({
             )}
             {equipped.pet && (
               <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[10px] font-semibold text-zinc-300">
-                <PetSprite pet={equipped.pet.payload} size="sm" interactive /> {equipped.pet.name}
+                <PetSprite pet={equipped.pet.payload} size="sm" interactive seed={user?.name} /> {equipped.pet.name}
               </span>
             )}
             {equipped.background && (
@@ -166,7 +167,26 @@ export default async function RewardsPage({
                         ) : reward.kind === "title" ? (
                           <TitleBadge title={reward.payload} rarity={reward.rarity} className="px-3 py-1 text-xs" />
                         ) : (
-                          <PetSprite pet={reward.payload} size="3xl" interactive />
+                          <div className="flex flex-col items-center gap-2">
+                            <PetSprite pet={reward.payload} size="3xl" interactive />
+                            {(() => {
+                              const species = getPet(reward.payload);
+                              if (species.variants.length <= 1) return null;
+                              return (
+                                <div className="flex flex-wrap items-center justify-center gap-1">
+                                  {species.variants.map((variant, index) => (
+                                    <span
+                                      key={variant.name}
+                                      title={variant.name}
+                                      className="rounded-full border border-white/10 bg-black/40 p-0.5"
+                                    >
+                                      <PetSprite pet={reward.payload} variant={index} size="xs" />
+                                    </span>
+                                  ))}
+                                </div>
+                              );
+                            })()}
+                          </div>
                         )}
                       </div>
                     </>
@@ -278,7 +298,7 @@ export default async function RewardsPage({
 
         <div className="surface-soft p-5">
           <div className="flex items-center gap-2">
-            <PetBubble pet="pigeon" size="sm" />
+            <PetBubble pet="bird" size="sm" />
             <h2 className="text-[11px] font-bold uppercase tracking-[0.18em] text-zinc-300">Tampil di mana?</h2>
           </div>
           <div className="mt-4 space-y-2.5 text-xs text-zinc-500">

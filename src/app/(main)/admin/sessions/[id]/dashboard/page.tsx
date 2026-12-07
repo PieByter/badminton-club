@@ -215,7 +215,7 @@ export default async function GameDashboardPage({
                 key={player.id}
                 className="inline-flex items-center gap-1.5 rounded-full border border-white/5 bg-black/20 py-0.5 pl-0.5 pr-2.5"
               >
-                <PetSprite pet={player.pet ?? "🏸"} size="sm" interactive />
+                <PetSprite pet={player.pet ?? "🏸"} size="sm" interactive seed={player.name} />
                 <span className="text-[10px] font-semibold text-zinc-300">{player.name}</span>
               </div>
             ))}

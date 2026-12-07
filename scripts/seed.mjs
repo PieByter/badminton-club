@@ -1331,40 +1331,58 @@ const rewards = [
     created: -9,
   },
   {
-    name: "Shuttle Pigeon",
-    description: "Merpati lapangan yang ikut terbang ke setiap sesi. Tenang di luar, cepat saat rally.",
+    name: "Bird",
+    description: "Semua varian burung: pigeon, seagull, parrot, dan cockatoo. Beli sekali, semua varian ikut.",
     kind: "pet",
-    payload: "pigeon",
+    payload: "bird",
     rarity: "common",
     cost: 200,
     created: -8,
   },
   {
-    name: "Court Mouse",
-    description: "Tikus kecil lincah yang suka menyelinap di antara net. Selalu waspada lawan.",
+    name: "Cat",
+    description: "Semua varian kucing: orange, calico, dan siamese. Beli sekali, semua varian ikut.",
     kind: "pet",
-    payload: "mouse",
+    payload: "cat",
     rarity: "rare",
     cost: 350,
     created: -7,
   },
   {
-    name: "Rally Wolf",
-    description: "Serigala dengan insting kompetitif. Siap berburu kemenangan di setiap game.",
+    name: "Dog",
+    description: "Semua varian anjing: husky, black lab, shiba, dan corgi. Beli sekali, semua varian ikut.",
     kind: "pet",
-    payload: "wolf",
+    payload: "dog",
     rarity: "epic",
     cost: 600,
     created: -6,
   },
   {
-    name: "Smash Cobra",
-    description: "Kobra legendaris dengan pukulan mematikan. Konon muncul saat kamu menang rubber set.",
+    name: "Monkey",
+    description: "Semua varian monyet: monkey, gorilla, dan chimpanzee. Beli sekali, semua varian ikut.",
     kind: "pet",
-    payload: "cobra",
+    payload: "monkey",
+    rarity: "epic",
+    cost: 800,
+    created: -5,
+  },
+  {
+    name: "Capybara",
+    description: "Capybara paling santai di klub, dengan varian brown dan albino. Beli sekali, semua varian ikut.",
+    kind: "pet",
+    payload: "capybara",
+    rarity: "legendary",
+    cost: 1200,
+    created: -4,
+  },
+  {
+    name: "Snake",
+    description: "Semua varian ular: green python, red cobra, dan blue cobra. Beli sekali, semua varian ikut.",
+    kind: "pet",
+    payload: "snake",
     rarity: "legendary",
     cost: 1500,
-    created: -5,
+    created: -3,
   },
   {
     name: "Grass Shadow",
@@ -1484,17 +1502,17 @@ function seedPurchase(handle, itemName, daysAgo = -2) {
 
 seedPurchase("budi", "Neon Circuit", -4);
 seedPurchase("budi", "Net Ninja", -4);
-seedPurchase("budi", "Shuttle Pigeon", -3);
+seedPurchase("budi", "Bird", -3);
 seedPurchase("budi", "Grass Shadow", -3);
 seedPurchase("budi", "The Wall", -2);
 seedPurchase("rizky", "Golden Ace", -3);
 seedPurchase("andi", "Court Wizard", -2);
-seedPurchase("andi", "Shuttle Pigeon", -1);
+seedPurchase("andi", "Bird", -1);
 seedPurchase("rian", "The Wall", -2);
 seedPurchase("kevin", "Frost Diamond", -1);
-seedPurchase("dimas", "Court Mouse", -2);
-seedPurchase("fajar", "Shuttle Pigeon", -1);
-seedPurchase("michael", "Shuttle Pigeon", -1);
+seedPurchase("dimas", "Cat", -2);
+seedPurchase("fajar", "Bird", -1);
+seedPurchase("michael", "Bird", -1);
 seedPurchase("siti", "Net Ninja", -1);
 seedPurchase("yoga", "Net Ninja", -1);
 

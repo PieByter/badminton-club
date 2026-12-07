@@ -279,7 +279,7 @@ export function PetJungle({
                       isWinner && "pet-racer-winner",
                     )}
                   >
-                    <PetSprite pet={racer.pet ?? "🏸"} size="md" pose="side" interactive />
+                    <PetSprite pet={racer.pet ?? "🏸"} size="md" pose="side" interactive seed={racer.name} />
                   </div>
                   {place && place <= 3 && (
                     <span className="absolute -right-3 -top-2 text-[10px]">

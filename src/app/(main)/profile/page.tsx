@@ -248,7 +248,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                       ) : item.kind === "title" ? (
                         <span className="text-sm">✨</span>
                       ) : item.kind === "pet" ? (
-                        <PetSprite pet={item.payload} size="sm" interactive />
+                        <PetSprite pet={item.payload} size="sm" interactive seed={user.name} />
                       ) : (
                         <span className="text-lg">{getBannerTheme(item.payload).emoji}</span>
                       )}

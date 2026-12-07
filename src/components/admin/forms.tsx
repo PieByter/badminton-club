@@ -850,7 +850,7 @@ export function CreateRewardForm() {
     <form action={formAction} className="space-y-4">
       <div>
         <label htmlFor="r-name" className="label">Nama item</label>
-        <input id="r-name" name="name" required placeholder="Golden Ace / Net Ninja / Court Mouse" className="field" />
+        <input id="r-name" name="name" required placeholder="Golden Ace / Net Ninja / Bird" className="field" />
       </div>
 
       <div className="grid grid-cols-2 gap-3">
@@ -914,7 +914,8 @@ export function CreateRewardForm() {
               ))}
             </select>
             <p className="mt-1.5 text-[10px] leading-relaxed text-zinc-600">
-              Pet tampil sebagai sprite pixel-art beranimasi, bisa diklik, dan punya animasi spesial sendiri.
+              Pilih spesies. Satu item mencakup semua variannya (mis. Bird = pigeon, seagull, parrot,
+              cockatoo). Varian tampil otomatis per member.
             </p>
           </div>
         ) : (

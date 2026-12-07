@@ -1,7 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { getPet, PETS, resolvePetKey, type PetKey } from "@/lib/pets";
+import {
+  getPet,
+  petVariantIndex,
+  resolvePetKey,
+  type PetVariant,
+} from "@/lib/pets";
 import { cn } from "@/lib/utils";
 
 export type PetSize = "xs" | "sm" | "md" | "lg" | "xl" | "2xl" | "3xl";
@@ -28,26 +33,39 @@ const SIZE_PX: Record<PetSize, number> = {
 };
 
 function PetArt({
-  pet,
+  variant,
   pose,
   scale,
 }: {
-  pet: PetKey;
+  variant: PetVariant;
   pose: PetPose;
   scale: number;
 }) {
-  const rowY = PETS[pet].spriteY + (pose === "side" ? 0 : 16);
+  if (variant.kind === "image") {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- pixel-art assets are tiny; next/image is unnecessary
+      <img
+        src={variant.src}
+        alt=""
+        draggable={false}
+        className={cn("pet-image", pose === "side" && "pet-image-side")}
+      />
+    );
+  }
+
+  const rowY = variant.y + (pose === "side" ? 0 : 16);
   const flip = pose === "side" ? " scaleX(-1)" : "";
 
   return (
     <span
-      className={cn("pet-sprite", pose === "side" && "pet-sprite-side")}
+      className="pet-sprite"
       style={
         {
           backgroundImage: "url(/pets/tth-animals.png)",
-          backgroundPosition: `0 -${rowY}px`,
+          backgroundPosition: `-${variant.x}px -${rowY}px`,
+          "--pet-start-x": `-${variant.x}px`,
           transform: `scale(${scale})${flip}`,
-        } satisfies CSSProperties
+        } as CSSProperties
       }
       aria-hidden="true"
     />
@@ -58,6 +76,8 @@ export function PetSprite({
   pet,
   size = "md",
   pose = "front",
+  variant,
+  seed,
   interactive = false,
   className,
   showLabel = false,
@@ -65,6 +85,8 @@ export function PetSprite({
   pet: string | null | undefined;
   size?: PetSize;
   pose?: PetPose;
+  variant?: number | null;
+  seed?: string | number | null;
   interactive?: boolean;
   className?: string;
   showLabel?: boolean;
@@ -73,6 +95,10 @@ export function PetSprite({
   const timer = useRef<number | null>(null);
   const data = getPet(pet);
   const key = resolvePetKey(pet);
+  const variants = data.variants;
+  const variantIndex = petVariantIndex(variants.length, seed, variant);
+  const chosen = key ? variants[variantIndex] : null;
+  const displayName = chosen ? `${data.name} · ${chosen.name}` : data.name;
 
   useEffect(() => {
     return () => {
@@ -92,8 +118,8 @@ export function PetSprite({
     <>
       <span className={cn("relative block", SIZE_CLASSES[size])}>
         <span className={cn("pet-body absolute inset-0 grid place-items-center", special && "pet-special")}>
-          {key ? (
-            <PetArt pet={key} pose={pose} scale={SIZE_PX[size] / 16} />
+          {chosen ? (
+            <PetArt variant={chosen} pose={pose} scale={SIZE_PX[size] / 16} />
           ) : (
             <span
               className="grid h-full w-full place-items-center leading-none"
@@ -114,7 +140,7 @@ export function PetSprite({
           {data.special}
         </span>
       )}
-      {showLabel && <span className="sr-only">{data.name}</span>}
+      {showLabel && <span className="sr-only">{displayName}</span>}
     </>
   );
 
@@ -128,8 +154,8 @@ export function PetSprite({
           trigger();
         }}
         className={cn("pet-interactive relative inline-grid shrink-0 place-items-center", className)}
-        aria-label={`Main dengan ${data.name}`}
-        title={`Klik untuk main dengan ${data.name}`}
+        aria-label={`Main dengan ${displayName}`}
+        title={`Klik untuk main dengan ${displayName}`}
       >
         {content}
       </button>
@@ -137,7 +163,7 @@ export function PetSprite({
   }
 
   return (
-    <span className={cn("relative inline-grid shrink-0 place-items-center", className)} title={data.name}>
+    <span className={cn("relative inline-grid shrink-0 place-items-center", className)} title={displayName}>
       {content}
     </span>
   );

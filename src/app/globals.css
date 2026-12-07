@@ -216,12 +216,26 @@ html[data-theme="ember"] {
   animation-duration: 0.45s;
 }
 
+.pet-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  transform-origin: center;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.pet-image-side {
+  transform: scaleX(-1);
+}
+
 @keyframes pet-sprite-walk {
   from {
-    background-position-x: 0;
+    background-position-x: var(--pet-start-x, 0px);
   }
   to {
-    background-position-x: -64px;
+    background-position-x: calc(var(--pet-start-x, 0px) - 64px);
   }
 }
 

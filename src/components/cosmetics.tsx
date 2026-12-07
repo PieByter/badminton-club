@@ -11,6 +11,7 @@ export function PetBubble({
   size = "md",
   className,
   title,
+  seed,
   interactive = false,
 }: {
   pet?: string;
@@ -18,6 +19,7 @@ export function PetBubble({
   size?: PetSize;
   className?: string;
   title?: string;
+  seed?: string | number | null;
   interactive?: boolean;
 }) {
   return (
@@ -29,7 +31,7 @@ export function PetBubble({
       title={title}
       aria-label={title ? `Pet: ${title}` : "Pet"}
     >
-      <PetSprite pet={pet ?? emoji} size={size} interactive={interactive} />
+      <PetSprite pet={pet ?? emoji} size={size} seed={seed} interactive={interactive} />
     </span>
   );
 }
@@ -42,6 +44,7 @@ export function FramedAvatar({
   petKey,
   petEmoji,
   petName,
+  petSeed,
   petInteractive = false,
   ring = false,
   className,
@@ -53,6 +56,7 @@ export function FramedAvatar({
   petKey?: string;
   petEmoji?: string;
   petName?: string;
+  petSeed?: string | number | null;
   petInteractive?: boolean;
   ring?: boolean;
   className?: string;
@@ -81,6 +85,7 @@ export function FramedAvatar({
           emoji={petEmoji}
           size={petSize}
           title={petName}
+          seed={petSeed ?? name}
           interactive={petInteractive}
           className="absolute -right-1 -top-1 z-20"
         />
