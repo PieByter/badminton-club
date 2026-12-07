@@ -58,6 +58,7 @@ import {
   getSessionRounds,
 } from "@/lib/queries";
 import { FINE_STATUS_LABELS, FINE_STATUS_STYLES } from "@/lib/fines";
+import { getGameNumberMap } from "@/lib/session-games";
 import { LEVEL_LABELS, SESSION_STATUS_LABELS } from "@/lib/tiers";
 import { cn, formatDate, formatRupiah, formatTime } from "@/lib/utils";
 
@@ -102,6 +103,8 @@ export default async function AdminSessionDetailPage({
   const fines = getSessionFines(session.id);
   const courtAssignments = getSessionCourtAssignments(session.id);
   const rounds = getSessionRounds(session.id);
+  const gameNumbers = getGameNumberMap(rounds, session.court_count);
+  const totalGames = gameNumbers.size;
   const courtAssignmentMap = new Map(
     courtAssignments.map((assignment) => [`${assignment.court_no}-${assignment.slot}`, assignment]),
   );
@@ -465,12 +468,22 @@ export default async function AdminSessionDetailPage({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <RefreshCw className="size-4 text-sky-300" />
-                <h2 className="text-sm font-bold uppercase tracking-wider text-white">Rotasi babak</h2>
+                <h2 className="text-sm font-bold uppercase tracking-wider text-white">Game session</h2>
               </div>
-              <span className="text-xs text-zinc-500">{rounds.length} babak</span>
+              <span className="text-xs text-zinc-500">
+                {rounds.length} slot · {totalGames} game
+              </span>
             </div>
             <p className="mt-1.5 text-[10px] leading-relaxed text-zinc-600">
-              Untuk sistem gantian: buat babak, isi 4 pemain per lapangan, lalu simpan. Pemain boleh berbeda di setiap babak.
+              Untuk sistem gantian: buat slot/babak, isi 4 pemain per lapangan, lalu simpan.{" "}
+              {totalGames > 0 ? (
+                <>
+                  Nomor <span className="text-zinc-400">Game 1–{totalGames}</span> dihitung otomatis dari urutan
+                  lapangan yang terisi.
+                </>
+              ) : (
+                "Nomor game akan muncul otomatis setelah lapangan terisi."
+              )}
             </p>
 
             <form action={createSessionRoundAction} className="mt-3 grid gap-2 rounded-xl border border-white/5 bg-black/20 p-3 sm:grid-cols-[minmax(0,1fr)_6.5rem_6.5rem_auto]">
@@ -529,9 +542,16 @@ export default async function AdminSessionDetailPage({
                             {Array.from({ length: session.court_count }, (_, courtIndex) => courtIndex + 1).map(
                               (courtNo) => (
                                 <div key={courtNo} className="rounded-xl border border-white/5 bg-white/[0.03] p-3">
-                                  <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-zinc-400">
-                                    Lapangan {courtNo}
-                                  </p>
+                                  <div className="flex items-center justify-between gap-2">
+                                    <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-zinc-400">
+                                      Lapangan {courtNo}
+                                    </p>
+                                    {gameNumbers.has(`${round.id}-${courtNo}`) && (
+                                      <span className="rounded-full bg-sky-400/10 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wide text-sky-300">
+                                        Game {gameNumbers.get(`${round.id}-${courtNo}`)}
+                                      </span>
+                                    )}
+                                  </div>
                                   <div className="mt-2 space-y-2">
                                     {[1, 2, 3, 4].map((slot) => {
                                       const current = roundMap.get(`${courtNo}-${slot}`);

@@ -215,6 +215,7 @@ Seed demo menyertakan 2 guest di sesi Friday Night Smash dan 1 denda no-show Rp2
   - tambah babak dengan label dan jam mulai/selesai,
   - isi 4 pemain per lapangan untuk babak tersebut,
   - satu pemain hanya boleh muncul sekali dalam satu babak, tetapi boleh muncul di babak berbeda,
+  - nomor **Game 1–akhir** dihitung otomatis dari urutan lapangan yang terisi (mis. Babak 1 Lap. 1 = Game 1, Babak 1 Lap. 2 = Game 2, Babak 2 Lap. 1 = Game 3),
   - halaman publik sesi menampilkan susunan rotasi per babak.
 - Saat mencatat match, admin bisa memilih **Lapangan 1–N**. Nomor lapangan tampil di kartu hasil match.
 - Toggle **Ranked MMR / Casual**:
@@ -222,7 +223,7 @@ Seed demo menyertakan 2 guest di sesi Friday Night Smash dan 1 denda no-show Rp2
   - **Casual** — skor opsional (boleh dikosongkan), tidak mengubah MMR, win rate, achievement match, atau poin. Match tetap muncul di riwayat sesi dengan badge **Casual**.
 - Match casual tanpa skor akan ditampilkan sebagai **Tanpa skor** dan **Tanpa MMR**.
 
-Seed demo sesi Friday Night Smash punya pembagian 2 lapangan (4 pemain/lapangan), 2 babak rotasi dengan pemain berbeda, dan satu match casual di lapangan 2 tanpa skor.
+Seed demo sesi Friday Night Smash punya pembagian 2 lapangan (4 pemain/lapangan), 2 babak rotasi (4 game) dengan pemain berbeda, dan satu match casual di lapangan 2 tanpa skor.
 
 ### Turnamen & template tim
 

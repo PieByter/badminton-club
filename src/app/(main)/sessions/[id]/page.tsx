@@ -34,6 +34,7 @@ import {
   getUserSessionFine,
 } from "@/lib/queries";
 import { FINE_STATUS_LABELS } from "@/lib/fines";
+import { getGameNumberMap } from "@/lib/session-games";
 import { LEVEL_LABELS, SESSION_STATUS_LABELS } from "@/lib/tiers";
 import { cn, dateParts, formatDate, formatRupiah, formatTime, relativeDay } from "@/lib/utils";
 
@@ -64,6 +65,8 @@ export default async function SessionDetailPage({
   const petCosmetics = getEquippedCosmeticsForUsers(joinedPlayers.map((player) => player.id));
   const courtAssignments = getSessionCourtAssignments(session.id);
   const rounds = getSessionRounds(session.id);
+  const gameNumbers = getGameNumberMap(rounds, session.court_count);
+  const totalGames = gameNumbers.size;
   const petRacers = joinedPlayers.map((player) => ({
     id: player.id,
     name: player.name,
@@ -166,11 +169,13 @@ export default async function SessionDetailPage({
             <div className="flex items-center gap-2">
               <LayoutGrid className="size-4 text-neon" />
               <h2 className="text-sm font-bold uppercase tracking-wider text-white">
-                {rounds.length > 0 ? "Rotasi lapangan" : "Pembagian lapangan"}
+                {rounds.length > 0 ? "Game session" : "Pembagian lapangan"}
               </h2>
             </div>
             <span className="text-xs text-zinc-500">
-              {rounds.length > 0 ? `${rounds.length} babak · ${session.court_count} lapangan` : `${session.court_count} lapangan`}
+              {rounds.length > 0
+                ? `${totalGames} game · ${rounds.length} slot · ${session.court_count} lapangan`
+                : `${session.court_count} lapangan`}
             </span>
           </div>
 
@@ -198,9 +203,16 @@ export default async function SessionDetailPage({
                       return (
                         <div key={courtNo} className="rounded-lg bg-black/20 p-2">
                           <div className="flex items-center justify-between gap-2">
-                            <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-zinc-500">
-                              Lapangan {courtNo}
-                            </p>
+                            <div className="flex items-center gap-1.5">
+                              <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-zinc-500">
+                                Lapangan {courtNo}
+                              </p>
+                              {gameNumbers.has(`${round.id}-${courtNo}`) && (
+                                <span className="rounded-full bg-sky-400/10 px-1 py-0.5 text-[7px] font-bold uppercase tracking-wide text-sky-300">
+                                  Game {gameNumbers.get(`${round.id}-${courtNo}`)}
+                                </span>
+                              )}
+                            </div>
                             <span className="text-[8px] text-zinc-600">{players.length}/4</span>
                           </div>
                           <div className="mt-1.5 space-y-1">
