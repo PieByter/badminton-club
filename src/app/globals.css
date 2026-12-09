@@ -235,7 +235,7 @@ html[data-theme="ember"] {
     background-position-x: var(--pet-start-x, 0px);
   }
   to {
-    background-position-x: calc(var(--pet-start-x, 0px) - 64px);
+    background-position-x: var(--pet-end-x, calc(var(--pet-start-x, 0px) - 64px));
   }
 }
 

@@ -36,11 +36,11 @@ const SIZE_PX: Record<PetSize, number> = {
 function PetArt({
   variant,
   pose,
-  scale,
+  sizePx,
 }: {
   variant: PetVariant;
   pose: PetPose;
-  scale: number;
+  sizePx: number;
 }) {
   if (variant.kind === "image") {
     return (
@@ -63,17 +63,24 @@ function PetArt({
     width: 256,
     height: 480,
   };
+  const frameWidth = sheet.frameWidth ?? 16;
+  const frameHeight = sheet.frameHeight ?? 16;
+  const frames = variant.frames ?? 4;
 
   return (
     <span
       className="pet-sprite"
       style={
         {
+          width: frameWidth,
+          height: frameHeight,
           backgroundImage: `url("${encodeURI(sheet.src)}")`,
           backgroundSize: `${sheet.width}px ${sheet.height}px`,
           backgroundPosition: `-${variant.x}px -${rowY}px`,
           "--pet-start-x": `-${variant.x}px`,
-          transform: `scale(${scale})`,
+          "--pet-end-x": `-${variant.x + frameWidth * frames}px`,
+          animationTimingFunction: `steps(${frames})`,
+          transform: `scale(${sizePx / frameWidth})`,
           filter: variant.filter,
         } as CSSProperties
       }
@@ -135,7 +142,7 @@ export function PetSprite({
       <span className={cn("relative block", SIZE_CLASSES[size])}>
         <span className={cn("pet-body absolute inset-0 grid place-items-center", special && "pet-special")}>
           {chosen ? (
-            <PetArt variant={chosen} pose={pose} scale={SIZE_PX[size] / 16} />
+            <PetArt variant={chosen} pose={pose} sizePx={SIZE_PX[size]} />
           ) : (
             <span
               className="grid h-full w-full place-items-center leading-none"

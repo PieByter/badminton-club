@@ -2,10 +2,20 @@ export type PetSheet = {
   src: string;
   width: number;
   height: number;
+  frameWidth?: number;
+  frameHeight?: number;
 };
 
 export type PetVariant =
-  | { kind: "sheet"; name: string; x: number; y: number; filter?: string; sheet?: PetSheet }
+  | {
+      kind: "sheet";
+      name: string;
+      x: number;
+      y: number;
+      frames?: number;
+      filter?: string;
+      sheet?: PetSheet;
+    }
   | { kind: "image"; name: string; src: string };
 
 export type PetSpecies = {
@@ -21,7 +31,8 @@ export type PetSpecies = {
  * Axolotl punya satu spritesheet per warna. Baris ke-12 (y = 192) adalah
  * walk cycle 4 frame yang menghadap kanan, sama seperti pose pet lain.
  */
-const AXOLOTL_WALK_ROW = 12 * 16;
+const AXOLOTL_FRAME_SIZE = 16;
+const AXOLOTL_WALK_ROW = 12 * AXOLOTL_FRAME_SIZE;
 const AXOLOTL_SHEET_WIDTH = 128;
 const AXOLOTL_SHEET_HEIGHT = 256;
 
@@ -32,12 +43,19 @@ function axolotlVariant(name: string, file: string): PetVariant {
     x: 0,
     y: AXOLOTL_WALK_ROW,
     sheet: {
-      src: `/pets/axolotl/tiny axolotl spritesheet_${file}.png`,
+      src: `/pets/axolotl/${file}.png`,
       width: AXOLOTL_SHEET_WIDTH,
       height: AXOLOTL_SHEET_HEIGHT,
+      frameWidth: AXOLOTL_FRAME_SIZE,
+      frameHeight: AXOLOTL_FRAME_SIZE,
     },
   };
 }
+
+const FOX_FRAME_SIZE = 32;
+const FOX_RUN_ROW = 2 * FOX_FRAME_SIZE;
+const FOX_SHEET_WIDTH = 448;
+const FOX_SHEET_HEIGHT = 224;
 
 /**
  * Hanya pet yang punya frame animasi (jalan/terbang/merayap) yang masuk
@@ -160,18 +178,41 @@ export const PETS = {
       axolotlVariant("Rose Pink", "rose-pink"),
       axolotlVariant("Albino", "albino"),
       axolotlVariant("Black", "black"),
-      axolotlVariant("Blue", "blue00"),
-      axolotlVariant("Steel Blue", "blue01"),
+      axolotlVariant("Blue", "blue"),
+      axolotlVariant("Steel Blue", "steel-blue"),
       axolotlVariant("Brown", "brown"),
       axolotlVariant("Dark Orange", "dark-orange"),
       axolotlVariant("Dark Purple", "dark-purple"),
       axolotlVariant("Greyscale", "greyscale"),
       axolotlVariant("Red", "red"),
-      axolotlVariant("Retro Green", "retrogreen"),
+      axolotlVariant("Retro Green", "retro-green"),
       axolotlVariant("Swamp Green", "swamp-green"),
       axolotlVariant("Tan", "tan"),
       axolotlVariant("Yellow", "yellow"),
       axolotlVariant("Yellow Green", "yellow-green"),
+    ],
+  },
+  fox: {
+    name: "Fox",
+    emoji: "🦊",
+    special: "Yip!",
+    accent: "#f97316",
+    description: "Fox pixel-art dengan animasi lari 8 frame.",
+    variants: [
+      {
+        kind: "sheet",
+        name: "Classic",
+        x: 0,
+        y: FOX_RUN_ROW,
+        frames: 8,
+        sheet: {
+          src: "/pets/fox/fox-spritesheet.png",
+          width: FOX_SHEET_WIDTH,
+          height: FOX_SHEET_HEIGHT,
+          frameWidth: FOX_FRAME_SIZE,
+          frameHeight: FOX_FRAME_SIZE,
+        },
+      },
     ],
   },
 } as const satisfies Record<string, PetSpecies>;

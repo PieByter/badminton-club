@@ -26,11 +26,19 @@ Changes made for this project:
 
 ## Tiny Axolotl
 
-- Files: `axolotl/tiny axolotl spritesheet_*.png`
+- Files: `axolotl/*.png` (16 varian warna)
 - Author / source / license: **belum tercatat** — lengkapi link pack dan
   lisensinya di sini sebelum publikasi.
 - Frames used: row 12 (`y = 192`) dari setiap spritesheet 128×256, yaitu
   walk cycle 4 frame yang menghadap kanan.
+
+## Fox
+
+- File: `fox/fox-spritesheet.png`
+- Author / source / license: **belum tercatat** — lengkapi link pack dan
+  lisensinya di sini sebelum publikasi.
+- Frames used: row 2 (`y = 64`), 8 frame berukuran 32×32 yang menghadap
+  kanan.
 
 Static image pets from other packs were removed from the catalog because they
 did not have real walking animation.

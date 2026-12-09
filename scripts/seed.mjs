@@ -1394,6 +1394,15 @@ const rewards = [
     created: -14,
   },
   {
+    name: "Fox",
+    description: "Fox pixel-art dengan animasi lari 8 frame.",
+    kind: "pet",
+    payload: "fox",
+    rarity: "epic",
+    cost: 900,
+    created: -13,
+  },
+  {
     name: "Grass Shadow",
     description: "Banner rumput bergoyang dengan firefly hijau. Upload fotomu, lalu biarkan rumput memberi kesan lapangan senja.",
     kind: "background",
