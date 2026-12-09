@@ -5,7 +5,7 @@ import { BannerBackdrop } from "@/components/banner-backdrop";
 import { ConfirmSubmit } from "@/components/confirm-submit";
 import { FramedAvatar, PetBubble, RarityPill, TitleBadge } from "@/components/cosmetics";
 import { PetSprite } from "@/components/pets";
-import { PetShopPreview } from "@/components/pet-shop-preview";
+import { PetVariantPicker } from "@/components/pet-variant-picker";
 import { Alert, buttonStyles, EmptyState, PageHeader } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
 import { equipCosmeticAction, purchaseCosmeticAction } from "@/lib/actions/member";
@@ -139,7 +139,7 @@ export default async function RewardsPage({
                 key={reward.id}
                 className="surface group relative flex flex-col overflow-hidden transition hover:border-neon/25"
               >
-                <div className="relative flex h-36 items-center justify-center overflow-hidden border-b border-white/5 bg-black/30">
+                <div className="relative flex min-h-36 items-center justify-center overflow-hidden border-b border-white/5 bg-black/30">
                   {reward.kind === "background" ? (
                     <div className="absolute inset-0">
                       <BannerBackdrop theme={reward.payload} preview particles={false} />
@@ -168,10 +168,12 @@ export default async function RewardsPage({
                         ) : reward.kind === "title" ? (
                           <TitleBadge title={reward.payload} rarity={reward.rarity} className="px-3 py-1 text-xs" />
                         ) : (
-                          <PetShopPreview
+                          <PetVariantPicker
                             pet={reward.payload}
                             itemId={ownedItem?.id}
                             initialVariant={ownedItem?.variant ?? 0}
+                            redirectTo="/rewards?kind=pet"
+                            equipped={isEquipped}
                           />
                         )}
                       </div>

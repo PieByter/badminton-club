@@ -1,5 +1,11 @@
+export type PetSheet = {
+  src: string;
+  width: number;
+  height: number;
+};
+
 export type PetVariant =
-  | { kind: "sheet"; name: string; x: number; y: number; filter?: string }
+  | { kind: "sheet"; name: string; x: number; y: number; filter?: string; sheet?: PetSheet }
   | { kind: "image"; name: string; src: string };
 
 export type PetSpecies = {
@@ -10,6 +16,28 @@ export type PetSpecies = {
   description: string;
   variants: readonly PetVariant[];
 };
+
+/**
+ * Axolotl punya satu spritesheet per warna. Baris ke-12 (y = 192) adalah
+ * walk cycle 4 frame yang menghadap kanan, sama seperti pose pet lain.
+ */
+const AXOLOTL_WALK_ROW = 12 * 16;
+const AXOLOTL_SHEET_WIDTH = 128;
+const AXOLOTL_SHEET_HEIGHT = 256;
+
+function axolotlVariant(name: string, file: string): PetVariant {
+  return {
+    kind: "sheet",
+    name,
+    x: 0,
+    y: AXOLOTL_WALK_ROW,
+    sheet: {
+      src: `/pets/axolotl/tiny axolotl spritesheet_${file}.png`,
+      width: AXOLOTL_SHEET_WIDTH,
+      height: AXOLOTL_SHEET_HEIGHT,
+    },
+  };
+}
 
 /**
  * Hanya pet yang punya frame animasi (jalan/terbang/merayap) yang masuk
@@ -118,6 +146,32 @@ export const PETS = {
     variants: [
       { kind: "sheet", name: "Cloud Sheep", x: 0, y: 336 },
       { kind: "sheet", name: "Tan Sheep", x: 64, y: 336 },
+    ],
+  },
+  axolotl: {
+    name: "Axolotl",
+    emoji: "🦎",
+    special: "Blub!",
+    accent: "#f9a8d4",
+    description:
+      "16 varian axolotl warna-warni dengan walk cycle: pink, albino, black, blue, brown, dan masih banyak lagi.",
+    variants: [
+      axolotlVariant("Pink", "pink"),
+      axolotlVariant("Rose Pink", "rose-pink"),
+      axolotlVariant("Albino", "albino"),
+      axolotlVariant("Black", "black"),
+      axolotlVariant("Blue", "blue00"),
+      axolotlVariant("Steel Blue", "blue01"),
+      axolotlVariant("Brown", "brown"),
+      axolotlVariant("Dark Orange", "dark-orange"),
+      axolotlVariant("Dark Purple", "dark-purple"),
+      axolotlVariant("Greyscale", "greyscale"),
+      axolotlVariant("Red", "red"),
+      axolotlVariant("Retro Green", "retrogreen"),
+      axolotlVariant("Swamp Green", "swamp-green"),
+      axolotlVariant("Tan", "tan"),
+      axolotlVariant("Yellow", "yellow"),
+      axolotlVariant("Yellow Green", "yellow-green"),
     ],
   },
 } as const satisfies Record<string, PetSpecies>;

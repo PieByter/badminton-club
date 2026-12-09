@@ -7,7 +7,7 @@
 - License: CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
 - File: `tth-animals.png`
 
-Used for every pet currently sold in Smash Club:
+Used for these pets in Smash Club:
 
 - Bird: pigeon, flying pigeon, seagull, flying seagull
 - Dog: husky, malamute, shiba, akita, samoyed, black lab (wolf variants)
@@ -23,6 +23,14 @@ Changes made for this project:
 - Scaled and animated the walking/flying/slithering frames in CSS.
 - Reused palette variants as different breeds.
 - Used CSS color filters for the mouse color variants.
+
+## Tiny Axolotl
+
+- Files: `axolotl/tiny axolotl spritesheet_*.png`
+- Author / source / license: **belum tercatat** — lengkapi link pack dan
+  lisensinya di sini sebelum publikasi.
+- Frames used: row 12 (`y = 192`) dari setiap spritesheet 128×256, yaitu
+  walk cycle 4 frame yang menghadap kanan.
 
 Static image pets from other packs were removed from the catalog because they
 did not have real walking animation.

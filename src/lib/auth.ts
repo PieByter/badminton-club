@@ -76,6 +76,18 @@ export async function destroyAuthSession() {
   cookieStore.delete(COOKIE_NAME);
 }
 
+/**
+ * Admin otomatis memiliki semua item aktif, termasuk item baru yang
+ * ditambahkan setelah seed. Idempoten: item yang sudah dimiliki dilewati.
+ */
+function grantAdminCosmetics(user: SessionUser) {
+  if (user.role !== "admin") return;
+  db.prepare(
+    `INSERT OR IGNORE INTO user_items (user_id, reward_id, equipped, variant)
+     SELECT ?, id, 0, 0 FROM rewards WHERE active = 1`,
+  ).run(user.id);
+}
+
 export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
   const cookieStore = await cookies();
   const token = cookieStore.get(COOKIE_NAME)?.value;
@@ -93,6 +105,7 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
     .get(token) as SessionUser | undefined;
 
   if (!row || row.status !== "approved") return null;
+  grantAdminCosmetics(row);
   return { ...row };
 });
 

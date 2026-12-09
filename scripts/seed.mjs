@@ -1385,6 +1385,15 @@ const rewards = [
     created: -15,
   },
   {
+    name: "Axolotl",
+    description: "16 varian axolotl warna-warni dengan walk cycle: pink, albino, black, blue, brown, dan masih banyak lagi.",
+    kind: "pet",
+    payload: "axolotl",
+    rarity: "legendary",
+    cost: 1400,
+    created: -14,
+  },
+  {
     name: "Grass Shadow",
     description: "Banner rumput bergoyang dengan firefly hijau. Upload fotomu, lalu biarkan rumput memberi kesan lapangan senja.",
     kind: "background",
@@ -1533,6 +1542,12 @@ for (const showcase of ["Galaxy Legend", "Bird", "Black Hole 2D"]) {
     adminId,
     rewardIds.get(showcase),
   );
+}
+
+/* Admin punya poin demo besar; kosmetik baru tetap otomatis diberikan. */
+const adminPoints = db.prepare("SELECT points FROM users WHERE id = ?").get(adminId).points;
+if (adminPoints < 999999) {
+  award(adminId, 999999 - adminPoints, "adjustment", "Admin unlimited points");
 }
 
 /* ---------------------------- memberships ------------------------------- */

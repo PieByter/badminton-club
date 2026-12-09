@@ -58,13 +58,19 @@ function PetArt({
   // cuma berupa kepala/idle frame (mouse, snake), jadi terlihat rusak di
   // ukuran kecil. Side-view selalu menampilkan badan penuh dan menghadap kanan.
   const rowY = variant.y;
+  const sheet = variant.sheet ?? {
+    src: "/pets/tth-animals.png",
+    width: 256,
+    height: 480,
+  };
 
   return (
     <span
       className="pet-sprite"
       style={
         {
-          backgroundImage: "url(/pets/tth-animals.png)",
+          backgroundImage: `url("${encodeURI(sheet.src)}")`,
+          backgroundSize: `${sheet.width}px ${sheet.height}px`,
           backgroundPosition: `-${variant.x}px -${rowY}px`,
           "--pet-start-x": `-${variant.x}px`,
           transform: `scale(${scale})`,

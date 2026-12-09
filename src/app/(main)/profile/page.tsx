@@ -19,6 +19,7 @@ import { BannerBackdrop } from "@/components/banner-backdrop";
 import { BannerStudio } from "@/components/banner-studio";
 import { FramedAvatar, RarityPill, TitleBadge } from "@/components/cosmetics";
 import { PetSprite } from "@/components/pets";
+import { PetVariantPicker } from "@/components/pet-variant-picker";
 import { PasswordForm } from "@/components/password-form";
 import { ProfileForm } from "@/components/profile-form";
 import { LevelBadge } from "@/components/level-badge";
@@ -26,7 +27,7 @@ import { StreakPanel, StreakPill } from "@/components/streak";
 import { Alert, buttonStyles, PageHeader, StatCard } from "@/components/ui";
 import { buildAchievements, getPlayerProgress } from "@/lib/achievements";
 import { requireUser } from "@/lib/auth";
-import { equipCosmeticAction, setPetVariantAction } from "@/lib/actions/member";
+import { equipCosmeticAction } from "@/lib/actions/member";
 import { getPet } from "@/lib/pets";
 import {
   getEquippedCosmetics,
@@ -297,33 +298,16 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                         </form>
                       </div>
 
-                      {pet && pet.variants.length > 0 && (
+                      {pet && pet.variants.length > 1 && (
                         <div className="rounded-lg border border-white/5 bg-black/20 p-1.5">
-                          <p className="px-1 pb-1 text-[8px] font-bold uppercase tracking-wide text-zinc-600">
-                            Klik skin untuk langsung pakai
-                          </p>
-                          <form action={setPetVariantAction} className="flex flex-wrap items-center gap-1">
-                            <input type="hidden" name="itemId" value={item.id} />
-                            <input type="hidden" name="redirectTo" value="/profile" />
-                            {pet.variants.map((variant, index) => (
-                              <button
-                                key={variant.name}
-                                type="submit"
-                                name="variant"
-                                value={index}
-                                title={variant.name}
-                                aria-label={`Pakai skin ${variant.name}`}
-                                className={cn(
-                                  "rounded-full border p-1 transition",
-                                  item.equipped && item.variant === index
-                                    ? "border-neon bg-neon/15"
-                                    : "border-white/10 bg-black/40 hover:border-white/30",
-                                )}
-                              >
-                                <PetSprite pet={item.payload} variant={index} size="xs" />
-                              </button>
-                            ))}
-                          </form>
+                          <PetVariantPicker
+                            pet={item.payload}
+                            itemId={item.id}
+                            initialVariant={item.variant}
+                            redirectTo="/profile"
+                            size="xl"
+                            equipped={Boolean(item.equipped)}
+                          />
                         </div>
                       )}
                     </div>
